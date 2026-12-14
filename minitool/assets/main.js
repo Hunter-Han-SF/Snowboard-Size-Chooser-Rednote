@@ -19,7 +19,16 @@
     stanceDir: "regular", // 站姿脚位：regular=左脚前 / goofy=右脚前
     bodyTouched: false,   // 用户是否手动调整过身体数据（未调整时随人群切换平均数据）
     manualSize: null,     // 结果页手动选择的尺码（null=按推荐）
+    returnTab: null,      // 从收藏/历史/对比/反查进入详情时的来源标签页
     lastResult: null
+  };
+
+  var RETURN_META = {
+    favorites: ["返回收藏", "来自我的收藏"],
+    history:   ["返回历史", "来自选板历史"],
+    models:    ["返回型号对比", "来自型号对比"],
+    sizes:     ["返回双码对比", "来自双码对比"],
+    reverse:   ["返回反查尺码", "来自尺码反查"]
   };
 
   // 各人群的平均身体数据 [身高cm, 体重kg]（女生/儿童与男款/通用区分）
@@ -448,6 +457,11 @@
   }
 
   function formInput(silent) {
+    var height = $("heightVal");
+    if (!height.value || !height.validity.valid) {
+      if (!silent) showError("请输入 75–205 cm 的整数身高。");
+      return null;
+    }
     var weight = $("weightVal");
     if (!weight.value || !weight.validity.valid) {
       if (!silent) showError("请输入 10–150 kg 的体重，最多保留一位小数。");
@@ -458,7 +472,7 @@
       return null;
     }
     if (!silent) hideError();
-    return { H: Number($("heightInput").value), W: Number(weight.value), EU: optionalNumber("bootSelect"),
+    return { H: Number(height.value), W: Number(weight.value), EU: optionalNumber("bootSelect"),
       pref: state.pref, level: state.level, style: state.style, stanceDir: state.stanceDir,
       setup: { fa: optionalNumber("frontAngle"), ba: optionalNumber("backAngle"),
         length: optionalNumber("soleLength"), span: optionalNumber("stanceSpan"), offset: optionalNumber("bootOffset") } };
@@ -509,16 +523,98 @@
   }
 
   function renderAlternatives(r) {
-    var choices = r.alts.map(function (b) {
-      return b.s.size + "（" + wRangeText(b.s) + "）";
-    });
-    var text = choices.length ? "同款可选　" + choices.join("、") : "";
-    if (r.border) {
-      var s = r.border.s;
-      text += (text ? "\n" : "") + "需试穿　" + s.size + " · 板腰 " + fmt(s.waist) + " cm，最佳鞋码 " + euRangeText(s) + "，与输入差半码。";
+    var box = $("rAlt");
+    box.textContent = "";
+    var hasAlts = r.alts && r.alts.length > 0;
+    var hasBorder = !!r.border;
+    box.hidden = !hasAlts && !hasBorder;
+
+    if (hasAlts || hasBorder) {
+      var head = document.createElement("div");
+      head.className = "rc-alt-head";
+      var title = document.createElement("span");
+      title.className = "rc-alt-title";
+      title.textContent = hasAlts ? "同款可选尺码" : "同款临界尺码";
+      head.appendChild(title);
+      if (r.model.sizes && r.model.sizes.length >= 2 && $("compareSizes")) {
+        var cmpBtn = document.createElement("button");
+        cmpBtn.type = "button";
+        cmpBtn.className = "rc-alt-compare";
+        cmpBtn.textContent = "双码对比 →";
+        cmpBtn.addEventListener("click", function () {
+          $("compareSizes").click();
+        });
+        head.appendChild(cmpBtn);
+      }
+      box.appendChild(head);
+
+      var list = document.createElement("div");
+      list.className = "rc-alt-list";
+      var entries = (r.alts || []).map(function (b) { return { b: b, border: false }; });
+      if (hasBorder) entries.push({ b: r.border, border: true });
+
+      entries.forEach(function (entry) {
+        var s = entry.b.s;
+        var isAuto = s.size === r.autoSize && fit.eligible(r.auto);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "rc-alt-item" + (entry.border ? " is-border" : "");
+        btn.setAttribute("data-alt-size", s.size);
+
+        var main = document.createElement("span");
+        main.className = "rc-alt-main";
+
+        var top = document.createElement("span");
+        top.className = "rc-alt-top";
+        var szEl = document.createElement("span");
+        szEl.className = "rc-alt-size";
+        szEl.textContent = s.size;
+        top.appendChild(szEl);
+
+        var badgeText = "";
+        var badgeCls = "rc-alt-badge";
+        if (entry.border) {
+          badgeText = "临界 · 需试穿";
+          badgeCls += " is-border";
+        } else if (isAuto) {
+          badgeText = "★ 当前推荐";
+          badgeCls += " is-rec";
+        } else if (s.len < r.best.s.len) {
+          badgeText = "偏短 · 更灵活";
+        } else if (s.len > r.best.s.len) {
+          badgeText = "偏长 · 更稳定";
+        } else {
+          badgeText = variantLabel(s.variant) || "标准板宽";
+        }
+        var bd = document.createElement("span");
+        bd.className = badgeCls;
+        bd.textContent = badgeText;
+        top.appendChild(bd);
+        main.appendChild(top);
+
+        var sub = document.createElement("span");
+        sub.className = "rc-alt-sub";
+        sub.textContent = entry.border
+          ? "板腰 " + fmt(s.waist) + " cm · 最佳 " + euRangeText(s) + "（差半码）"
+          : wRangeText(s) + " · 板腰 " + fmt(s.waist) + " cm";
+        main.appendChild(sub);
+
+        var go = document.createElement("span");
+        go.className = "rc-alt-go";
+        go.textContent = entry.border ? "试看 →" : "切换 →";
+
+        btn.appendChild(main);
+        btn.appendChild(go);
+        btn.addEventListener("click", function () {
+          state.manualSize = (s.size === r.autoSize) ? null : s.size;
+          rerunMatch();
+        });
+        list.appendChild(btn);
+      });
+
+      box.appendChild(list);
     }
-    $("rAlt").textContent = text;
-    $("rAlt").hidden = !text;
+
     var note = r.compact ? "这款板采用短宽设计，选码按本型号规格，不套用普通板身高比例。" : "";
     if (r.model.audience === "儿童") note = "按孩子目前的体重选码，避免为了预留成长空间而过度加长。";
     if (r.best.fit === "reject" && !r.altModels.length && !fit.eligible(r.auto)) note = "当前系列没有找到完整匹配，请先核对输入，再考虑其他系列或实地试装。";
@@ -548,17 +644,20 @@
     });
   }
 
+  function chooseQuizResult(item, terrain, shortlist) {
+    var r = Object.assign({}, item, { quiz: true, terrain: terrain, shortlist: shortlist });
+    state.returnTab = null;
+    state.lastResult = r;
+    renderResult(r);
+    shop.ranking(r, function (next) { chooseQuizResult(next, terrain, shortlist); });
+  }
+
   function initQuiz() {
     window.JonesQuiz(function (input, audience, split, terrain) {
       var ranked = fit.rankModels(DATA, input, audience, split, terrain);
       var shortlist = ranked.filter(function (a) { return fit.eligible(a.best); }).slice(0, 3);
-      function choose(item) {
-        var r = Object.assign({}, item, { quiz: true, terrain: terrain, shortlist: shortlist });
-        state.lastResult = r;
-        renderResult(r);
-        shop.ranking(r, choose);
-      }
-      choose(ranked[0]);
+      shop.clearNav();
+      chooseQuizResult(ranked[0], terrain, shortlist);
     }, shop.rider);
     $("quizToHome").addEventListener("click", function () {
       applyQuizToHome(state.lastResult);
@@ -575,7 +674,7 @@
     }
   }
 
-  function renderResult(r) {
+  function renderResult(r, skipRecord) {
     var m = r.model, s = r.best.s;
     $("rModelName").textContent = m.name + " · " + m.category + (m.isSplit ? " · 分离板" : "");
 
@@ -654,6 +753,14 @@
 
     // 模式切换：问卷 = 分享卡结果页；普通 = 完整规格结果页
     var isQuiz = !!r.quiz;
+    var retMeta = !isQuiz && state.returnTab ? RETURN_META[state.returnTab] : null;
+    $("resultReturn").hidden = !retMeta;
+    $("returnShopFoot").hidden = !retMeta;
+    if (retMeta) {
+      $("returnShopText").textContent = retMeta[0];
+      $("returnShopHint").textContent = retMeta[1];
+      $("returnShopFoot").textContent = "‹ " + retMeta[0];
+    }
     if (isQuiz) setPrefUI(r.pref);
     $("resultCard").style.display = isQuiz ? "none" : "";
     $("quizResult").classList.toggle("is-show", isQuiz);
@@ -666,7 +773,7 @@
         (rating ? "\n手册地形评分　" + rating.l + " " + rating.v + "/10" : "");
       renderQuizCard(r);
     }
-    shop.result(r);
+    shop.result(r, skipRecord);
   }
 
 
@@ -696,44 +803,678 @@
     table.appendChild(tr);
   }
 
+  function stanceGrade(cm) {
+    var v = Math.round(cm * 10) / 10;
+    if (v <= 0) {
+      return {
+        cls: "is-safe", barCls: "is-ok",
+        color: "#8ee6bd", stroke: "#c6f7df",
+        badge: "板内余量 · 无出界"
+      };
+    }
+    if (v <= 1.3) {
+      return {
+        cls: "is-ok", barCls: "is-ok",
+        color: "#8ee6bd", stroke: "#c6f7df",
+        badge: "立刃稳妥 · 最大 " + v + " cm"
+      };
+    }
+    if (v <= 2.0) {
+      return {
+        cls: "is-warn", barCls: "is-warn",
+        color: "#ffd76e", stroke: "#ffebad",
+        badge: "临界贴边 · 最大 " + v + " cm"
+      };
+    }
+    return {
+      cls: "is-bad", barCls: "is-bad",
+      color: "#ff7878", stroke: "#ffc2c2",
+      badge: "出界偏大 · 最大 " + v + " cm"
+    };
+  }
+
+  var stanceImgCache = {};
+
+  function getStanceBoardImg(model, onReady) {
+    if (!model || !model.img) return null;
+    var src = model.img;
+    if (stanceImgCache[src]) return stanceImgCache[src];
+    var domImg = $("bpImg");
+    if (domImg && domImg.getAttribute("src") === src && domImg.complete && domImg.naturalWidth > 0) {
+      stanceImgCache[src] = domImg;
+      return domImg;
+    }
+    cardImage(src).then(function (loaded) {
+      if (!loaded) return;
+      stanceImgCache[src] = loaded;
+      if (typeof onReady === "function") onReady(loaded);
+    });
+    return null;
+  }
+
+  function hermiteSeg(ctx, xa, ya, ma, xb, yb, mb) {
+    var dx = (xb - xa) / 3;
+    ctx.bezierCurveTo(xa + dx, ya + ma * dx, xb - dx, yb - mb * dx, xb, yb);
+  }
+
+  function drawStanceCanvas(canvas, r) {
+    var info = r.stanceInfo;
+    var s = r.best.s;
+    var cw = Math.max(230, canvas.clientWidth || 304);
+    var ch = Math.round(Math.max(148, Math.min(172, cw * 0.49)));
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+    canvas.style.height = ch + "px";
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+
+    var FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+    var isGoofy = r.stanceDir === "goofy";
+    var cx = cw / 2;
+    var stageTop = 23;
+    var stageBot = ch - 41;
+    var stageH = stageBot - stageTop;
+    var cy = stageTop + stageH / 2;
+    var yDim = ch - 26;
+
+    var leftFoot = isGoofy
+      ? { f: info.back, role: "后", isFront: false, endW: s.tail }
+      : { f: info.front, role: "前", isFront: true, endW: s.nose };
+    var rightFoot = isGoofy
+      ? { f: info.front, role: "前", isFront: true, endW: s.nose }
+      : { f: info.back, role: "后", isFront: false, endW: s.tail };
+
+    var bootLen = info.length;
+    var bootWid = Math.min(bootLen, bootLen * 0.36);
+
+    // 1:1 真实物理长宽比例尺（px / cm）
+    var maxVertCm = Math.max(
+      s.nose, s.tail, info.front.board, info.back.board,
+      info.front.projection + 2 * Math.abs(info.offset),
+      info.back.projection + 2 * Math.abs(info.offset)
+    ) + 4.0;
+    var k = Math.min((cw - 16) / s.len, stageH / maxVertCm);
+
+    var boardLen = s.len * k;
+    var boardMaxW = Math.max(s.nose, s.tail) * k;
+    var bx0 = cx - boardLen / 2;
+    var bx1 = cx + boardLen / 2;
+
+    var visSpan = Math.min(info.span, s.len * 0.68);
+    var halfSpanPx = (visSpan / 2) * k;
+    var xLeft = cx - halfSpanPx;
+    var xRight = cx + halfSpanPx;
+
+    // 精密工程基准线（水平中轴、板腰中心与两端微标尺）
+    ctx.save();
+    ctx.strokeStyle = "rgba(195, 226, 255, 0.11)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(4, cy);
+    ctx.lineTo(cw - 4, cy);
+    ctx.stroke();
+
+    ctx.setLineDash([2.5, 3]);
+    ctx.strokeStyle = "rgba(195, 226, 255, 0.16)";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - boardMaxW / 2 - 7);
+    ctx.lineTo(cx, cy + boardMaxW / 2 + 7);
+    ctx.stroke();
+    ctx.restore();
+
+    // 顶栏 HUD（板头方向 + 前刃方位）
+    ctx.font = "600 10px " + FONT;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(214, 234, 252, 0.78)";
+    ctx.fillText(cw >= 268 ? "▲ 前刃 · 脚尖侧" : "▲ 前刃 · 脚尖", cx, 11);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = leftFoot.isFront ? "rgba(174, 220, 255, 0.94)" : "rgba(255, 255, 255, 0.36)";
+    ctx.fillText(leftFoot.isFront ? "◀ 板头" : "板尾", 4, 11);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = rightFoot.isFront ? "rgba(174, 220, 255, 0.94)" : "rgba(255, 255, 255, 0.36)";
+    ctx.fillText(rightFoot.isFront ? "板头 ▶" : "板尾", cw - 4, 11);
+
+    // 雪板本体：优先使用真实高清板图（横置 + 烟熏缎面立体光效），未就绪时用同比例矢量板兜底
+    var boardImg = getStanceBoardImg(r.model, function () {
+      var shareEl = $("shareView");
+      if (state.lastResult === r && !r.quiz && document.body.classList.contains("in-result") &&
+          (!shareEl || shareEl.hidden)) {
+        drawStanceCanvas(canvas, r);
+      }
+    });
+
+    function drawVectorFallbackBoard() {
+      var x0 = bx0;
+      var x6 = bx1;
+      var effHalf = Math.min(boardLen * 0.41, (s.effEdge / 2) * k);
+      var x1 = cx - effHalf;
+      var x5 = cx + effHalf;
+      var h1 = leftFoot.endW * k / 2;
+      var h2 = leftFoot.f.board * k / 2;
+      var h3 = s.waist * k / 2;
+      var h4 = rightFoot.f.board * k / 2;
+      var h5 = rightFoot.endW * k / 2;
+      var m2 = Math.max(0, 0.5 * ((h1 - h2) / Math.max(4, xLeft - x1) + (h2 - h3) / Math.max(4, cx - xLeft)));
+      var m4 = Math.min(0, -0.5 * ((h4 - h3) / Math.max(4, xRight - cx) + (h5 - h4) / Math.max(4, x5 - xRight)));
+      var lSpan = Math.max(6, x1 - x0);
+      var rSpan = Math.max(6, x6 - x5);
+
+      ctx.beginPath();
+      ctx.moveTo(x0, cy);
+      ctx.bezierCurveTo(x0 + lSpan * 0.14, cy - h1 * 0.78, x1 - lSpan * 0.45, cy - h1, x1, cy - h1);
+      hermiteSeg(ctx, x1, cy - h1, 0, xLeft, cy - h2, m2);
+      hermiteSeg(ctx, xLeft, cy - h2, m2, cx, cy - h3, 0);
+      hermiteSeg(ctx, cx, cy - h3, 0, xRight, cy - h4, m4);
+      hermiteSeg(ctx, xRight, cy - h4, m4, x5, cy - h5, 0);
+      ctx.bezierCurveTo(x5 + rSpan * 0.45, cy - h5, x6 - rSpan * 0.14, cy - h5 * 0.78, x6, cy);
+      ctx.bezierCurveTo(x6 - rSpan * 0.14, cy + h5 * 0.78, x5 + rSpan * 0.45, cy + h5, x5, cy + h5);
+      hermiteSeg(ctx, x5, cy + h5, 0, xRight, cy + h4, -m4);
+      hermiteSeg(ctx, xRight, cy + h4, -m4, cx, cy + h3, 0);
+      hermiteSeg(ctx, cx, cy + h3, 0, xLeft, cy + h2, -m2);
+      hermiteSeg(ctx, xLeft, cy + h2, -m2, x1, cy + h1, 0);
+      ctx.bezierCurveTo(x1 - lSpan * 0.45, cy + h1, x0 + lSpan * 0.14, cy + h1 * 0.78, x0, cy);
+      ctx.closePath();
+
+      var bg = ctx.createLinearGradient(0, cy - boardMaxW / 2, 0, cy + boardMaxW / 2);
+      bg.addColorStop(0, "rgba(145, 186, 222, 0.28)");
+      bg.addColorStop(0.5, "rgba(18, 38, 60, 0.78)");
+      bg.addColorStop(1, "rgba(115, 160, 200, 0.22)");
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 6, 16, 0.65)";
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 4;
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = "rgba(210, 236, 255, 0.68)";
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    }
+
+    var drewPhoto = false;
+    if (boardImg && boardImg.naturalWidth > 0 && boardImg.naturalHeight > 0) {
+      try {
+        var srcPad = boardImg.naturalHeight > 1000 ? 12 : 0;
+        var sx = srcPad;
+        var sy = srcPad;
+        var sw = boardImg.naturalWidth - srcPad * 2;
+        var sh = boardImg.naturalHeight - srcPad * 2;
+
+        var bufPad = 4;
+        var bcv = document.createElement("canvas");
+        bcv.width = Math.max(16, Math.ceil((boardLen + bufPad * 2) * dpr));
+        bcv.height = Math.max(16, Math.ceil((boardMaxW + bufPad * 2) * dpr));
+        var bctx = bcv.getContext("2d");
+        bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        bctx.save();
+        bctx.translate(boardLen / 2 + bufPad, boardMaxW / 2 + bufPad);
+        bctx.rotate(isGoofy ? Math.PI / 2 : -Math.PI / 2);
+        bctx.drawImage(boardImg, sx, sy, sw, sh, -boardMaxW / 2, -boardLen / 2, boardMaxW, boardLen);
+        bctx.restore();
+
+        // 烟熏黑曜石缎面 + 圆柱高光质感，保持真实板面纹理并确保固定器与出界线高对比度
+        bctx.globalCompositeOperation = "source-atop";
+        bctx.fillStyle = "rgba(8, 19, 33, 0.34)";
+        bctx.fillRect(0, 0, boardLen + bufPad * 2, boardMaxW + bufPad * 2);
+
+        var sheen = bctx.createLinearGradient(0, bufPad, 0, bufPad + boardMaxW);
+        sheen.addColorStop(0, "rgba(220, 240, 255, 0.24)");
+        sheen.addColorStop(0.18, "rgba(255, 255, 255, 0.04)");
+        sheen.addColorStop(0.50, "rgba(0, 0, 0, 0.05)");
+        sheen.addColorStop(0.84, "rgba(0, 0, 0, 0.22)");
+        sheen.addColorStop(1, "rgba(186, 224, 255, 0.18)");
+        bctx.fillStyle = sheen;
+        bctx.fillRect(0, 0, boardLen + bufPad * 2, boardMaxW + bufPad * 2);
+        bctx.globalCompositeOperation = "source-over";
+
+        var drawX = cx - boardLen / 2 - bufPad;
+        var drawY = cy - boardMaxW / 2 - bufPad;
+        var drawW = boardLen + bufPad * 2;
+        var drawH = boardMaxW + bufPad * 2;
+
+        // 悬浮阴影 + 钛金属边缘微光
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 5, 14, 0.72)";
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 5;
+        ctx.drawImage(bcv, drawX, drawY, drawW, drawH);
+        ctx.restore();
+
+        ctx.save();
+        ctx.shadowColor = "rgba(196, 232, 255, 0.50)";
+        ctx.shadowBlur = 2.2;
+        ctx.shadowOffsetY = 0;
+        ctx.drawImage(bcv, drawX, drawY, drawW, drawH);
+        ctx.restore();
+
+        drewPhoto = true;
+      } catch (e) {
+        drewPhoto = false;
+      }
+    }
+    if (!drewPhoto) drawVectorFallbackBoard();
+
+    // 真实等比雪鞋、精密圆盘与激光出界高亮
+    var noseSign = isGoofy ? 1 : -1;
+    var bootL = bootLen * k;
+    var bootW = bootWid * k;
+    var bootR = bootW / 2;
+    var halfSeg = Math.max(0, bootL / 2 - bootR);
+
+    function traceBootPath(c, inset) {
+      var rIn = Math.max(1.5, bootR - (inset || 0));
+      var segIn = Math.max(0, halfSeg - (inset || 0) * 0.4);
+      c.beginPath();
+      c.arc(0, -segIn, rIn, Math.PI, 0, false);
+      c.arc(0, segIn, rIn, 0, Math.PI, false);
+      c.closePath();
+    }
+
+    var feetDraw = [
+      { x: xLeft, item: leftFoot, hBoard: (leftFoot.f.board * k) / 2 },
+      { x: xRight, item: rightFoot, hBoard: (rightFoot.f.board * k) / 2 }
+    ];
+
+    // 先绘制双脚向下延伸至底部尺寸轨的精细激光虚线
+    ctx.save();
+    ctx.setLineDash([2, 2.5]);
+    ctx.strokeStyle = "rgba(190, 224, 255, 0.28)";
+    ctx.lineWidth = 0.9;
+    feetDraw.forEach(function (fd) {
+      ctx.beginPath();
+      ctx.moveTo(fd.x, cy + fd.hBoard + 2);
+      ctx.lineTo(fd.x, yDim - 9);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    feetDraw.forEach(function (fd) {
+      var f = fd.item.f;
+      var rot = noseSign * f.angle * Math.PI / 180;
+      var by = cy - info.offset * k;
+      var topEdge = cy - fd.hBoard;
+      var botEdge = cy + fd.hBoard;
+
+      // 1) 板内区域：半透明钛晶雪鞋轮廓 + 绑带与后跟杯细节（严格裁剪在脚位板宽内）
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, topEdge, cw, botEdge - topEdge);
+      ctx.clip();
+
+      ctx.save();
+      ctx.translate(fd.x, by);
+      ctx.rotate(rot);
+
+      traceBootPath(ctx, 0);
+      var bFill = ctx.createLinearGradient(0, -bootL / 2, 0, bootL / 2);
+      bFill.addColorStop(0, "rgba(220, 240, 255, 0.30)");
+      bFill.addColorStop(0.5, "rgba(12, 28, 46, 0.56)");
+      bFill.addColorStop(1, "rgba(196, 226, 252, 0.24)");
+      ctx.fillStyle = bFill;
+      ctx.fill();
+
+      // 内圈鞋底线与工业细节
+      ctx.save();
+      traceBootPath(ctx, 0);
+      ctx.clip();
+
+      traceBootPath(ctx, 2.2);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      // 鞋头微标三角（指示脚尖方向）
+      ctx.fillStyle = "rgba(235, 248, 255, 0.86)";
+      var triY = -halfSeg - bootR * 0.42;
+      ctx.beginPath();
+      ctx.moveTo(0, triY - 2.3);
+      ctx.lineTo(2.4, triY + 1.6);
+      ctx.lineTo(-2.4, triY + 1.6);
+      ctx.closePath();
+      ctx.fill();
+
+      // 前脚背绑带 & 踝部绑带
+      ctx.fillStyle = "rgba(232, 246, 255, 0.24)";
+      roundRect(ctx, -bootR * 0.90, -halfSeg * 0.58, bootW * 0.90, Math.max(2.6, bootR * 0.34), 1.3);
+      ctx.fill();
+      ctx.fillStyle = "rgba(232, 246, 255, 0.30)";
+      roundRect(ctx, -bootR * 0.94, halfSeg * 0.14, bootW * 0.94, Math.max(3.2, bootR * 0.42), 1.6);
+      ctx.fill();
+
+      // 后跟杯 U 型加厚弧
+      ctx.strokeStyle = "rgba(235, 248, 255, 0.62)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, halfSeg, bootR * 0.76, Math.PI * 0.16, Math.PI * 0.84, false);
+      ctx.stroke();
+      ctx.restore();
+
+      traceBootPath(ctx, 0);
+      ctx.strokeStyle = "rgba(234, 246, 255, 0.88)";
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+
+      // 2) 阳极氧化精密固定器圆盘 + 实际角度指针
+      var discR = Math.max(4.4, Math.min(6.8, bootR * 0.58));
+      ctx.save();
+      ctx.translate(fd.x, cy);
+      ctx.beginPath();
+      ctx.arc(0, 0, discR, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(7, 18, 32, 0.86)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(205, 234, 255, 0.62)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // 0° 微刻度 + 角度指针
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.beginPath();
+      ctx.moveTo(0, -discR);
+      ctx.lineTo(0, -discR + 2);
+      ctx.stroke();
+
+      ctx.rotate(rot);
+      ctx.strokeStyle = "#9fe8ff";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -discR + 1.2);
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 3) 板外出界激光高亮（脚尖上、脚跟下独立着色）
+      var edges = [
+        { oh: f.toe, clipY: 0, clipH: topEdge, edgeY: topEdge, isToe: true },
+        { oh: f.heel, clipY: botEdge, clipH: ch - botEdge, edgeY: botEdge, isToe: false }
+      ];
+      edges.forEach(function (ed) {
+        if (Math.round(ed.oh * 10) / 10 <= 0) return;
+        var g = stanceGrade(ed.oh);
+        var tipX = fd.x + (ed.isToe ? halfSeg : -halfSeg) * Math.sin(rot);
+
+        // 柔和径向霓虹光晕（仅在板外侧）
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, ed.clipY, cw, ed.clipH);
+        ctx.clip();
+
+        var glowR = Math.max(9, Math.min(18, 7 + ed.oh * 3.8));
+        var rg = ctx.createRadialGradient(tipX, ed.edgeY, 1, tipX, ed.edgeY, glowR);
+        rg.addColorStop(0, g.color);
+        rg.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.globalAlpha = 0.42;
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(tipX, ed.edgeY, glowR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // 裁剪出的实心出界鞋尖/鞋跟
+        ctx.save();
+        ctx.translate(fd.x, by);
+        ctx.rotate(rot);
+        traceBootPath(ctx, 0);
+        ctx.fillStyle = g.color;
+        ctx.globalAlpha = 0.94;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = g.stroke;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+
+        // 紧贴刃边外侧的激光卡尺亮线，使 0.3–0.9 cm 轻微出界在真实 5.2:1 比例下同样清晰锐利
+        var barY = ed.isToe ? (ed.edgeY - 1.0) : (ed.edgeY + 1.0);
+        var barHalf = Math.max(5.5, bootR * 0.72);
+        ctx.strokeStyle = g.color;
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(tipX - barHalf, barY);
+        ctx.lineTo(tipX + barHalf, barY);
+        ctx.stroke();
+
+        ctx.strokeStyle = g.stroke;
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(tipX - barHalf * 0.65, barY);
+        ctx.lineTo(tipX + barHalf * 0.65, barY);
+        ctx.stroke();
+
+        ctx.restore();
+      });
+    });
+
+    // 底部建筑级站距尺寸与固定器角度标注轨
+    var labelHalf = Math.max(halfSpanPx, 48);
+    var lx = cx - labelHalf;
+    var rx = cx + labelHalf;
+
+    // 极端窄站距时，画斜向细引线从圆盘垂线连到外展胶囊
+    if (labelHalf > halfSpanPx + 2) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(190, 224, 255, 0.30)";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(xLeft, yDim - 9);
+      ctx.lineTo(lx, yDim - 9);
+      ctx.moveTo(xRight, yDim - 9);
+      ctx.lineTo(rx, yDim - 9);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.font = "700 10px " + FONT;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    var pillDims = [
+      { x: lx, text: leftFoot.role + " " + fmtAngle(leftFoot.f.angle) },
+      { x: rx, text: rightFoot.role + " " + fmtAngle(rightFoot.f.angle) }
+    ].map(function (p) {
+      var tw = ctx.measureText(p.text).width;
+      var pw = Math.max(40, tw + 11);
+      return { x: p.x, text: p.text, pw: pw, ph: 17 };
+    });
+
+    // 中间站距尺寸线
+    var dimL = pillDims[0].x + pillDims[0].pw / 2 + 5;
+    var dimR = pillDims[1].x - pillDims[1].pw / 2 - 5;
+    if (dimR - dimL >= 18) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(195, 226, 255, 0.34)";
+      ctx.lineWidth = 1;
+      var spanLabel = fmt(info.span) + " cm";
+      ctx.font = "600 9.5px " + FONT;
+      var sw2 = ctx.measureText(spanLabel).width;
+      if (dimR - dimL >= sw2 + 16) {
+        ctx.beginPath();
+        ctx.moveTo(dimL, yDim);
+        ctx.lineTo(cx - sw2 / 2 - 5, yDim);
+        ctx.moveTo(cx + sw2 / 2 + 5, yDim);
+        ctx.lineTo(dimR, yDim);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(205, 232, 255, 0.72)";
+        ctx.fillText(spanLabel, cx, yDim + 0.5);
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(dimL, yDim);
+        ctx.lineTo(dimR, yDim);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 绘制左右角度胶囊
+    ctx.font = "700 10px " + FONT;
+    pillDims.forEach(function (p) {
+      roundRect(ctx, p.x - p.pw / 2, yDim - p.ph / 2, p.pw, p.ph, 8.5);
+      ctx.fillStyle = "rgba(8, 22, 38, 0.90)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(195, 228, 255, 0.34)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = "#f2f8ff";
+      ctx.fillText(p.text, p.x, yDim + 0.5);
+    });
+
+    // 底栏 HUD（板长 + 后刃方位 + 板腰）
+    ctx.font = "600 9.5px " + FONT;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.44)";
+    ctx.fillText("板长 " + fmt(s.len), 4, ch - 8);
+
+    ctx.font = "600 10px " + FONT;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(214, 234, 252, 0.78)";
+    ctx.fillText(cw >= 268 ? "▼ 后刃 · 脚跟侧" : "▼ 后刃 · 脚跟", cx, ch - 8);
+
+    ctx.font = "600 9.5px " + FONT;
+    ctx.textAlign = "right";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.44)";
+    ctx.fillText("板腰 " + fmt(s.waist), cw - 4, ch - 8);
+  }
+
   function renderStance(r) {
     var info = r.stanceInfo;
     $("rStance").hidden = !info;
     if (!info) return;
-    var canvas = $("stanceCanvas");
-    canvas.width = 1200;
-    canvas.height = 400;
-    var ctx = canvas.getContext("2d");
-    ctx.scale(2, 2);
-    var scale = 330 / Math.max(info.length + 2 * Math.abs(info.offset), info.front.board, info.back.board);
-    [info.front, info.back].forEach(function (f, i) {
-      var y = 47 + i * 92;
-      var edge = 300 - scale * f.board / 2;
-      ctx.fillStyle = "#fff";
-      ctx.font = "bold 21px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText((i ? "后脚 " : "前脚 ") + fmtAngle(f.angle) + " · 脚位估宽 " + fmt(f.board) + " cm", 300, y - 18);
-      ctx.fillStyle = "rgba(255,255,255,.25)";
-      roundRect(ctx, edge, y, f.board * scale, 30, 8);
-      ctx.fill();
-      ctx.fillStyle = "#f7bf69";
-      var start = 300 + scale * (info.offset - f.projection / 2);
-      ctx.fillRect(start, y + 7, f.projection * scale, 16);
-      ctx.save();
-      ctx.beginPath(); ctx.rect(edge, y, f.board * scale, 30); ctx.clip();
-      ctx.fillStyle = "#8ee6bd";
-      ctx.fillRect(start, y + 7, f.projection * scale, 16);
-      ctx.restore();
-      ctx.fillStyle = "#fff";
-      ctx.font = "20px sans-serif";
-      ctx.fillText("跟 " + fmt(f.heel) + " cm", 62, y + 22);
-      ctx.fillText("尖 " + fmt(f.toe) + " cm", 538, y + 22);
+
+    var overall = stanceGrade(info.max);
+    var badge = $("stanceBadge");
+    badge.className = "rc-stance-badge " + overall.cls;
+    badge.textContent = overall.badge;
+
+    drawStanceCanvas($("stanceCanvas"), r);
+
+    // 双脚放大出界仪表卡（按画面从左到右排列，与上方左右雪鞋一一对齐）
+    var isGoofy = r.stanceDir === "goofy";
+    var cards = isGoofy
+      ? [
+          { title: "后脚 " + fmtAngle(info.back.angle), side: "左脚", f: info.back },
+          { title: "前脚 " + fmtAngle(info.front.angle), side: "右脚", f: info.front }
+        ]
+      : [
+          { title: "前脚 " + fmtAngle(info.front.angle), side: "左脚", f: info.front },
+          { title: "后脚 " + fmtAngle(info.back.angle), side: "右脚", f: info.back }
+        ];
+
+    var feetBox = $("stanceFeet");
+    feetBox.textContent = "";
+    cards.forEach(function (c) {
+      var card = document.createElement("div");
+      card.className = "rc-foot-card";
+
+      var head = document.createElement("div");
+      head.className = "rc-fc-head";
+      var title = document.createElement("span");
+      title.className = "rc-fc-title";
+      title.textContent = c.title;
+      var side = document.createElement("span");
+      side.className = "rc-fc-side";
+      side.textContent = c.side;
+      head.appendChild(title);
+      head.appendChild(side);
+      card.appendChild(head);
+
+      var sub = document.createElement("div");
+      sub.className = "rc-fc-sub";
+      sub.textContent = "脚位估宽 " + fmt(c.f.board) + " cm";
+      card.appendChild(sub);
+
+      [
+        { label: "▲ 脚尖", val: c.f.toe },
+        { label: "▼ 脚跟", val: c.f.heel }
+      ].forEach(function (edge) {
+        var g = stanceGrade(edge.val);
+        var row = document.createElement("div");
+        row.className = "rc-fc-row";
+
+        var line = document.createElement("div");
+        line.className = "rc-fc-line";
+        var kEl = document.createElement("span");
+        kEl.className = "rc-fc-k";
+        kEl.textContent = edge.label;
+        var vEl = document.createElement("b");
+        vEl.className = "rc-fc-v " + g.barCls;
+        vEl.textContent = edge.val < 0.05 ? "无出界" : fmt(edge.val) + " cm";
+        line.appendChild(kEl);
+        line.appendChild(vEl);
+        row.appendChild(line);
+
+        var track = document.createElement("div");
+        track.className = "rc-fc-track";
+        var fill = document.createElement("i");
+        fill.className = "rc-fc-fill " + g.barCls;
+        var pct = edge.val < 0.05 ? 0 : Math.max(6, Math.min(100, Math.round(edge.val / 3 * 100)));
+        fill.style.width = pct + "%";
+        track.appendChild(fill);
+        row.appendChild(track);
+
+        card.appendChild(row);
+      });
+
+      feetBox.appendChild(card);
     });
+
+    // 参数摘要与装板建议（首段纯 inline，确保 innerText 单行匹配测试正则）
     var note = $("stanceVerdict");
-    note.textContent = (r.stanceDir === "goofy" ? "右脚前" : "左脚前") + " · 站距 " + fmt(info.span) + " cm · 外底" +
-      (info.measured ? "实测 " : "估算 ") + Math.round(info.length * 10) + " mm。脚尖与脚跟分开估算，最大单侧出界约 " + fmt(info.max) + " cm。" +
-      (info.max > 2 ? "出界偏大，请检查固定器居中与板宽。" : "请装靴复核立刃空间。") +
-      (r.style === "carve" ? "深度刻滑还受鞋壳形状和固定器高度影响。" : "脚位宽度与鞋底投影均为近似值。");
+    note.textContent = "";
+    var meta = document.createElement("p");
+    meta.className = "rc-sv-meta";
+    var parts = [
+      isGoofy ? "右脚前" : "左脚前",
+      "站距 " + fmt(info.span) + " cm",
+      "外底" + (info.measured ? "实测 " : "估算 ") + Math.round(info.length * 10) + " mm"
+    ];
+    if (info.offset) {
+      var mm = Math.round(Math.abs(info.offset) * 10);
+      parts.push((info.offset > 0 ? "向脚尖 +" : "向脚跟 -") + mm + " mm");
+    }
+    parts.push("竖线为 2 cm 警戒线");
+    parts.forEach(function (text, idx) {
+      if (idx > 0) {
+        var sep = document.createElement("span");
+        sep.className = "rc-sv-sep";
+        sep.textContent = "·";
+        meta.appendChild(sep);
+      }
+      var item = document.createElement("span");
+      item.className = "rc-sv-item";
+      item.textContent = text;
+      meta.appendChild(item);
+    });
+    note.appendChild(meta);
+
+    var tip = document.createElement("p");
+    tip.className = "rc-sv-tip";
+    var maxRounded = Math.round(info.max * 10) / 10;
+    var advice;
+    if (maxRounded <= 0) {
+      advice = "双脚鞋影均在板边以内，大幅度立刃不易蹭雪；实际站感请以装靴为准。";
+    } else if (maxRounded <= 1.3) {
+      advice = "单侧出界在常规安全区间（≤1.3 cm），兼顾换刃发力与立刃空间，请装靴确认居中。";
+    } else if (maxRounded <= 2.0) {
+      advice = "单侧出界接近 2.0 cm 警戒线，常规滑行无碍；大幅立刃建议装靴复核余量。";
+    } else {
+      advice = "单侧出界超过 2.0 cm，深立刃易蹭雪，建议检查固定器居中、调大角度或考虑加宽版（W）。";
+    }
+    tip.textContent = advice + (r.style === "carve"
+      ? " 深度刻滑还受鞋壳形状与固定器高度影响。"
+      : " 脚位宽度与圆头鞋底投影均为几何近似值。");
+    note.appendChild(tip);
   }
 
   /* ---------- 结果卡片（Canvas）与保存 ---------- */
@@ -929,6 +1670,7 @@
   }
 
   function roundRect(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -1008,6 +1750,79 @@
     for (var j = 0; j < sc.length; j++) {
       sc[j].classList.toggle("is-on", r.style !== null && sc[j].getAttribute("data-style") === r.style);
     }
+  }
+
+  function restoreAudienceAndModel(audience, model) {
+    state.audience = audience || "全部";
+    var chips = $("audienceChips").querySelectorAll(".chip");
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].classList.toggle("is-on", chips[i].getAttribute("data-aud") === state.audience);
+    }
+    renderModelSelect();
+    if (model) {
+      var sel = $("modelSelect");
+      for (var k = 0; k < sel.options.length; k++) {
+        if (sel.options[k].value === model.name) { sel.selectedIndex = k; break; }
+      }
+      state.model = findModel(sel.value) || model;
+    }
+    renderModelMeta();
+  }
+
+  function snapshotPage() {
+    return {
+      inResult: document.body.classList.contains("in-result"),
+      lastResult: state.lastResult,
+      manualSize: state.manualSize,
+      returnTab: state.returnTab,
+      audience: state.audience,
+      model: state.model,
+      prefManual: state.prefManual,
+      bodyTouched: state.bodyTouched,
+      styleHint: $("styleHint").textContent,
+      form: formInput(true),
+      scrollY: window.pageYOffset || 0
+    };
+  }
+
+  function restorePage(snap) {
+    if (!snap) return;
+    if (!snap.inResult || !snap.lastResult) {
+      document.body.classList.remove("in-result");
+      $("resultView").classList.remove("is-show");
+      state.returnTab = null;
+      state.lastResult = null;
+      state.manualSize = null;
+      if (snap.form) {
+        restoreAudienceAndModel(snap.audience, snap.model);
+        applyRider(snap.form);
+        state.prefManual = snap.prefManual;
+        state.bodyTouched = snap.bodyTouched;
+        $("styleHint").textContent = snap.styleHint;
+      }
+      shop.rider.home();
+      window.scrollTo(0, snap.scrollY || 0);
+      return;
+    }
+    var r = snap.lastResult;
+    state.returnTab = snap.returnTab || null;
+    state.manualSize = snap.manualSize;
+    state.lastResult = r;
+    if (r.quiz) {
+      renderResult(r, true);
+      shop.ranking(r, function (next) { chooseQuizResult(next, r.terrain, r.shortlist); });
+    } else {
+      if (snap.form) {
+        restoreAudienceAndModel(snap.audience, r.model || snap.model);
+        applyRider(snap.form);
+        state.prefManual = snap.prefManual;
+        state.bodyTouched = snap.bodyTouched;
+        $("styleHint").textContent = snap.styleHint;
+      }
+      state.manualSize = snap.manualSize;
+      renderResult(r, true);
+    }
+    window.scrollTo(0, snap.scrollY || 0);
   }
 
   /* ---------- 背景大雪（Canvas 2D，页面隐藏时暂停） ---------- */
@@ -1128,15 +1943,32 @@
     });
 
     $("matchBtn").addEventListener("click", function () {
+      state.returnTab = null;
+      shop.clearNav();
       rerunMatch(true);
     });
 
     $("backBtn").addEventListener("click", function () {
       document.body.classList.remove("in-result");
       $("resultView").classList.remove("is-show");
+      state.returnTab = null;
       state.lastResult = null;
+      shop.clearNav();
       shop.rider.home();
       window.scrollTo(0, 0);
+    });
+
+    function returnToShop() {
+      if (state.returnTab) shop.reopen(state.returnTab);
+    }
+    $("returnShopBtn").addEventListener("click", returnToShop);
+    $("returnShopFoot").addEventListener("click", returnToShop);
+
+    window.addEventListener("resize", function () {
+      if (state.lastResult && state.lastResult.stanceInfo && !state.lastResult.quiz &&
+          document.body.classList.contains("in-result")) {
+        drawStanceCanvas($("stanceCanvas"), state.lastResult);
+      }
     });
 
     var host = window.JonesPlatform.create(window.xhs);
@@ -1145,6 +1977,7 @@
       host: host,
       input: formInput, model: function () { return state.model; },
       current: function () { return document.body.classList.contains("in-result") ? state.lastResult : null; },
+      snapshotPage: snapshotPage, restorePage: restorePage,
       apply: applyRider,
       home: function (r, model) {
         if (model) applyQuizToHome(Object.assign({ model: model }, r));
@@ -1157,9 +1990,10 @@
         state.prefManual = false;
         state.bodyTouched = false;
       },
-      details: function (input, model, size) {
+      details: function (input, model, size, fromTab) {
         applyQuizToHome(Object.assign({ model: model }, input));
         state.manualSize = size;
+        state.returnTab = fromTab || null;
         rerunMatch();
       },
       terrainFor: terrainFor, wRange: wRangeText, euRange: euRangeText, reason: sizeReason,

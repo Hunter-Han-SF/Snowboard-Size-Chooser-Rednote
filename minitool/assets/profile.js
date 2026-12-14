@@ -16,7 +16,7 @@
     return `${value}${units[key]}`;
   }
   function differences(app, saved, input) {
-    if (!input) return ['请检查体重或进阶测量值'];
+    if (!input) return ['请检查身高、体重或进阶测量值'];
     const before = Object.assign({}, saved, saved.setup);
     const after = Object.assign({}, input, input.setup);
     return Object.keys(labels).filter(key => before[key] !== after[key] && !(before[key] == null && after[key] == null))
@@ -105,7 +105,7 @@
     function editor(content, input) {
       const initial = profile() || input;
       if (!initial) {
-        node(content, 'p', 'shop-tip', '请先修正首页的体重或进阶测量值，再创建档案。');
+        node(content, 'p', 'shop-tip', '请先修正首页的身高、体重或进阶测量值，再创建档案。');
         return;
       }
       const form = node(content, 'form', 'profile-form');
@@ -141,7 +141,7 @@
       });
       form.addEventListener('input', () => { error.textContent = ''; });
       const actions = node(content, 'div', 'profile-footer');
-      button(actions, '取消编辑', 'text-action', ui.close).id = 'cancelProfile';
+      button(actions, '取消编辑', 'text-action', ui.dismiss || ui.close).id = 'cancelProfile';
       if (!profile()) return;
       ui.confirmAction(actions, '删除档案', () => {
         if (!change(null)) return;

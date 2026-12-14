@@ -71,8 +71,24 @@
     const view = $('shopView'), content = $('shopContent'), notice = $('storeNotice');
     const store = root.JonesLibrary.create(app.host, sync);
     const records = store.state;
-    const comparison = root.JonesCompare({ node, button, image, bodyText, close }, app);
-    let section, input, opener, chosen = [], lastMode, pendingFavorite;
+    const comparison = root.JonesCompare({ node, button, image, bodyText, close, openDetail }, app);
+    const tabGroup = tab => libraryTabs[tab] ? 'library' : 'compare';
+    let section, input, chosen = [], lastMode, pendingFavorite, navStack = [];
+    function clearNav() { navStack = []; }
+    function openDetail(riderInput, model, size) {
+      const fromTab = section;
+      const top = navStack[navStack.length - 1];
+      if (top) {
+        top.tab = fromTab;
+        top.group = tabGroup(fromTab);
+        top.scroll = $('shopBody').scrollTop;
+        top.chosen = chosen.slice();
+        top.input = input;
+        top.drilled = true;
+      }
+      close();
+      app.details(riderInput, model, size, fromTab);
+    }
     function deviceStatus(mode) {
       const completed = lastMode === 'saving' && mode === 'ready';
       lastMode = mode;
@@ -83,7 +99,7 @@
     const canEdit = () => !['loading', 'readError'].includes(store.mode());
     const sessionOnly = () => ['upgrade', 'unavailable'].includes(store.mode());
 
-    const rider = root.JonesProfile(app, store, { node, button, bodyText, confirmAction, close, sessionOnly });
+    const rider = root.JonesProfile(app, store, { node, button, bodyText, confirmAction, close, dismiss, sessionOnly });
     function sync(mode) {
       rider.sync(mode);
       const status = deviceStatus(mode);
@@ -105,8 +121,8 @@
       if (section === 'profile') $('shopTitle').textContent = records.profile ? '编辑滑手档案' : '创建滑手档案';
       if (section !== 'profile' || !$('profileForm')) drawLibrary();
     }
-    function result(r) {
-      if (!rider.guest()) store.record(r);
+    function result(r, skipRecord) {
+      if (!skipRecord && !rider.guest()) store.record(r);
       $('compareSizes').disabled = r.model.sizes.length < 2;
       sync(store.mode());
     }
@@ -125,8 +141,7 @@
       const rider = history ? entry.input : input;
       const row = node(content, 'div', 'record-row');
       const open = button(row, '', 'record-open', () => {
-        close();
-        app.details(rider, model, entry.size);
+        openDetail(rider, model, entry.size);
       });
       open.disabled = !rider;
       image(open, model);
@@ -199,6 +214,16 @@
     function navigate(tab) {
       content.textContent = '';
       section = tab;
+      const nextGroup = tabGroup(tab);
+      const existing = navStack.findIndex(f => f.group === nextGroup);
+      if (existing !== -1 && existing < navStack.length - 1) {
+        navStack.length = existing + 1;
+      }
+      const top = navStack[navStack.length - 1];
+      if (top) {
+        top.tab = tab;
+        top.group = nextGroup;
+      }
       const personal = !!libraryTabs[tab];
       const tabs = personal ? libraryTabs : compareTabs;
       $('shopTitle').textContent = personal ? '我的选板记录' : '雪板对比与反查';
@@ -223,10 +248,55 @@
         comparison.reset(input, current, selection ? [selection] : null);
       }
       chosen = [];
-      opener = document.activeElement;
+      const group = tabGroup(tab);
+      const existing = navStack.findIndex(f => f.group === group);
+      if (existing !== -1) {
+        navStack.length = existing + 1;
+        const frame = navStack[existing];
+        frame.tab = tab;
+        frame.scroll = 0;
+        frame.chosen = [];
+        frame.input = input;
+      } else {
+        navStack.push({
+          group: group,
+          tab: tab,
+          scroll: 0,
+          chosen: [],
+          input: input,
+          drilled: false,
+          origin: app.snapshotPage(),
+          opener: document.activeElement
+        });
+      }
       view.hidden = false;
       document.body.classList.add('shop-open');
       navigate(tab);
+      $('shopClose').focus();
+      $('page').setAttribute('aria-hidden', 'true');
+    }
+    function reopen(fallbackTab) {
+      const top = navStack[navStack.length - 1];
+      const tab = (top && top.tab) || fallbackTab;
+      if (!tab || (rider.guest() && libraryTabs[tab])) return;
+      if (top && top.input !== undefined) {
+        input = top.input;
+      } else {
+        const current = app.current();
+        const source = current || app.input(!!libraryTabs[tab]);
+        input = source ? root.JonesLibrary.rider(source) : null;
+      }
+      if (compareTabs[tab]) {
+        if (!input) return app.toast($('formError').textContent);
+        comparison.resume(input);
+      } else {
+        const prev = (top && top.chosen) || chosen;
+        chosen = prev.map(c => records.favorites.find(f => f.name === c.name && f.size === c.size)).filter(Boolean);
+      }
+      view.hidden = false;
+      document.body.classList.add('shop-open');
+      navigate(tab);
+      $('shopBody').scrollTop = top ? (top.scroll || 0) : 0;
       $('shopClose').focus();
       $('page').setAttribute('aria-hidden', 'true');
     }
@@ -236,12 +306,25 @@
       content.textContent = '';
       document.body.classList.remove('shop-open');
       $('page').removeAttribute('aria-hidden');
-      if (opener) opener.focus();
+    }
+    function dismiss() {
+      if (view.hidden) return;
+      const frame = navStack.pop();
+      close();
+      if (frame && frame.drilled) {
+        app.restorePage(frame.origin);
+      } else if (app.current()) {
+        sync(store.mode());
+      }
+      const target = frame && frame.opener;
+      if (target && document.body.contains(target) && target.offsetWidth) {
+        target.focus();
+      }
     }
     for (const trigger of document.querySelectorAll('[data-tool]')) {
       trigger.addEventListener('click', () => open(trigger.dataset.tool));
     }
-    $('shopClose').addEventListener('click', close);
+    $('shopClose').addEventListener('click', dismiss);
     $('favoriteSize').addEventListener('click', () => {
       if (rider.guest()) return;
       if (!canEdit()) return open('favorites');
@@ -256,7 +339,7 @@
       } else app.toast(note);
     });
     view.addEventListener('keydown', e => {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape') dismiss();
       if (e.key !== 'Tab') return;
       const focusable = Array.from(view.querySelectorAll('button, select, input')).filter(el => !el.disabled && el.offsetWidth);
       const first = focusable[0], last = focusable[focusable.length - 1];
@@ -265,6 +348,6 @@
         (e.shiftKey ? last : first).focus();
       }
     });
-    return { ranking, result, rider, reverse: board => open('reverse', board) };
+    return { ranking, result, rider, reopen, clearNav, reverse: board => open('reverse', board) };
   };
 })(window);

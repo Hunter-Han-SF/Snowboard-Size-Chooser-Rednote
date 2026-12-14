@@ -35,6 +35,7 @@ async function exercise(page) {
   });
   assert.deepEqual(missing, []);
   await page.click('#quizEntry');
+  assert.equal(await page.locator('.qopt .qopt-icon svg').count(), 3);
   await quiz(page, 'male', 175, 75.5, 44.5, false, 'all');
   assert.match(await page.innerText('#qrMatchRows'), /75\.5 kg/);
   const ranked = await page.locator('#rqaList .rqa-name').allTextContents();
@@ -80,7 +81,8 @@ async function exercise(page) {
   await page.click('#matchBtn');
   assert.match(await page.innerText('#rMatchRows'), /77–100\+ kg ✓/);
   await page.click('#saveBtn');
-  await page.click('#privacyMode');
+  await page.waitForSelector('#shareCanvas canvas');
+  assert.equal(await page.getAttribute('#privacyMode', 'aria-checked'), 'false');
   await page.click('#albumAction');
   assert.equal(await page.evaluate(() => window.draft), undefined);
   await page.click('#noteAction');
@@ -93,10 +95,16 @@ async function exercise(page) {
   await page.click('#closeShare');
   await page.click('#backBtn');
   await page.selectOption('#modelSelect', 'Men’s Flagship');
+  await page.fill('#heightVal', '50');
+  await page.click('#matchBtn');
+  assert.match(await page.innerText('#formError'), /75–205 cm/);
+  await page.fill('#heightVal', '182');
+  assert.equal(await page.inputValue('#heightInput'), '182');
   await page.locator('#heightInput').evaluate(el => {
     el.value = '180';
     el.dispatchEvent(new Event('input'));
   });
+  assert.equal(await page.inputValue('#heightVal'), '180');
   await page.fill('#weightVal', '72');
   await page.selectOption('#bootSelect', '44');
   await page.click('#matchBtn');
@@ -107,6 +115,10 @@ async function exercise(page) {
   await page.click('#matchBtn');
   assert.equal(await page.innerText('#rSizeNum'), '167');
   assert.match(await page.innerText('#rWhy'), /159W.*半码/);
+  await page.click('#rAlt .rc-alt-item[data-alt-size="159W"]');
+  assert.equal(await page.innerText('#rSizeNum'), '159W');
+  await page.click('#rAlt .rc-alt-item[data-alt-size="167"]');
+  assert.equal(await page.innerText('#rSizeNum'), '167');
   await page.click('#backBtn');
   await page.fill('#weightVal', '70');
   await page.selectOption('#bootSelect', '45');
@@ -118,6 +130,13 @@ async function exercise(page) {
   await page.click('#matchBtn');
   assert.equal(await page.innerText('#rSizeNum'), '159W');
   assert.match(await page.innerText('#stanceVerdict'), /实测 315 mm/);
+  assert.ok((await page.innerText('#stanceBadge')).trim().length > 0);
+  assert.equal(await page.locator('#stanceFeet .rc-foot-card').count(), 2);
+  assert.match(await page.innerText('#stanceFeet'), /脚尖[\s\S]*脚跟/);
+  assert.ok(await page.evaluate(() => {
+    const c = document.getElementById('stanceCanvas');
+    return c.width > 0 && c.height > 0;
+  }));
   assert.equal(await page.isVisible('#rAlt'), false);
   await page.click('[aria-label^="158 "]');
   assert.match(await page.innerText('#rWhy'), /建议窄 14 mm/);
@@ -127,6 +146,10 @@ async function exercise(page) {
     window.xhs.miniTool.writeTempFile = async () => { throw new Error('unavailable'); };
   });
   await page.click('#saveBtn');
+  await page.waitForSelector('#shareCanvas canvas');
+  assert.equal(await page.getAttribute('#privacyMode', 'aria-checked'), 'false');
+  await page.click('#privacyMode');
+  await page.waitForFunction(() => !document.getElementById('albumAction').disabled);
   assert.equal(await page.getAttribute('#privacyMode', 'aria-checked'), 'true');
   await page.click('#albumAction');
   await page.click('#noteAction');

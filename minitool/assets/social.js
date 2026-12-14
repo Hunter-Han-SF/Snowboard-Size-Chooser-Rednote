@@ -150,7 +150,7 @@
       document.body.classList.add('share-open');
       view.hidden = false;
       zoom(false);
-      preview(true);
+      preview(false);
       $('closeShare').focus();
       $('page').setAttribute('aria-hidden', 'true');
     }

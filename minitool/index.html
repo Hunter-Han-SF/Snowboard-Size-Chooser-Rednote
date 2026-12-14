@@ -117,7 +117,7 @@
         </div>
 
         <div class="field">
-          <div class="field-label"><span>身高</span><b id="heightVal">175</b><i>cm</i></div>
+          <div class="field-label"><label for="heightVal">身高</label><input type="number" inputmode="numeric" id="heightVal" class="number-field" min="75" max="205" step="1" value="175" /><i>cm</i></div>
           <input type="range" aria-label="身高 cm" id="heightInput" class="slider" min="75" max="205" step="1" value="175" />
         </div>
 
@@ -244,6 +244,13 @@
           <strong>正在帮别人选板</strong>
           <button type="button" id="leaveGuest">返回我的选板</button>
         </div>
+        <div class="result-return" id="resultReturn" hidden>
+          <button type="button" class="return-btn" id="returnShopBtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6L8.5 12l6 6"/></svg>
+            <span id="returnShopText">返回上一页</span>
+          </button>
+          <span class="return-hint" id="returnShopHint"></span>
+        </div>
         <div class="result-tools">
           <button id="favoriteSize" type="button" aria-pressed="false">收藏尺码</button>
           <button data-tool="models">型号对比</button>
@@ -267,9 +274,15 @@
           <table class="rc-spec" id="rSpecTable"></table>
 
           <div class="rc-stance" id="rStance">
-            <div class="rc-stance-title">站姿出界检测</div>
-            <canvas id="stanceCanvas"></canvas>
-            <p class="rc-stance-verdict" id="stanceVerdict"></p>
+            <div class="rc-stance-head">
+              <div class="rc-stance-title">站姿出界检测</div>
+              <span class="rc-stance-badge" id="stanceBadge"></span>
+            </div>
+            <div class="rc-stance-stage">
+              <canvas id="stanceCanvas"></canvas>
+            </div>
+            <div class="rc-stance-feet" id="stanceFeet"></div>
+            <div class="rc-stance-verdict" id="stanceVerdict"></div>
           </div>
 
           <div class="rc-alt" id="rAlt"></div>
@@ -303,6 +316,7 @@
         </div>
 
         <div id="resultProfile" class="rider-panel" hidden></div>
+        <button type="button" class="return-foot-btn" id="returnShopFoot" hidden></button>
         <div class="result-actions">
           <button class="btn-ghost" id="backBtn">重新调整</button>
           <button class="btn-primary" id="saveBtn" aria-haspopup="dialog" aria-controls="shareView">保存与分享</button>
@@ -321,7 +335,7 @@
   <section class="quiz" id="quizView">
     <div class="quiz-sheet">
       <header class="quiz-top">
-        <button class="quiz-close" id="quizClose" type="button" aria-label="关闭问卷">✕</button>
+        <button class="quiz-close" id="quizClose" type="button" aria-label="关闭问卷"><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
         <div class="quiz-progress" id="quizProgress"></div>
         <span class="quiz-count" id="quizCount"></span>
       </header>
@@ -337,7 +351,7 @@
     <div class="shop-sheet">
       <header class="shop-header">
         <div><small>JONES　/　26–27</small><h2 id="shopTitle">选板工具</h2></div>
-        <button id="shopClose" type="button" aria-label="关闭选板工具">✕</button>
+        <button id="shopClose" type="button" aria-label="关闭选板工具"><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
       </header>
       <nav class="shop-tabs" id="shopTabs" aria-label="切换选板工具"></nav>
       <div class="shop-body" id="shopBody">
@@ -351,11 +365,11 @@
       <header class="share-head">
         <h2 id="shareTitle">分享选板卡</h2>
         <span id="zoomHint">点按卡片放大</span>
-        <button type="button" id="closeShare" aria-label="关闭分享预览">✕</button>
+        <button type="button" id="closeShare" aria-label="关闭分享预览"><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
       </header>
       <button type="button" id="shareCanvas" aria-expanded="false" aria-describedby="zoomHint"></button>
       <div class="share-options">
-        <button type="button" id="privacyMode" role="switch" aria-checked="true" aria-label="隐私模式">
+        <button type="button" id="privacyMode" role="switch" aria-checked="false" aria-label="隐私模式">
           <span><b>隐私模式</b><small id="privacyHint"></small></span><i aria-hidden="true"></i>
         </button>
         <div id="shareActions">

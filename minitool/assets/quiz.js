@@ -52,6 +52,151 @@
       return node;
     }
 
+    var SVG_NS = "http://www.w3.org/2000/svg";
+    var ICONS = {
+      goggles: [
+        { t: "path", d: "M3 11.5C3 9.2 4.8 7.5 7 7.5h10c2.2 0 4 1.7 4 4v2.2c0 2-1.6 3.5-3.6 3.5-1.6 0-2.7-.8-3.8-2-.9-.9-2.3-.9-3.2 0-1.1 1.2-2.2 2-3.8 2C4.6 17.2 3 15.7 3 13.7z", f: 1 },
+        { t: "path", d: "M7 13.5l2.5-2.6 2.1 2 2.4-2.4 2.5 3" }
+      ],
+      snowflake: [
+        { t: "path", d: "M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" },
+        { t: "path", d: "M9.5 5l2.5 2 2.5-2M9.5 19l2.5-2 2.5 2M5 10.6l2.3-1.2-.5-2.5M19 13.4l-2.3 1.2.5 2.5M19 10.6l-2.3-1.2.5-2.5M5 13.4l2.3 1.2-.5 2.5" },
+        { t: "circle", cx: 12, cy: 12, r: 2.2, f: 1 }
+      ],
+      pineStar: [
+        { t: "path", d: "M10.5 6L5.5 13.5h3.2L4.8 19h11.4l-3.9-5.5h3.2z", f: 1 },
+        { t: "path", d: "M10.5 19v2.5M17.5 4.2l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" }
+      ],
+      slopeEasy: [
+        { t: "circle", cx: 7.5, cy: 8, r: 3.2, f: 1 },
+        { t: "path", d: "M3 18.5C7 18.5 10 15 14 13.5c2.4-.9 4.5-1 7-1" },
+        { t: "path", d: "M16.5 6.5v6M16.5 6.5l3.5 1.3-3.5 1.4" }
+      ],
+      sTurn: [
+        { t: "path", d: "M16 4c-5.5 0-8 2.2-8 4.4 0 2.5 8 2.6 8 5.4 0 2.6-4.5 5.2-10 6.2" },
+        { t: "circle", cx: 16, cy: 4, r: 1.8, f: 1 },
+        { t: "path", d: "M9.5 17.8L6 20l2.8-3.8" }
+      ],
+      doubleDiamond: [
+        { t: "path", d: "M8.2 5.5L13 12l-4.8 6.5L3.4 12z", f: 1 },
+        { t: "path", d: "M15.8 5.5L20.6 12l-4.8 6.5L11 12z", f: 1 }
+      ],
+      boardSolid: [
+        { t: "path", d: "M15.6 4.4c1.5-1.5 3.6-1.4 4.5-.5.9.9 1 3-.5 4.5L8.4 19.6c-1.5 1.5-3.6 1.4-4.5.5-.9-.9-1-3 .5-4.5z", f: 1 },
+        { t: "path", d: "M8.2 12.6l3.2 3.2M12.6 8.2l3.2 3.2" }
+      ],
+      boardSplit: [
+        { t: "path", d: "M10.2 3.5C7.8 3.8 6.5 5.8 6.5 8.5v7c0 2.7 1.3 4.7 3.7 5z", f: 1 },
+        { t: "path", d: "M13.8 3.5c2.4.3 3.7 2.3 3.7 5v7c0 2.7-1.3 4.7-3.7 5z", f: 1 },
+        { t: "path", d: "M12 4.5v15" }
+      ],
+      carveArc: [
+        { t: "path", d: "M4.5 19.5C6.5 11.5 12 6.2 19.5 4.5" },
+        { t: "path", d: "M8.5 20C10.5 14 14.5 10 20 8.5" },
+        { t: "path", d: "M15.5 4.2l4 .3-1.6 3.7" }
+      ],
+      steepPeak: [
+        { t: "path", d: "M3 19.5L10.5 5l4.2 7.2 2.3-3.4L21 19.5z", f: 1 },
+        { t: "path", d: "M10.5 5l-1 5 2.6 1.5-1.8 4" }
+      ],
+      mountainPine: [
+        { t: "path", d: "M3 19l6.5-11.5L14 14l2.5-3.8L21 19z", f: 1 },
+        { t: "path", d: "M7.5 11.2l2 1.2 2.1-1.3" }
+      ],
+      parkJump: [
+        { t: "path", d: "M3.5 18.5h6.5l4-5.5v5.5h6.5", f: 1 },
+        { t: "path", d: "M5 12.5C8 7.5 13 6 18 8.2" },
+        { t: "path", d: "M17.5 4.5l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z" }
+      ],
+      powderWave: [
+        { t: "path", d: "M3.5 16.5C5 10.5 9.8 6 15.2 6c2.6 0 4.3 1.5 4.3 3.4 0 1.8-1.4 3-3.1 3-1.4 0-2.3-.9-2.3-2 0-1 .7-1.6 1.5-1.8-3.2.2-5.7 2.8-6.4 6.4 3.4-1.2 7-.5 10.8 1.5z", f: 1 },
+        { t: "path", d: "M3.5 19.5c4.5-1 10.5-1 17 0" }
+      ],
+      compass: [
+        { t: "circle", cx: 12, cy: 12, r: 8.5 },
+        { t: "path", d: "M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3z", f: 1 }
+      ],
+      pisteGate: [
+        { t: "path", d: "M4 19L10.5 5M20 19L13.5 5" },
+        { t: "path", d: "M8.8 14.5h6.4M10.2 10.5h3.6" },
+        { t: "circle", cx: 12, cy: 7.2, r: 1.4, f: 1 }
+      ],
+      dialBal: [
+        { t: "path", d: "M4.5 16.5a8.5 8.5 0 0 1 15 0", f: 1 },
+        { t: "path", d: "M12 16.5V8.5M4.5 16.5h15" },
+        { t: "circle", cx: 12, cy: 16.5, r: 1.8, f: 1 }
+      ],
+      agileTurn: [
+        { t: "path", d: "M7.5 5.5l-3.5 3.5 3.5 3.5M4 9h10.5a4.5 4.5 0 0 1 0 9H11" },
+        { t: "path", d: "M16.5 14.5l3.5 3.5-3.5 3.5" }
+      ],
+      speedArrow: [
+        { t: "path", d: "M5 17.5L12 5.5l7 12-7-3.2z", f: 1 },
+        { t: "path", d: "M12 5.5v8.8" }
+      ]
+    };
+
+    function visualFor(key, optId) {
+      if (key === "who") {
+        return {
+          male: { theme: "qt-ice", icon: "goggles" },
+          female: { theme: "qt-rose", icon: "snowflake" },
+          kid: { theme: "qt-amber", icon: "pineStar" }
+        }[optId] || { theme: "qt-ice", icon: "compass" };
+      }
+      if (key === "level") {
+        return {
+          new: { theme: "qt-mint", icon: "slopeEasy" },
+          mid: { theme: "qt-ice", icon: "sTurn" },
+          pro: { theme: "qt-coral", icon: "doubleDiamond" }
+        }[optId] || { theme: "qt-ice", icon: "sTurn" };
+      }
+      if (key === "split") {
+        return optId === "yes"
+          ? { theme: "qt-amber", icon: "boardSplit" }
+          : { theme: "qt-ice", icon: "boardSolid" };
+      }
+      if (key === "terrain") {
+        if (optId === "carve" && answers.split === "yes") return { theme: "qt-amber", icon: "steepPeak" };
+        return {
+          carve: { theme: "qt-coral", icon: "carveArc" },
+          freeride: { theme: "qt-mint", icon: "mountainPine" },
+          park: { theme: "qt-violet", icon: "parkJump" },
+          surf: { theme: "qt-aqua", icon: "powderWave" },
+          all: { theme: "qt-amber", icon: "compass" },
+          piste: { theme: "qt-mint", icon: "pisteGate" }
+        }[optId] || { theme: "qt-ice", icon: "compass" };
+      }
+      if (key === "pref") {
+        return {
+          none: { theme: "qt-ice", icon: "dialBal" },
+          short: { theme: "qt-mint", icon: "agileTurn" },
+          long: { theme: "qt-coral", icon: "speedArrow" }
+        }[optId] || { theme: "qt-ice", icon: "dialBal" };
+      }
+      return { theme: "qt-ice", icon: "compass" };
+    }
+
+    function appendSvg(parent, specs) {
+      var svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      for (var i = 0; i < specs.length; i++) {
+        var sp = specs[i];
+        var el = document.createElementNS(SVG_NS, sp.t);
+        if (sp.d) el.setAttribute("d", sp.d);
+        if (sp.cx != null) el.setAttribute("cx", String(sp.cx));
+        if (sp.cy != null) el.setAttribute("cy", String(sp.cy));
+        if (sp.r != null) el.setAttribute("r", String(sp.r));
+        if (sp.f) {
+          el.setAttribute("fill", "currentColor");
+          el.setAttribute("fill-opacity", "0.20");
+        }
+        svg.appendChild(el);
+      }
+      parent.appendChild(svg);
+    }
+
     function startAnswers(who) {
       if (who === 'kid') return {};
       const saved = rider.profile();
@@ -133,12 +278,18 @@
       if (q.key === "EU") return boots();
       var box = element(body, "div", "quiz-opts");
       for (const option of q.choices) {
-        const button = element(box, "button", "qopt");
-        if (answers[q.key] === option[0]) button.classList.add("is-on");
+        const vis = visualFor(q.key, option[0]);
+        const selected = answers[q.key] === option[0];
+        const button = element(box, "button", "qopt " + vis.theme + (selected ? " is-on" : ""));
+        button.type = "button";
         button.setAttribute("data-opt-id", option[0]);
+        const iconBox = element(button, "span", "qopt-icon");
+        appendSvg(iconBox, ICONS[vis.icon] || ICONS.compass);
         const text = element(button, "span", "qopt-main");
         element(text, "span", "qopt-label", option[1]);
         element(text, "span", "qopt-sub", option[2]);
+        const end = element(button, "span", "qopt-end");
+        appendSvg(end, selected ? [{ t: "path", d: "M5 12.5l4.5 4.5L19 7.5" }] : [{ t: "path", d: "M9.5 6.5l5.5 5.5-5.5 5.5" }]);
         button.addEventListener("click", function () { answer(q.key, option[0]); });
       }
     }

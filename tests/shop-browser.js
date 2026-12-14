@@ -49,6 +49,20 @@ async function compare(page) {
   assert.equal(await page.locator('#compareModel2 option:disabled').count(), 2);
   assert.equal(await page.locator('.spec-grid th:last-child .mark-reject').count(), 1);
   await validateWidths(page);
+  const align = await page.evaluate(() => {
+    const imgs = Array.from(document.querySelectorAll('.spec-grid thead .tool-board')).map(el => el.getBoundingClientRect().top);
+    const sizes = Array.from(document.querySelectorAll('.spec-grid thead strong')).map(el => el.getBoundingClientRect().top);
+    return {
+      imgSpan: Math.max(...imgs) - Math.min(...imgs),
+      sizeSpan: Math.max(...sizes) - Math.min(...sizes),
+      bodyText: document.getElementById('shopBody').innerText,
+      optText: Array.from(document.querySelectorAll('#shopBody option')).map(o => o.textContent).join(' ')
+    };
+  });
+  assert.ok(align.imgSpan <= 1, `boards misaligned by ${align.imgSpan}px`);
+  assert.ok(align.sizeSpan <= 1, `sizes misaligned by ${align.sizeSpan}px`);
+  assert.doesNotMatch(align.bodyText, /手册页码|★/);
+  assert.doesNotMatch(align.optText, /★/);
   await page.selectOption('#compareModel1', '');
   assert.equal(await page.locator('.spec-grid strong').count(), 2);
   await page.selectOption('#compareModel2', 'Women’s Flagship');
@@ -81,6 +95,31 @@ async function compare(page) {
   await page.click('.reverse-info .open-detail');
   assert.equal(await page.innerText('#rSizeNum'), '158');
   assert.match(await page.innerText('#rBadges'), /手动选择.*不建议/);
+  await page.click('#backBtn');
+  await page.click('.shop-nav [data-tool=models]');
+  await page.locator('.spec-grid .open-detail').first().click();
+  assert.equal(await page.isVisible('#resultReturn'), true);
+  assert.match(await page.innerText('#returnShopBtn'), /返回型号对比/);
+  await page.click('#returnShopBtn');
+  assert.equal(await page.getAttribute('[data-tab=models]', 'aria-pressed'), 'true');
+  await page.click('#shopClose');
+  assert.equal(await page.isVisible('#shopView'), false);
+  assert.equal(await page.isVisible('#matchBtn'), true);
+  assert.equal(await page.evaluate(() => document.body.classList.contains('in-result')), false);
+  await page.selectOption('#modelSelect', 'Men’s Flagship');
+  await page.click('#matchBtn');
+  assert.equal(await page.innerText('#rSizeNum'), '159W');
+  assert.equal(await page.isVisible('#resultReturn'), false);
+  await page.click('.result-tools [data-tool=models]');
+  await page.locator('.spec-grid .open-detail').nth(1).click();
+  assert.equal(await page.isVisible('#resultReturn'), true);
+  assert.match(await page.innerText('#returnShopBtn'), /返回型号对比/);
+  await page.click('.result-tools [data-tool=sizes]');
+  assert.equal(await page.getAttribute('[data-tab=sizes]', 'aria-pressed'), 'true');
+  await page.click('#shopClose');
+  assert.equal(await page.isVisible('#shopView'), false);
+  assert.equal(await page.innerText('#rSizeNum'), '159W');
+  assert.equal(await page.isVisible('#resultReturn'), false);
   await page.click('#backBtn');
 }
 
@@ -144,10 +183,25 @@ async function personal(page, device) {
   await page.click('[data-tab=history]');
   assert.equal(await page.isChecked('#rememberHistory'), true);
   await page.locator('.record-open').first().click();
+  assert.equal(await page.isVisible('#resultReturn'), true);
+  assert.match(await page.innerText('#returnShopBtn'), /返回历史/);
   assert.equal(await page.innerText('#rSizeNum'), '158');
   assert.equal(await page.inputValue('#bootSelect'), '45');
   assert.match(await page.innerText('#stanceVerdict'), /右脚前.*51.5.*315/);
-  await page.click('.result-tools [data-tool=profile]');
+  await page.click('#returnShopBtn');
+  assert.equal(await page.getAttribute('[data-tab=history]', 'aria-pressed'), 'true');
+  await page.click('[data-tab=favorites]');
+  await page.locator('.record-open').first().click();
+  assert.equal(await page.isVisible('#resultReturn'), true);
+  assert.match(await page.innerText('#returnShopBtn'), /返回收藏/);
+  await page.click('#returnShopBtn');
+  assert.equal(await page.getAttribute('[data-tab=favorites]', 'aria-pressed'), 'true');
+  assert.equal(await page.locator('.record-row').count(), 2);
+  await page.click('#shopClose');
+  assert.equal(await page.isVisible('#shopView'), false);
+  assert.equal(await page.evaluate(() => document.body.classList.contains('in-result')), false);
+  assert.equal(await page.inputValue('#bootSelect'), '46');
+  await page.click('.shop-nav [data-tool=favorites]');
   await page.click('[data-tab=history]');
   await page.click('#rememberHistory');
   await page.waitForFunction(() => document.querySelector('#storeNotice').textContent.includes('加密'));

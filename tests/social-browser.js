@@ -82,7 +82,7 @@ async function load(browser, version, viewport) {
 async function preview(page) {
   await page.click('#saveBtn');
   await page.waitForSelector('#shareCanvas canvas');
-  assert.equal(await page.getAttribute('#privacyMode', 'aria-checked'), 'true');
+  assert.equal(await page.getAttribute('#privacyMode', 'aria-checked'), 'false');
   assert.equal(await page.isVisible('#page'), false);
   assert.equal(await page.isVisible('#toast'), false);
 }
@@ -117,6 +117,10 @@ async function layout(page) {
   assert.ok((await page.locator('.result-tools').boundingBox()).y >= 79);
   await preview(page);
   assert.ok((await page.locator('#closeShare').boundingBox()).y >= 79);
+  assert.match(await text(page), /175 cm · 70\.5 kg.*EU 45.*站姿角度/);
+  await page.click('#privacyMode');
+  await active(page, 'albumAction');
+  assert.equal(await page.getAttribute('#privacyMode', 'aria-checked'), 'true');
   assert.doesNotMatch(await text(page), personal);
   assert.match(await text(page), /板腰宽度.*规格来源.*规格匹配/);
   assert.deepEqual(await page.evaluate(() => [window.logs.files.length, window.logs.shares.length, window.logs.comments.length]), [0, 0, 0]);
