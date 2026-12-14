@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """从 Jones 2026-27 中文目录 PDF (p134-138) 提取雪板规格表 -> data/jones-specs.json
 
 列布局来自 PDF 表头（竖排文字）与数据词的 x 坐标锚点。
@@ -8,9 +7,9 @@ import json
 import re
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
 
-PDF = r"C:\Users\Administrator\Downloads\2627 中文Jones Catalog5 .pdf"
+PDF = Path(__file__).resolve().parent.parent / "2627 Jones Catlog.pdf"
 OUT = Path(__file__).resolve().parent.parent / "data" / "jones-specs.json"
 
 # (字段, 列中心 x) —— 单元格居中对齐，按词中心最近匹配，对内容宽度不敏感
@@ -45,12 +44,13 @@ CATEGORY = {
     "Women’s Airheart 2.0": "全山", "Women’s Twin Sister": "全山",
     "Women’s Rally Cat": "全山", "Mountain Twin Junior": "全山",
     "Twin Sister Junior": "全山", "Youth Prodigy": "全山",
-    "Kids Prodigy Package": "全山",
+    "Kids Prodigy Package": "全山", "Kids Happy Mountain": "全山",
+    "Kids Happy Mountain Package": "全山",
     "Men’s Tweaker Pro": "全山自由式", "Men’s Tweaker": "全山自由式",
     "Women’s Tweaker": "全山自由式",
 }
 
-SIZE_RE = re.compile(r"^(\d{3})([A-Z]{1,2})?$")
+SIZE_RE = re.compile(r"^(\d{2,3})([A-Z]{1,2})?$")
 NUM = r"(\d+(?:[.,]\d+)?)"
 
 
@@ -59,7 +59,7 @@ def col_for(xc):
 
 
 def norm(s):
-    s = s.replace("ﬂ", "fl").replace("ﬁ", "fi")  # 连字归一化
+    s = s.replace("ﬂ", "fl").replace("ﬁ", "fi").replace("ﬀ", "ff")
     return re.sub(r"(\d),(\d)", r"\1.\2", s.strip())
 
 
@@ -79,13 +79,29 @@ def fnum(s):
     return float(m.group(1)) if m else None
 
 
-def main():
-    doc = fitz.open(PDF)
+def big_horn_index(page):
+    # p133 专表与规格表个别勾选冲突。以专表名单为准，同时核对腰宽。
+    lines = [s.strip() for s in page.get_text().splitlines()]
+    result = {}
+    name = None
+    for i in range(lines.index('Men’s Flagship Pro'), lines.index('new')):
+        text = lines[i]
+        if re.fullmatch(r'\d{3}[A-Z]*', text):
+            result[name, text] = float(lines[i + 1])
+        elif not re.fullmatch(r'\d+(\.\d+)?', text):
+            name = text.replace('Split 2.0', '2.0 Split')
+            if 'Tweaker' in name:
+                name = name.replace(' 2.0', '')
+    return result
+
+
+def extract(doc):
+    big_horn = big_horn_index(doc[132])
     models = []
     current = None
     for pno in range(133, 138):  # PDF 第 134-138 页
         rows = {}
-        for x0, y0, x1, y1, w, *_ in doc[pno].get_text("words"):
+        for x0, y0, x1, _y1, w, *_ in doc[pno].get_text("words"):
             y = round(y0)
             key = min(rows, key=lambda k: abs(k - y)) if rows else None
             if key is not None and abs(key - y) <= 4:
@@ -104,7 +120,7 @@ def main():
             if model_words:
                 name = " ".join(w for _, w in sorted(model_words))
                 if name and name != "雪板规格":
-                    current = {"name": name, "sizes": []}
+                    current = {"name": name, "page": pno + 1, "sizes": []}
                     models.append(current)
             if not r.get("size") or not current:
                 continue
@@ -136,6 +152,8 @@ def main():
         sizes = []
         for s in m["sizes"]:
             size_m = SIZE_RE.match(s["size"])
+            if size_m is None:
+                raise ValueError(s['size'])
             row = {
                 "size": s["size"],
                 "length_cm": int(size_m.group(1)),
@@ -156,13 +174,20 @@ def main():
                 "stance_in": fnum(s.get("stance_in", "")),
             }
             # 体重: '120-170 lbs. / 54-77 kg.' -> kg 区间
-            wm = re.search(rf"{NUM}\s*-\s*{NUM}\+?\s*kg", s.get("rider_weight", ""))
+            # 目录的公斤列同时使用 67-91+ kg. 与 77-100 kg.+ 两种格式。
+            wm = re.search(rf"{NUM}\s*-\s*{NUM}\+?\s*kg\.?\+?", row["rider_weight"])
             if wm:
                 row["weight_kg_min"] = float(wm.group(1))
                 row["weight_kg_max"] = float(wm.group(2))
                 row["weight_kg_open"] = "+" in wm.group(0)
             else:
-                row["weight_kg_min"] = row["weight_kg_max"] = None
+                raise ValueError(f"无法解析体重 {m['name']} {row}")
+            listed = big_horn.pop((m['name'], row['size']), None)
+            if listed is not None and listed != row['waist_cm']:
+                raise ValueError(f"p133 板腰不一致 {m['name']} {row['size']}")
+            if row['big_horn'] != (listed is not None):
+                row['big_horn_mark'] = row['big_horn']
+                row['big_horn'] = listed is not None
             pr = parse_range(s.get("boot_us", ""))
             row["boot_us_min"], row["boot_us_max"], row["boot_us_open"] = pr or (None, None, False)
             pr = parse_range(s.get("boot_eu", ""))
@@ -180,12 +205,21 @@ def main():
             "name": name,
             "audience": audience,
             "category": CATEGORY.get(name, ""),
-            "is_split": "Split" in name or name.endswith("Solution"),
+            "page": m["page"],
+            "is_split": "Split" in name or "Solution" in name,
             "is_new": m.get("is_new", False),
             "size_count": len(sizes),
             "sizes": sizes,
         })
 
+    if big_horn or len(out) != 48 or sum(m['size_count'] for m in out) != 276:
+        raise ValueError(f"请复核 p133–138 的提取结果，未对应的 Big Horn 记录 {big_horn}")
+    return out
+
+
+def main():
+    with fitz.open(PDF) as doc:
+        out = extract(doc)
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     total = sum(m["size_count"] for m in out)
     print(f"models: {len(out)}, size rows: {total} -> {OUT}")

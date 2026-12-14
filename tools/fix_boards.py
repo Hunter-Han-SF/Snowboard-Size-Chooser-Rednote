@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """修复问题板图：源图为黑底摄影、含板底+板面双板（或匹配错板）。
 按半宽切出指定单板 -> Real-ESRGAN 4x -> 去背 -> 替换
 boards_raw_hd/ 与 minitool/assets/boards/。
@@ -62,7 +61,8 @@ def crop_side(img: Image.Image, side: str):
     pad = 6
     x0, x1 = max(0, xs.min() - pad), min(half.size[0], xs.max() + pad + 1)
     y0, y1 = max(0, ys.min() - pad), min(half.size[1], ys.max() + pad + 1)
-    return half.crop((x0, y0, x1, y1)), (x0, y0, x1, y1)
+    box = (int(x0), int(y0), int(x1), int(y1))
+    return half.crop(box), box
 
 
 def cutout(img: Image.Image, engine: str, half: Image.Image):
@@ -71,12 +71,13 @@ def cutout(img: Image.Image, engine: str, half: Image.Image):
     u2net 跑在 4x 完整半幅上；isnet 在 4x 大图上 alpha 会塌陷且对窄条
     取景敏感，必须跑在源尺寸完整半幅上，软 alpha 放大后使用。
     """
-    if engine == "isnet":
-        small = remove(half, session=get_session(engine))
-        alpha = np.array(small.getchannel("A").resize(img.size, Image.LANCZOS))
-    else:
-        out = remove(img, session=get_session(engine))
-        alpha = np.array(out.getchannel("A"))
+    out = remove(half if engine == 'isnet' else img, session=get_session(engine))
+    if not isinstance(out, Image.Image):
+        raise TypeError('预期去背结果为 PIL 图片')
+    channel = out.getchannel('A')
+    if engine == 'isnet':
+        channel = channel.resize(img.size, Image.Resampling.LANCZOS)
+    alpha = np.array(channel)
     # isnet 对板体暗部的 alpha 是渐变的，阈值过高会把暗缘裁进板内
     thr = 64 if engine == "isnet" else 150
     hard = np.where(alpha > thr, 255, 0).astype(np.uint8)
@@ -84,7 +85,7 @@ def cutout(img: Image.Image, engine: str, half: Image.Image):
         # isnet 会把源图里板缘微弱反光线一并带出，开运算去除细线残影
         hard = cv2.morphologyEx(hard, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
 
-    n, labels, stats, _ = cv2.connectedComponentsWithStats(hard, 8)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(hard, connectivity=8)
     if n > 1:
         best, best_area = 0, 0
         for i in range(1, n):
@@ -100,7 +101,7 @@ def cutout(img: Image.Image, engine: str, half: Image.Image):
     fmask = np.zeros((hard.shape[0] + 2, hard.shape[1] + 2), np.uint8)
     cv2.floodFill(ff, fmask, (0, 0), 255)
     hard = cv2.bitwise_or(hard, cv2.bitwise_not(ff))
-    hard = cv2.erode(hard, np.ones((5, 5), np.uint8), 1)
+    hard = cv2.erode(hard, np.ones((5, 5), np.uint8), iterations=1)
     hard = cv2.GaussianBlur(hard, (5, 5), 0)
 
     rgba = np.dstack([np.array(img), hard])
@@ -143,7 +144,7 @@ for slug in targets:
     w, h = cut.size
     scale = OUT_LONG_EDGE / max(w, h)
     if scale < 1:
-        cut = cut.resize((round(w * scale), round(h * scale)), Image.LANCZOS)
+        cut = cut.resize((round(w * scale), round(h * scale)), Image.Resampling.LANCZOS)
     dst = OUT / (slug + ".webp")
     cut.save(dst, "WEBP", quality=80, method=6)
     print(f"  {slug:26s} {side} {engine:6s} cut={cut.size} {dst.stat().st_size // 1024}KB")

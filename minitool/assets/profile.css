@@ -1,0 +1,50 @@
+/* 当前滑手、档案差异和问卷结果中的自愿保存入口。 */
+.rider-panel[hidden], .rider-panel [hidden], .guest-mode [data-tool=profile],
+.guest-mode [data-tool=favorites], .guest-mode #favoriteSize { display: none; }
+.guest-mode .shop-nav, .guest-mode .result-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rider-panel {
+  color: #f8fcff; padding: 13px 15px; font-size: 14px; line-height: 1.5;
+  border-radius: 16px; border: 1px solid rgba(213,235,255,.36);
+  background: linear-gradient(105deg, rgba(11,30,50,.96), rgba(17,48,72,.92));
+}
+#riderHome { padding: 7px 14px; }
+.rider-head { display: flex; align-items: center; justify-content: space-between; }
+.rider-panel strong { font-size: 14px; font-weight: 700; }
+.rider-panel button { padding: 6px 0; background: transparent; border: none; color: #ffda80; font: inherit; font-weight: 600; font-size: 13px; min-height: 38px; cursor: pointer; }
+.rider-panel button:disabled { opacity: .5; }
+.rider-panel p, .rider-panel small { color: #d3e7f6; font-size: 12.5px; line-height: 1.65; margin-top: 4px; }
+#riderInfo { margin: 0 0 5px; white-space: pre-line; }
+#editRider { color: #d4ecff; margin: 0 4px; }
+#riderHome .rider-diff { border-top: 1px solid rgba(255,255,255,.16); padding-top: 7px; }
+.rider-panel .rider-diff, .guest-mode .rider-head strong { color: #ffe2a3; }
+.rider-buttons { display: flex; margin: 9px 0 3px; }
+.rider-buttons button { flex: 1; border-radius: 10px; color: white; background: rgba(255,255,255,.12); }
+.rider-buttons button + button { margin-left: 10px; }
+.rider-buttons .update-rider { color: #122f46; background: #ffda80; }
+#rememberChoice:not([hidden]) { display: flex; align-items: center; cursor: pointer; }
+#rememberChoice input { flex: none; width: 21px; height: 21px; margin-right: 12px; accent-color: #17634c; }
+#rememberChoice small { display: block; margin-top: 1px; }
+#guestResult { margin-bottom: 12px; padding: 7px 14px; }
+#resultProfile { margin-top: 14px; }
+.profile-intro { color: #425c73; margin: 0 3px 12px; font-size: 13px; }
+.profile-fields { padding: 12px 15px; }
+.profile-fields h3 { font-size: 15px; font-weight: 750; margin: 2px 0 6px; }
+.profile-field { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; font-size: 13px; }
+.profile-field span { width: 42%; color: #344f66; }
+.profile-field .pick-field {
+  background: #f3f7fa; color: #112e46; border: 1px solid #c7d7e4; width: 58%; text-align: right;
+  font: inherit; font-size: 16px; padding: 0 9px; font-weight: 600; -webkit-user-select: text; user-select: text;
+}
+.profile-field .pick-field:focus { outline: 2px solid #287496; }
+.profile-field input::placeholder { font-weight: 400; color: #577084; font-size: 13px; }
+.profile-form .shop-primary { margin-top: 0; font-size: 16px; min-height: 48px; }
+.profile-error { font-size: 13px; margin-bottom: 10px; color: #9a2527; }
+.profile-footer { display: flex; align-items: center; justify-content: space-between; margin: 4px 0; }
+.profile-footer .text-action { padding: 12px 5px; }
+.profile-footer .confirm-actions button + button { margin-left: 8px; }
+@media (max-width: 360px) {
+  #riderHome { padding: 6px 10px; }
+  #riderHome .rider-head strong { font-size: 13px; }
+  #riderHome .rider-head button { font-size: 12px; }
+  .profile-fields { padding: 12px; }
+}

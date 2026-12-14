@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """从 26-27 中文 Catalog 产品介绍摘录 PDF 提取每块板的官方文案。
 
 每页两块板（左/右两栏），模板字段：
@@ -7,12 +6,13 @@
 
 输出 data/jones-copy.json: { dataKey: {tag, pitch, intro, bullets[], scores[{l,v}], shape, profile, character} }
 """
-import fitz
 import json
 import re
 from pathlib import Path
 
-PDF = Path(r"C:\Users\Administrator\Desktop\2627 中文Jones Catalog5 .pdf")
+import pymupdf as fitz
+
+PDF = Path(__file__).resolve().parent.parent / "2627 Jones Catlog.pdf"
 OUT = Path(__file__).resolve().parent.parent / "data" / "jones-copy.json"
 
 # 中文标题 → data.js 型号名（’ 为 U+2019）
@@ -64,9 +64,10 @@ NAME_MAP = {
     "青少年 Twin Sister": "Twin Sister Junior",
     "少儿 Prodigy": "Youth Prodigy",
     "少儿 Prodigy 套装": "Kids Prodigy Package",
+    "儿童 Happy Mountain": "Kids Happy Mountain",
+    "青少年 Solution 分离板": "Solution Junior",
 }
 
-SKIP_TITLES = {"分离板", "青少年系列视觉总览", "Mountain Surfer", "儿童 Happy Mountain", "青少年 Solution 分离板"}
 LABEL_WORDS = {"全山", "粉雪", "自由式", "深粉", "登滑表现", "陡坡"}
 
 
@@ -90,10 +91,10 @@ def cjk_join(lines):
     return clean(out)
 
 
-def extract_half(page, x_lo, x_hi):
+def extract_half(page_blocks, page_words, details, x_lo, x_hi):
     """提取半页里的一个板块文案，返回 dict 或 None。"""
-    blocks = [b for b in page.get_text("blocks") if x_lo <= b[0] < x_hi]
-    words = [w for w in page.get_text("words") if x_lo <= w[0] < x_hi]
+    blocks = [b for b in page_blocks if x_lo <= b[0] < x_hi]
+    words = [w for w in page_words if x_lo <= w[0] < x_hi]
 
     # 名称
     name = None
@@ -128,8 +129,7 @@ def extract_half(page, x_lo, x_hi):
 
     # 特性条目（行级 y 390-438，去掉 ! / → 前缀）
     bullets = []
-    d = page.get_text("dict")
-    for blk in d["blocks"]:
+    for blk in details["blocks"]:
         if blk.get("type") != 0:
             continue
         for line in blk["lines"]:
@@ -153,8 +153,7 @@ def extract_half(page, x_lo, x_hi):
             anchors.append((w[0], t))
     # 全数字行（y 455-575）
     digit_lines = []
-    d2 = page.get_text("dict")
-    for blk in d2["blocks"]:
+    for blk in details["blocks"]:
         if blk.get("type") != 0:
             continue
         for line in blk["lines"]:
@@ -215,7 +214,7 @@ def extract_half(page, x_lo, x_hi):
         return s
     shape = join_vals(vals["板型"])
     profile = join_vals(vals["轮廓"])
-    character = join_vals(vals["个性/硬度"])
+    character = re.sub(r"^(\d/5) (.* -)\s*$", r"\2 \1", join_vals(vals["个性/硬度"]))
 
     return {
         "name": name,
@@ -224,29 +223,37 @@ def extract_half(page, x_lo, x_hi):
     }
 
 
-def main():
-    doc = fitz.open(PDF)
+def extract(doc):
     out = {}
-    skipped, dups = [], []
-    for pno, page in enumerate(doc, 1):
-        for half, (lo, hi) in ((("L", (0, 290))), (("R", (290, 600)))):
-            r = extract_half(page, lo, hi)
+    for pno in range(49, 89):
+        page = doc[pno - 1]
+        text = page.get_textpage(flags=fitz.TEXTFLAGS_DICT & ~fitz.TEXT_PRESERVE_IMAGES)
+        blocks = page.get_text('blocks', textpage=text)
+        words = page.get_text('words', textpage=text)
+        details = page.get_text('dict', textpage=text)
+        for lo, hi in ((0, 290), (290, 595)):
+            r = extract_half(blocks, words, details, lo, hi)
             if not r:
                 continue
             key = NAME_MAP.get(r.pop("name"))
-            if not key:
-                # 名称在 NAME_MAP 之外但看起来是板（y<25 标题）
-                skipped.append((pno, half))
-                continue
-            if key in out:
-                dups.append((pno, half, key))
-                continue
-            out[key] = r
+            if key and key not in out:  # Hovercraft 在 p58 与 p68 两次出现，采用首个产品页
+                out[key] = r
 
+    # p78 左下另有一款套装，没有独立的地形评分。
+    package = doc[77].get_text(clip=fitz.Rect(30, 445, 285, 520)).strip().splitlines()
+    if len(package) != 4 or 'Happy Mountain' not in package[0]:
+        raise ValueError('请核对第 78 页的儿童套装')
+    out['Kids Happy Mountain Package'] = {'tag': package[1], 'pitch': cjk_join(package[2:])}
+    if len(out) != 48:
+        raise ValueError(f'只找到 {len(out)} 款雪板文案')
+    return out
+
+
+def main():
+    with fitz.open(PDF) as doc:
+        out = extract(doc)
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print("boards:", len(out))
-    print("skipped titles:", skipped)
-    print("dups:", dups)
     h = out.get("Men’s Howler", {})
     print("--- Howler sample ---")
     for k in ("tag", "pitch", "intro", "bullets", "scores", "shape", "profile", "character"):

@@ -4,6 +4,7 @@
 <head><meta charset="utf-8"><title>card-test</title></head>
 <body style="margin:0;background:#111">
 <script src="assets/data.js"></script>
+<script src="assets/recommend.js"></script>
 <script src="assets/main.js"></script>
 <script>
 (function () {
@@ -12,7 +13,7 @@
   var s = m.sizes.filter(function (x) { return x.len === 155; })[0];
   var r = {
     pref: pref, H: 175, W: 72, EU: 43, style: "freeride", stanceDir: "regular",
-    best: { s: s }, model: m, stanceInfo: { fa: 18, ba: -9 }
+    best: window.JonesFit.scoreSizes(m, 72, 43).find(function (row) { return row.s === s; }), model: m, stanceInfo: { fa: 18, ba: -9 }
   };
   var done = 0, boardImg = null, bgImg = null;
   function step() {

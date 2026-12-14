@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """最终版：boards_raw -> boards 透明底单板图
 
 rembg(U2Net) 分割 -> alpha 硬阈值 -> 保留最大板形连通域（正面/背面取其一）
@@ -22,11 +21,13 @@ total = 0
 for f in sorted(RAW.glob("*.webp")):
     img = Image.open(f).convert("RGB")
     out = remove(img, session=session)
+    if not isinstance(out, Image.Image):
+        raise TypeError('预期去背结果为 PIL 图片')
     a = np.array(out.getchannel("A"))
     hard = np.where(a > 150, 255, 0).astype(np.uint8)
 
     # 保留最大板形连通域
-    n, labels, stats, _ = cv2.connectedComponentsWithStats(hard, 8)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(hard, connectivity=8)
     if n > 1:
         best, best_area = 0, 0
         for i in range(1, n):
@@ -43,7 +44,7 @@ for f in sorted(RAW.glob("*.webp")):
     fmask = np.zeros((hard.shape[0] + 2, hard.shape[1] + 2), np.uint8)
     cv2.floodFill(ff, fmask, (0, 0), 255)
     hard = cv2.bitwise_or(hard, cv2.bitwise_not(ff))
-    hard = cv2.erode(hard, np.ones((2, 2), np.uint8), 1)
+    hard = cv2.erode(hard, np.ones((2, 2), np.uint8), iterations=1)
     hard = cv2.GaussianBlur(hard, (3, 3), 0)
 
     rgba = np.dstack([np.array(img), hard])
@@ -57,7 +58,7 @@ for f in sorted(RAW.glob("*.webp")):
     w, h = out.size
     scale = 560 / max(w, h)
     if scale < 1:
-        out = out.resize((round(w * scale), round(h * scale)), Image.LANCZOS)
+        out = out.resize((round(w * scale), round(h * scale)), Image.Resampling.LANCZOS)
     dst = OUT / f.name
     out.save(dst, "WEBP", quality=72, method=6)
     total += dst.stat().st_size

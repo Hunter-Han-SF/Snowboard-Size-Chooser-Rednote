@@ -1,9 +1,5 @@
-/* 回归测试：对照 Jones 官方尺码指南验证 main.js 匹配算法。
-   前置: node tmp/gen_extract.js。用法: node tmp/test_algo.js */
-const path = require('path');
-const os = require('os');
-module.paths.push(path.join(os.tmpdir(), 'node_modules'));
-const { minWaistForEU, scoreSizes, pickBest } = require('jones_algo_extract');
+/* 回归测试。用法: node tmp/test_algo.js */
+const { minWaistForEU, scoreSizes, pickBest, sizeFor } = require('./gen_extract.js');
 
 const DATA = globalThis.JONES_DATA;
 
@@ -26,16 +22,17 @@ let pass = 0, fail = 0;
 function eq(label, got, want) {
   const ok = JSON.stringify(got) === JSON.stringify(want);
   if (ok) pass++; else fail++;
-  console.log((ok ? 'PASS' : 'FAIL') + '  ' + label + '  =>  ' + JSON.stringify(got) + (ok ? '' : '   (期望 ' + JSON.stringify(want) + ')'));
+  const detail = ok ? '' : `   (期望 ${JSON.stringify(want)})`;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}  =>  ${JSON.stringify(got)}${detail}`);
 }
 
 /* 1. minWaistForEU 对照官方宽度表 */
 console.log('----- 1) minWaistForEU vs 官方表 -----');
 const OFFICIAL = { 44: 25.9, 44.5: 26.1, 45: 26.3, 45.5: 26.5, 46: 26.7, 46.5: 26.7,
                    47: 26.9, 47.5: 27.1, 48: 27.3, 48.5: 27.5, 49: 27.8, 49.5: 27.8, 50: 27.8 };
-Object.keys(OFFICIAL).map(Number).sort((a, b) => a - b).forEach(eu => {
-  eq('EU ' + eu + ' 最小板腰', Math.round(minWaistForEU(eu) * 100) / 100, OFFICIAL[eu]);
-});
+for (const eu of Object.keys(OFFICIAL).map(Number).sort((a, b) => a - b)) {
+  eq(`EU ${eu} 最小板腰`, Math.round(minWaistForEU(eu) * 100) / 100, OFFICIAL[eu]);
+}
 eq('EU < 44 不启用宽度校验', minWaistForEU(43.5), null);
 eq('EU null 不启用宽度校验', minWaistForEU(null), null);
 
@@ -51,7 +48,7 @@ r = run('Men’s Flagship', 70, 46, 175, 'none');
 eq('70kg EU46(体重档无26.7) => 159W + fallback', [r.best, r.widthStatus], ['159W', 'fallback']);
 eq('80kg EU44 => 167', run('Men’s Flagship', 80, 44, 180, 'none').best, '167');
 eq('50kg 低于全部区间 => 151', run('Men’s Flagship', 50, null, 165, 'none').best, '151');
-eq('110kg 超出全部区间无鞋码 => 172', run('Men’s Flagship', 110, null, 190, 'none').best, '172');
+eq('110kg 匹配开放上限、无鞋码 => 172', run('Men’s Flagship', 110, null, 190, 'none').best, '172');
 
 /* 3. Hovercraft 2.0 */
 console.log('\n----- 3) Hovercraft 2.0 -----');
@@ -97,25 +94,22 @@ eq('同上 灵活 => 155', run('Men’s Howler', 80, 42.5, 180, 'short').best, '
 r = run('Men’s Flagship', 66, 44, 175, 'none');
 eq('66kg/EU44 => 宽度表优先 => 156W', [r.best, r.widthStatus], ['156W', 'ok']);
 
-/* 7. 手动改码 widthOk（复刻 match() 逻辑） */
+/* 7. 手动选择可以查看被淘汰的尺码，但必须重新校验宽度。 */
 console.log('\n----- 7) 手动改码 widthOk -----');
 (function () {
   const m = findModel('Men’s Flagship');
-  const scored = scoreSizes(m, 70, 45);
-  const ranked = pickBest(scored, 70, 45, 175, 'none', m);
-  let best = ranked[0];
-  for (let k = 0; k < ranked.length; k++) if (ranked[k].s.size === '158') { best = ranked[k]; break; }
-  const widthMin = minWaistForEU(45);
-  eq('自动 159W widthOk=true', widthMin === null || ranked[0].s.waist + 0.05 >= widthMin, true);
-  eq('手动 158(24.9) widthOk=false', widthMin === null || best.s.waist + 0.05 >= widthMin, false);
+  const input = { W: 70, EU: 45, H: 175, pref: 'none', level: 'mid' };
+  const manual = sizeFor(m, input, '158');
+  eq('自动 159W widthOk=true', [manual.autoSize, manual.auto.widthIn], ['159W', true]);
+  eq('手动 158(24.9) widthOk=false', [manual.best.s.size, manual.best.widthIn], ['158', false]);
 })();
 
 /* 7.5 守卫扫描 */
 console.log('\n----- 7.5) 守卫扫描 -----');
 (function () {
   let smallFootWide = 0, eu465 = 0;
-  DATA.forEach(m => {
-    [40, 41, 41.5, 42, 42.5, 43, 43.5].forEach(EU => {
+  for (const m of DATA) {
+    for (const EU of [40, 41, 41.5, 42, 42.5, 43, 43.5]) {
       for (let W = 30; W <= 120; W++) {
         const res = run(m.name, W, EU, 175, 'none');
         if (res.variant === 'W' || res.variant === 'UW') {
@@ -124,14 +118,14 @@ console.log('\n----- 7.5) 守卫扫描 -----');
           if (hasRegular) smallFootWide++;
         }
       }
-    });
+    }
     for (let W = 30; W <= 120; W++) {
       if (run(m.name, W, 46.5, 175, 'none').best !== run(m.name, W, 46, 175, 'none').best) eu465++;
     }
-  });
+  }
   eq('EU<44 且有常规尺码时仍推荐 W/UW', smallFootWide, 0);
   eq('EU46.5 插值偏差影响组合', eu465, 0);
 })();
 
-console.log('\n结果: ' + pass + ' passed, ' + fail + ' failed');
+console.log(`\n结果: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
