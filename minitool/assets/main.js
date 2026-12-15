@@ -128,6 +128,7 @@
       splits.forEach(function (m) { sg.appendChild(makeOption(m)); });
       sel.appendChild(sg);
     }
+    $("modelCount").textContent = sel.options.length + " 款雪板";
     // 默认选中：全部 / 男款默认男款 Howler，女款默认女款 Howler，其余选第一个
     if (sel.options.length) {
       sel.selectedIndex = 0;
@@ -165,11 +166,10 @@
     if (!state.model) { el.textContent = ""; return; }
     var m = state.model;
     $("selectedModel").textContent = m.name;
-    var sizes = m.sizes.map(function (s) { return s.size; }).join(" / ");
-    el.innerHTML = "";
-    el.appendChild(document.createTextNode("可选尺码 "));
+    var sizes = m.sizes.map(function (s) { return s.size; });
+    el.textContent = "可选尺码";
     var b = document.createElement("b");
-    b.textContent = sizes;
+    b.textContent = sizes.join(" ");
     el.appendChild(b);
     renderBoardPreview(m);
   }
@@ -187,6 +187,7 @@
       img.style.display = "none";
     }
     $("bpName").textContent = m.name;
+    $("xrayOpen").setAttribute("aria-label", m.name + "，查看 X 光透视");
 
     // 官方标语（短）与一句话定位（长）分行展示
     var tl = $("bpTagline");
@@ -215,7 +216,7 @@
     // 板型 / 轮廓 / 个性硬度 → 规格行（长文本不适合胶囊）
     var sp = $("bpSpecs");
     sp.innerHTML = "";
-    [["板型", m.shape], ["轮廓", m.profile], ["个性/硬度", m.character]].forEach(function (kv) {
+    [["板型", m.shape], ["轮廓", m.profile], ["硬度", m.character]].forEach(function (kv) {
       if (!kv[1]) return;
       var row = document.createElement("div");
       row.className = "bp-spec";
@@ -1941,6 +1942,7 @@
     bindPrefs();
     bindStyles();
 
+    $("xrayOpen").addEventListener("click", function () { window.JonesXray.open(state.model); });
     $("modelSelect").addEventListener("change", function (e) {
       state.model = findModel(e.target.value);
       state.manualSize = null;          // 换型号后手动选码失效

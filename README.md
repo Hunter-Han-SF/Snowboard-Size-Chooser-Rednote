@@ -7,6 +7,7 @@
 ## 使用方法
 
 - **查找型号**　首页点型号浏览，点「搜索」直接输入。型号对比、同款双码和反查页点板图也能查找。列表按系列名称首字母分组，可点右侧字母跳转，或按人群、板型和玩法筛选。支持名称片段、缩写、部分中文别名和尺码，如 `MT`、`女款 旗舰`、`159W`。尺码只用来筛选有该规格的型号，个人适配仍按滑手数据计算。在「最近与收藏」优先展示最多三款，帮别人选板时隐藏。搜索词不会写入档案或历史。
+- **X 光透视**　点首页雪板图片，拖动扫描线或点两侧标注，查看板面、构造和侧视轮廓。也可以切换到中缝半剖和全板透视。在「雪板对比 → 型号对比」打开「X 光透视对比」，拖动共用滑块同步看板，点列头换型号。键盘可用方向键微调、Home 和 End 查看两端。
 - **问卷选型号**　成人回答 8 题，儿童回答 7 题。先选男款、女款或儿童，再区分普通板与分离板。成人会同时考虑通用款。问卷最多列出三款符合条件的雪板，切换卡片时保持排名。跳过鞋码会标记待确认，临界或不建议的结果不会用来补足三款。
 - **对比型号**　从首页、问卷、结果或收藏进入，最多并排查看三款。点板图换型号，点下方尺码换码。默认以 A 为基准，切换基准可查看其余板款与它的差值，顺序不变。「只看差异」隐藏相同参数。地形评分仅在同项有不同分数时突出最高分，并列时一起标出。输入完整站姿后可比较最大单侧出界估算。
 - **同款双码**　选择两个不同尺码，直接查看 B 相比 A 的板长、板腰和有效边刃差值。只有一个尺码的型号会显示说明。
@@ -75,6 +76,7 @@
 - 仓库根目录的 `2627 Jones Catlog.pdf` 是本版产品数据来源。第 134–138 页共 **48 款、276 个尺码**，含 39 个开放体重上限。第 49–88 页提供产品介绍、地形评分和板图。两款儿童套装没有独立的地形评分。
 - 第 133 页 Big Horn 专表列出 74 个尺码。其名单与规格表的勾选有三处出入。本版按专表纳入 Men’s Ultralight Project X 161W，排除 Men’s Rally Cat 154 和 155W。`big_horn_mark` 保留三处原始勾选，`big_horn` 为应用使用的值。
 - EU 44 起的通用板腰建议沿用 [Jones 在线尺码指南](https://www.jonessnowboards.com/pages/a-guide-on-how-to-find-your-perfect-snowboard-size)，表格末档以上沿用末档值。产品各尺码的板腰实测规格仍取自手册。
+- 透视蓝图使用手册第 49–88 页的 46 款单板图，侧视线采样自同页，材料和技术说明结合第 38–45 页。两款儿童套装分别参考 Youth Prodigy 和 Kids Happy Mountain。多板图按相同高度展示，标注说明对应区域，位置与比例仅供参考。具体尺寸和孔位以实板为准。
 - 临界定义、排序、身高与水平修正、站姿估算均为本项目规则。手册没有提供这些计算公式。
 
 ## 本地运行和验证
@@ -87,6 +89,7 @@
 | `minitool/assets/quiz.js` | 问卷分支、数值与半码输入 |
 | `minitool/assets/shop.js`、`shop.css` | 前三款、个人记录、对比与反查的界面 |
 | `minitool/assets/finder.js`、`finder.css` | 首页、对比与反查共用的型号搜索、筛选和首字母索引 |
+| `minitool/assets/xray.js`、`xray.css`、`xray-data.js`、`xray/` | 扫描交互、构造资料、侧视线及按需加载的双帧 WebP |
 | `minitool/assets/compare.js`、`compare.css` | 型号对比、同款双码与反查 |
 | `minitool/assets/profile.js`、`profile.css` | 档案编辑、自动加载、临时调整和帮别人选板 |
 | `minitool/assets/library.js` | 档案、收藏、历史和加密缓存 |
@@ -94,6 +97,7 @@
 | `minitool/assets/social.js`、`social.css` | 隐私预览、分享、笔记、评论草稿与相册保存 |
 | `minitool/assets/main.js` | 表单、结果、站姿和卡片绘制 |
 | `minitool/assets/data.js` | 从 `data/jones-specs.json` 和 `data/jones-copy.json` 生成的前端数据 |
+| `minitool/assets/home/` | 首页横版字标、品牌手册封面摄影和 Jonestopia 山脊插画 |
 | `minitool/assets/boards/` | 48 张本地 WebP 产品图 |
 | `minitool/assets/quiz/` | 从手册裁剪的问卷选项配图，供滑行水平、板型和地形题使用 |
 
@@ -116,6 +120,7 @@ npm install --no-save --no-package-lock playwright-core
 python -m zipfile -e dist/jones-26-27-size-helper.zip tmp/v2-package
 node tests/browser.js tmp/v2-package/index.html
 node tests/finder-browser.js tmp/v2-package/index.html
+node tests/xray-browser.js tmp/v2-package/index.html
 node tests/shop-browser.js tmp/v2-package/index.html
 node tests/profile-browser.js tmp/v2-package/index.html
 node tests/social-browser.js tmp/v2-package/index.html
@@ -141,7 +146,17 @@ python tools/recheck_specs.py
 
 `extract_board_images.py` 默认保留已有高清图。需要重新生成个别图片时，传入不带扩展名的文件名，如 `python tools/extract_board_images.py youth-prodigy kids-prodigy-package`。替换已有图后，同步更新 `tools/build_data.py` 的图片缓存版本，再生成前端数据和 ZIP。
 
-上传包只包含根目录 `index.html`、本地脚本、样式和图片。手册、开发工具、测试和 `minitool/card_test.html` 都留在包外。
+更新构造资料时，额外运行以下命令。`extract_xray.py` 先读取产品图透明蒙版，再沿闭合轮廓做平滑和抗锯齿处理，板面与蓝图共用同一份透明通道。有 `data/boards_raw_hd/` 时，只复用与手册板面匹配的高清底稿。四张位图的文字标注在脚本的 `LABELS` 中维护。`check_xray.py` 验证双帧边缘逐像素一致、轮廓无破洞，并在有手册时检查轮廓交并比。
+
+```bash
+python -m pip install numpy opencv-python-headless
+python tools/extract_xray.py
+python tools/check_xray.py
+```
+
+首页使用 Jones 品牌包中的横版白色组合标、品牌手册封面雪峰和 Jonestopia 手绘地图局部。三个成品已随源码提供。更新时，把原始品牌包放在 `materials/Brand Ressources 2/`，安装 PyMuPDF 和 Pillow 后执行 `python tools/extract_home_brand.py`。脚本生成 `minitool/assets/home/` 下的图片，字标的净空由首页样式控制。
+
+上传包只包含根目录 `index.html`、本地脚本、样式和图片。品牌原文件、手册、开发工具、测试和 `minitool/card_test.html` 都留在包外。
 
 ## 声明与许可
 

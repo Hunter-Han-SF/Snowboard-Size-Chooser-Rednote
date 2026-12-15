@@ -12,6 +12,9 @@ OUT = ROOT / "dist" / "jones-26-27-size-helper.zip"
 
 files = [
     SRC / "index.html",
+    SRC / "assets" / "home" / "jones.png",
+    SRC / "assets" / "home" / "summit.webp",
+    SRC / "assets" / "home" / "jonestopia.webp",
     SRC / "assets" / "data.js",
     SRC / "assets" / "recommend.js",
     SRC / "assets" / "quiz.js",
@@ -21,6 +24,9 @@ files = [
     SRC / "assets" / "library.js",
     SRC / "assets" / "finder.js",
     SRC / "assets" / "finder.css",
+    SRC / "assets" / "xray-data.js",
+    SRC / "assets" / "xray.js",
+    SRC / "assets" / "xray.css",
     SRC / "assets" / "compare.js",
     SRC / "assets" / "compare.css",
     SRC / "assets" / "profile.js",
@@ -34,6 +40,9 @@ files += sorted((SRC / "assets").glob("bg-*.webp"))
 files += sorted((SRC / "assets").glob("hero-*.webp"))
 files += sorted((SRC / "assets" / "boards").glob("*.webp"))
 files += sorted((SRC / "assets" / "quiz").glob("*.webp"))
+# 两款儿童套装复用对应单板，其他型号每款都要有一张双帧图。
+files += [SRC / 'assets' / 'xray' / f.name for f in sorted((SRC / 'assets/boards').glob('*.webp'))
+          if not f.stem.endswith('-package')]
 
 missing = [f for f in files if not f.exists()]
 if missing:

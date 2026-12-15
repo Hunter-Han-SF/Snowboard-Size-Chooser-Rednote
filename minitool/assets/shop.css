@@ -1,6 +1,8 @@
 /* 首页与结果页的选板工具入口 */
 .shop-nav, .result-tools {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.result-tools {
   border-radius: 16px; border: 1px solid rgba(255,255,255,.32);
   background: rgba(7,25,42,.82); overflow: hidden;
 }
@@ -10,10 +12,16 @@
   color: #f5fbff; font-size: 12px; font-weight: 600; background: transparent;
   padding: 12px 0; border: 0; min-height: 44px;
 }
-.shop-nav button + button, .result-tools button + button { border-left: 1px solid rgba(255,255,255,.13); }
+.result-tools button + button { border-left: 1px solid rgba(255,255,255,.13); }
+.shop-nav button { position: relative; padding: 11px 0; line-height: 1.4; }
+.shop-nav button + button::before {
+  content: ''; position: absolute; left: 0; top: 50%; margin-top: -10px;
+  width: 1px; height: 20px; background: rgba(175,201,227,.21);
+}
+.guest-mode .shop-nav [data-tool=models]::before { display: none; }
 .shop-nav svg {
-  display: block; margin: 0 auto 6px; width: 23px; height: 23px;
-  stroke: #d3eaff; fill: none; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round;
+  display: block; margin: 0 auto 4px; width: 21px; height: 21px;
+  stroke: #e7f4ff; fill: none; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round;
 }
 .shop-nav button:active, .result-tools button:active { background: rgba(255,255,255,.15); }
 .result-tools { margin-bottom: 12px; }
@@ -63,7 +71,7 @@
 }
 .shop-header small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 2.6px; color: #badcf6; }
 .shop-header h2 { font-size: 22px; letter-spacing: .5px; margin-top: 3px; text-shadow: 0 2px 12px #081829; }
-#shopClose, #finderClose {
+#shopClose, #finderClose, #xrClose {
   flex: none; width: 38px; height: 38px; padding: 0; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: rgba(10,24,38,.52); border: 1px solid rgba(233,245,255,.44); color: #fff;
