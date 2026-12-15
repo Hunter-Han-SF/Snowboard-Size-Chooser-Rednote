@@ -183,7 +183,7 @@
             <button class="chip" data-f="36" data-b="27">一顺刻滑 +36/+27</button>
             <button class="chip" data-f="18" data-b="-6">全山 +18/-6</button>
           </div>
-          <p class="field-hint">正角朝板头，负角朝板尾。左脚前为 Regular，右脚前为 Goofy。填写双脚角度和鞋码或外底长度，可估算单侧出界。</p>
+          <p class="field-hint">填写双脚角度和鞋码或实测外底长，可估算单侧出界，辅助比较合格尺码。正角朝板头，负角朝板尾。</p>
           <details class="setup-extra">
             <summary>进阶测量（可选）</summary>
             <label>雪鞋外底长（mm）<input class="number-field" type="number" id="soleLength" min="120" max="420" step="1" inputmode="numeric" placeholder="估算" /></label>
@@ -206,16 +206,16 @@
           <button class="chip is-on" data-level="mid">进阶</button>
           <button class="chip" data-level="pro">高阶</button>
         </div>
-        <p class="field-hint level-hint">均衡模式下，入门偏易控，高阶成人偏稳定。明确选长或选短时，优先按你的偏好。</p>
+        <p class="field-hint level-hint">先核对手册规格，再按操控偏好微调板长。选均衡时参考滑行水平，不会为追求长短强行跳码。</p>
         <div class="pref-grid" id="prefGrid">
           <button class="pref is-on" data-pref="none">
             <b>均衡</b><span>结合水平选码</span>
           </button>
           <button class="pref" data-pref="short">
-            <b>灵活优先</b><span>交界尺码取短</span>
+            <b>灵活优先</b><span>偏短，易转向</span>
           </button>
           <button class="pref" data-pref="long">
-            <b>稳定优先</b><span>交界尺码取长</span>
+            <b>稳定优先</b><span>偏长，重支撑</span>
           </button>
         </div>
 
@@ -233,7 +233,7 @@
             <button class="schip" data-style="butter">平花</button>
             <button class="schip" data-style="surf">粉雪冲浪</button>
           </div>
-          <p class="field-hint" id="styleHint">选风格自动匹配上方偏好；尺码始终以滑行偏好为准（默认均衡）</p>
+          <p class="field-hint" id="styleHint">风格可自动带入偏好。手动选择后优先保留你的偏好。</p>
         </div>
       </section>
 
@@ -248,7 +248,7 @@
 
       <button class="cta" id="matchBtn">找到我的尺码</button>
       <button class="compare-inline" data-tool="sizes">同一款板，两个尺码怎么选？　→</button>
-      <footer class="home-credit">依据 Jones 26–27 产品手册　·　非官方工具 V2.3</footer>
+      <footer class="home-credit">依据 Jones 26–27 产品手册　·　非官方工具 V2.4</footer>
     </main>
 
     <!-- 结果页 -->
@@ -279,7 +279,9 @@
               <div class="rc-size"><b id="rSizeNum">158</b><i>cm</i></div>
               <div class="rc-badges" id="rBadges"></div>
             </div>
-            <p class="rc-why" id="rWhy"></p>
+            <p class="rc-horn-info" id="rHornInfo" hidden></p>
+            <div class="fit-evidence" id="rEvidence"></div>
+            <p class="rc-why" id="rWhy" aria-live="polite"></p>
           </div>
 
           <div class="rc-size-pick" id="rSizePick"></div>
@@ -322,6 +324,7 @@
 
           <div class="r-quiz-why" id="rQuizWhy">
             <div class="rqw-title">选板依据</div>
+            <div class="fit-evidence" id="qrEvidence"></div>
             <p class="rqw-text" id="rqwText"></p>
           </div>
 

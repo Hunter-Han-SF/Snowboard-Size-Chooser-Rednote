@@ -9,7 +9,7 @@
   const letters = ['A', 'B', 'C'];
   const flexScale = { Soft: '软', 'Med-Soft': '偏软', Medium: '中等', 'Med-Stiff': '偏硬', Stiff: '硬' };
   const round = n => Math.round(n * 10) / 10;
-  const nameOf = model => model.name.replace(/^(Men’s|Women’s) /, '');
+  const nameOf = model => model.displayName.replace(/^(Men’s|Women’s) /, '');
   const slot = i => `slot-${letters[i].toLowerCase()}`;
   const verdict = r => r.best.fit === 'match' && r.auto === r.best ? '推荐' : compact[r.best.fit];
 
@@ -21,7 +21,8 @@
   }
 
   function difference(a, b, more, less, unit, scale = 1) {
-    const delta = round((b - a) * scale);
+    // 手册侧切半径精确到 0.01 m。先转为整数厘米再相减，保留 0.05 m 差值。
+    const delta = unit === 'm' ? (Math.round(b * 100) - Math.round(a * 100)) / 100 : round((b - a) * scale);
     if (!delta) return '相同';
     return `${delta > 0 ? more : less} ${Math.abs(delta)} ${unit}`;
   }
@@ -123,7 +124,7 @@
 
     function modelPicker(box, index, current) {
       const options = data.map(m => ({
-        label: `${m.name} · ${m.audience}${m.isSplit ? ' 分离板' : ''}`,
+        label: `${m.displayName} · ${m.audience}${m.isSplit ? ' 分离板' : ''}`,
         value: m.name,
         disabled: tab === 'models' && picks.some((p, i) => i !== index && p.name === m.name)
       }));
@@ -141,7 +142,8 @@
       });
       const trigger = node(box, 'button', 'model-target');
       trigger.type = 'button';
-      trigger.setAttribute('aria-label', current ? `更换型号 ${letters[index]}，当前 ${current}` : `添加型号 ${letters[index]}`);
+      const name = byName(current);
+      trigger.setAttribute('aria-label', name ? `更换型号 ${letters[index]}，当前 ${name.displayName}` : `添加型号 ${letters[index]}`);
       ui.bindFinder(field, trigger);
     }
 
@@ -178,7 +180,7 @@
       if (tab === 'models') node(stage, 'b', 'slot-tag', letters[index]);
       const copy = node(wrap, 'div', 'board-caption');
       node(copy, 'small', '', `${model.audience} · ${model.category}`);
-      const title = node(copy, 'h3', 'cg-name', tab === 'models' ? nameOf(model) : model.name);
+      const title = node(copy, 'h3', 'cg-name', tab === 'models' ? nameOf(model) : model.displayName);
       if (tab === 'reverse') node(title, 'span', 'visually-hidden', ` ${single.size}`);
       if (tab !== 'models' && model.tag) node(copy, 'p', 'board-tag', model.tag);
       if (highlight) node(wrap, 'span', 'board-highlight', highlight);
@@ -276,7 +278,7 @@
         node(source, 'span', '', '对比基准');
         node(source, 'b', `slot-tag ${slot(baseline)}`, letters[baseline]);
         node(source, 'i', 'down');
-        const options = results.map((r, i) => ({ value: i, label: `${letters[i]} · ${r.model.name} ${r.best.s.size}` }));
+        const options = results.map((r, i) => ({ value: i, label: `${letters[i]} · ${r.model.displayName} ${r.best.s.size}` }));
         picker(source, 'compareBase', '对比基准', options, baseline, value => { baseline = Number(value); });
       } else node(bar, 'b', '', '双码明细');
       const toggle = button(bar, '只看差异', 'diff-toggle', () => {
@@ -326,7 +328,7 @@
 
     function specValue(td, value, index, reference, delta) {
       node(td, 'span', '', String(value));
-      if (!delta || !Number.isFinite(+value) || !Number.isFinite(+reference)) return;
+      if (!delta || reference == null || !Number.isFinite(+value) || !Number.isFinite(+reference)) return;
       if (index === baseline) {
         node(td, 'small', 'spec-delta reference', '基准');
         return;
@@ -425,9 +427,10 @@
         row('轮廓', r => r.model.profile && r.model.profile.replace(/^指向型?\s*/, '指向 ').replace(/\s*\/\s*/, ' / '));
       }
       row('侧切', (_, s) => s.sidecut, { unit: 'm', delta: ['大', '小', 'm'] });
-      row('站距', (_, s) => s.stance, { unit: 'cm', delta: ['宽', '窄', 'cm'] });
-      if (fit.stance(results[0].best.s, input.EU, input.setup)) {
-        row('单侧出界估算', (_, s) => fit.stance(s, input.EU, input.setup).max.toFixed(1), { unit: 'cm', delta: ['多', '少', 'cm'] });
+      row('参考站距', (_, s) => s.stance, { unit: 'cm', delta: ['宽', '窄', 'cm'] });
+      if (results[0].stanceInfo) {
+        if (input.setup.span) row('填写站距', r => r.stanceInfo.span, { unit: 'cm' });
+        row('单侧出界估算', r => r.assessment.uncertainSpan ? null : r.stanceInfo.max.toFixed(1), { unit: 'cm', delta: ['多', '少', 'cm'] });
       }
     }
 

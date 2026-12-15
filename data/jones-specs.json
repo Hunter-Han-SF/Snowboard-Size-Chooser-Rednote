@@ -405,6 +405,7 @@
     "page": 134,
     "is_split": false,
     "is_new": true,
+    "update_type": "新型号",
     "size_count": 5,
     "sizes": [
       {
@@ -561,6 +562,7 @@
     "page": 134,
     "is_split": false,
     "is_new": true,
+    "update_type": "新板型",
     "size_count": 7,
     "sizes": [
       {
@@ -1210,7 +1212,7 @@
   {
     "name": "Ultralight Butterfly Split",
     "audience": "通用",
-    "category": "冲浪系列",
+    "category": "全山野雪",
     "page": 134,
     "is_split": true,
     "is_new": false,
@@ -1577,6 +1579,10 @@
     "page": 134,
     "is_split": false,
     "is_new": true,
+    "update_type": "新增尺码",
+    "new_sizes": [
+      "161W"
+    ],
     "size_count": 3,
     "sizes": [
       {
@@ -1659,6 +1665,7 @@
         "weight_kg_max": 91.0,
         "weight_kg_open": false,
         "big_horn_mark": false,
+        "big_horn_listed": true,
         "boot_us_min": 11.0,
         "boot_us_max": null,
         "boot_us_open": true,
@@ -2249,6 +2256,10 @@
     "page": 135,
     "is_split": false,
     "is_new": true,
+    "update_type": "新增尺码",
+    "new_sizes": [
+      "164"
+    ],
     "size_count": 8,
     "sizes": [
       {
@@ -2730,8 +2741,8 @@
         "size": "164W",
         "length_cm": 164,
         "variant": "W",
-        "rider_weight": "160-210 lbs.+ / 73-95 kg.",
-        "boot_us": "+ 11+",
+        "rider_weight": "160-210 lbs.+ / 73-95 kg. +",
+        "boot_us": "11+",
         "boot_eu": "44.5+",
         "big_horn": true,
         "flex": "Medium",
@@ -2746,10 +2757,10 @@
         "stance_in": 23.6,
         "weight_kg_min": 73.0,
         "weight_kg_max": 95.0,
-        "weight_kg_open": false,
-        "boot_us_min": null,
+        "weight_kg_open": true,
+        "boot_us_min": 11.0,
         "boot_us_max": null,
-        "boot_us_open": false,
+        "boot_us_open": true,
         "boot_eu_min": 44.5,
         "boot_eu_max": null,
         "boot_eu_open": true,
@@ -3667,6 +3678,12 @@
     "page": 136,
     "is_split": false,
     "is_new": true,
+    "update_type": "新增尺码",
+    "new_sizes": [
+      "158UW",
+      "161UW",
+      "164UW"
+    ],
     "size_count": 15,
     "sizes": [
       {
@@ -4166,6 +4183,7 @@
         "weight_kg_max": 77.0,
         "weight_kg_open": false,
         "big_horn_mark": true,
+        "big_horn_listed": false,
         "boot_us_min": 7.0,
         "boot_us_max": 9.0,
         "boot_us_open": false,
@@ -4181,7 +4199,7 @@
         "rider_weight": "130-180 lbs. / 59-82 kg.",
         "boot_us": "9.5-11",
         "boot_eu": "42.5-44.5",
-        "big_horn": false,
+        "big_horn": true,
         "flex": "Med-Soft",
         "board_weight": "2.7kg / 6lbs",
         "sidecut_m": "7.4",
@@ -4196,6 +4214,7 @@
         "weight_kg_max": 82.0,
         "weight_kg_open": false,
         "big_horn_mark": true,
+        "big_horn_listed": false,
         "boot_us_min": 9.5,
         "boot_us_max": 11.0,
         "boot_us_open": false,
@@ -4416,6 +4435,7 @@
     "page": 136,
     "is_split": false,
     "is_new": true,
+    "update_type": "新板型",
     "size_count": 6,
     "sizes": [
       {
@@ -4601,6 +4621,7 @@
     "page": 136,
     "is_split": false,
     "is_new": true,
+    "update_type": "新板型",
     "size_count": 8,
     "sizes": [
       {
@@ -5272,6 +5293,7 @@
     "page": 136,
     "is_split": true,
     "is_new": true,
+    "update_type": "新型号",
     "size_count": 3,
     "sizes": [
       {
@@ -5681,7 +5703,11 @@
     "category": "全山野雪",
     "page": 137,
     "is_split": false,
-    "is_new": false,
+    "is_new": true,
+    "update_type": "新增尺码",
+    "new_sizes": [
+      "143"
+    ],
     "size_count": 5,
     "sizes": [
       {
@@ -5838,6 +5864,10 @@
     "page": 137,
     "is_split": false,
     "is_new": true,
+    "update_type": "新增尺码",
+    "new_sizes": [
+      "142"
+    ],
     "size_count": 4,
     "sizes": [
       {
@@ -6890,6 +6920,7 @@
     "page": 137,
     "is_split": false,
     "is_new": true,
+    "update_type": "新板型",
     "size_count": 5,
     "sizes": [
       {
@@ -7173,6 +7204,7 @@
     "page": 137,
     "is_split": true,
     "is_new": true,
+    "update_type": "新型号",
     "size_count": 2,
     "sizes": [
       {
@@ -7935,6 +7967,7 @@
     "page": 138,
     "is_split": false,
     "is_new": true,
+    "update_type": "新型号",
     "size_count": 3,
     "sizes": [
       {
@@ -8033,6 +8066,11 @@
     "page": 138,
     "is_split": false,
     "is_new": true,
+    "update_type": "新增尺码",
+    "new_sizes": [
+      "80",
+      "90"
+    ],
     "size_count": 11,
     "sizes": [
       {

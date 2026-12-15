@@ -57,6 +57,91 @@ async function homeLayout(page) {
   }
 }
 
+async function catalogLabels(page) {
+  const pick = size => page.click(`#rSizePick [aria-label^="${size} "]`);
+  await page.selectOption('#modelSelect', 'Men’s Stratos');
+  await page.fill('#weightVal', '96');
+  await page.selectOption('#bootSelect', '45');
+  await page.click('#matchBtn');
+  assert.equal(await page.textContent('#rSizeNum'), '164W');
+  assert.match(await page.innerText('#rMatchRows'), /73–95\+ kg ✓/);
+  assert.equal(await page.locator('#rEvidence .fit-rail').count(), 0);
+  assert.match(await page.innerText('#rEvidence'), /73–95\+ kg/);
+  assert.match(await page.innerText('#rBadges'), /规格匹配/);
+  await page.click('#backBtn');
+  await page.selectOption('#modelSelect', 'Men’s Rally Cat');
+  await page.fill('#weightVal', '70');
+  await page.click('#matchBtn');
+  await pick('155W');
+  assert.match(await page.innerText('#rBadges'), /BIG HORN.*不建议/s);
+  await page.click('#rBadges .horn-badge');
+  assert.match(await page.innerText('#rHornInfo'), /25\.8 cm.*EU 42\.5–44\.5/);
+  await pick('154');
+  assert.equal(await page.isVisible('#rHornInfo'), false);
+  assert.doesNotMatch(await page.innerText('#rBadges'), /BIG HORN/);
+  await page.click('#backBtn');
+  await page.selectOption('#modelSelect', 'Women’s Flagship');
+  assert.match(await page.innerText('#bpTags'), /新增 143/);
+  await page.click('#matchBtn');
+  await pick('143');
+  assert.match(await page.innerText('#rBadges'), /新增尺码/);
+  await pick('146');
+  assert.doesNotMatch(await page.innerText('#rBadges'), /新增尺码/);
+  await page.click('#backBtn');
+}
+
+async function sizing(page) {
+  const choose = value => page.selectOption('#bootSelect', value);
+  await page.selectOption('#modelSelect', 'Men’s Frontier 2.0');
+  await page.fill('#weightVal', '76');
+  await choose('44');
+  await page.click('#matchBtn');
+  assert.equal(await page.textContent('#rSizeNum'), '158W');
+  assert.match(await page.innerText('#rWhy'), /155W.*上限 1 kg/);
+  assert.match(await page.innerText('#rEvidence'), /首选明确/);
+  assert.equal(await page.locator('#rEvidence .fit-rail').count(), 1);
+  await page.click('#backBtn');
+  await page.click('[data-pref=short]');
+  await page.click('#matchBtn');
+  assert.equal(await page.textContent('#rSizeNum'), '155W');
+  assert.match(await page.innerText('#rWhy'), /158W 短 3 cm/);
+  assert.match(await page.innerText('#rEvidence'), /建议复核/);
+  await page.click('#saveBtn');
+  await page.waitForSelector('#shareCanvas canvas');
+  await page.click('#privacyMode');
+  await page.waitForFunction(() => !document.getElementById('closeShare').disabled);
+  const description = await page.getAttribute('#shareCanvas canvas', 'aria-label');
+  assert.match(description, /155W.*建议复核/);
+  assert.doesNotMatch(description, /76 kg|175 cm|EU 44|外底/);
+  await page.click('#closeShare');
+  await page.click('#backBtn');
+  await choose('43.5');
+  await page.fill('#weightVal', '75');
+  await page.click('[data-pref=none]');
+  await page.click('#matchBtn');
+  assert.equal(await page.textContent('#rSizeNum'), '159');
+  await page.click('#rSizePick [aria-label^="156 "]');
+  await page.click('#backBtn');
+  await page.selectOption('#frontAngle', '15');
+  await page.selectOption('#backAngle', '-9');
+  await page.click('.setup-extra summary');
+  await page.fill('#soleLength', '311');
+  await page.fill('#stanceSpan', '54');
+  await page.click('#matchBtn');
+  assert.equal(await page.textContent('#rSizeNum'), '158W');
+  assert.match(await page.innerText('#rEvidence'), /实测外底/);
+  assert.match(await page.innerText('#rWhy'), /1\.8 cm/);
+  await page.click('#compareSizes');
+  assert.equal(await page.inputValue('#compareSize0'), '158W');
+  assert.equal(await page.inputValue('#compareSize1'), '159');
+  await page.click('#shopClose');
+  await page.click('#backBtn');
+  await choose('');
+  await page.click('#matchBtn');
+  assert.match(await page.innerText('#rEvidence'), /待补鞋码/);
+  assert.match(await page.innerText('#rBadges'), /待确认鞋码/);
+}
+
 async function exercise(page) {
   assert.equal(await page.locator('#modelSelect option').count(), 48);
   const missing = await page.evaluate(async () => {
@@ -90,7 +175,8 @@ async function exercise(page) {
   await page.click('#closeShare');
   assert.deepEqual(await page.locator('#rqaList .rqa-name').allTextContents(), ranked);
   await page.click('#rankCompare');
-  assert.deepEqual(await page.locator('[id^=compareModel]').evaluateAll(fields => fields.map(el => el.value)), ranked);
+  assert.deepEqual(await page.locator('[id^=compareModel]').evaluateAll(fields => fields.map(el =>
+    window.JONES_DATA.find(m => m.name === el.value).displayName)), ranked);
   assert.equal(await page.locator('.spec-grid .mark-match').count(), 3);
   await page.click('#shopClose');
   await page.click('#quizToHome');
@@ -109,6 +195,7 @@ async function exercise(page) {
   await page.click('#quizRetest');
   await quiz(page, 'female', 165, 50, null, false, 'park');
   assert.match(await page.innerText('#qrStatus'), /待确认鞋码/);
+  assert.match(await page.innerText('#qrEvidence'), /待补鞋码/);
   await page.click('#quizRetest');
   await quiz(page, 'kid', 105, 15, 25, true, 'all');
   assert.match(await page.innerText('#qrStatus'), /没有合适尺码/);
@@ -210,8 +297,8 @@ async function exercise(page) {
   const alternatives = await page.locator('#crossList button').evaluateAll(cards => cards.map(card => {
     const name = card.querySelector('.rc-alt-name').textContent;
     const art = card.querySelector('.rc-alt-board');
-    const model = window.JONES_DATA.find(m => m.name === name);
-    return { name, size: card.querySelector('.rc-alt-size').textContent,
+    const model = window.JONES_DATA.find(m => m.displayName === name);
+    return { name: model.name, size: card.querySelector('.rc-alt-size').textContent,
       correctArt: art.getAttribute('src') === model.img && art.alt === '' && getComputedStyle(art).pointerEvents === 'none' };
   }));
   assert.equal(new Set(alternatives.map(entry => entry.name)).size, 2);
@@ -248,6 +335,10 @@ async function main() {
     });
     await page.goto(pathToFileURL(path.resolve(process.argv[2] || 'minitool/index.html')).href);
     await homeLayout(page);
+    await catalogLabels(page);
+    await page.reload();
+    await sizing(page);
+    await page.reload();
     await exercise(page);
     assert.deepEqual(errors, []);
     console.log('PASS · 首页布局与筛选计数、48 张图片、成人与儿童问卷、分离板、缺省鞋码、临界与无解、手动改码、跨型号切换、模拟分享');

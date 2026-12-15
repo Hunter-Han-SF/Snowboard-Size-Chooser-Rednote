@@ -12,12 +12,12 @@
   const compact = s => clean(s).replace(/[\s-]+/g, '');
 
   function indexModel(model) {
-    const title = model.name.replace(/^(Men’s|Women’s|Kids|Youth) /, '');
+    const title = model.displayName.replace(/^(Men’s|Women’s|Kids|Youth) /, '');
     const stem = clean(title);
     const initials = (stem.match(/[a-z]+/g) || []).map(word => word[0]).join('');
     const names = Object.keys(aliases).filter(key => stem.includes(key)).map(key => aliases[key]);
     const keywords = [groups[model.audience], model.category, ...names,
-      model.isSplit ? '分离板 split' : '普通板 solid', model.isNew ? '更新' : '',
+      model.isSplit ? '分离板 split' : '普通板 solid', model.isNew ? `更新 ${model.updateType}` : '',
       stem.includes('package') ? '套装' : ''].join(' ');
     return { model, title, key: compact(title), initials, keywords };
   }
@@ -49,12 +49,14 @@
         size = hit.size;
       } else if (!matchesWord(entry, term)) return null;
     }
+    const matchedUpdate = !size || !model.newSizes || model.newSizes.includes(size);
+    if (!matchedUpdate && terms.some(t => t === '更新' || t === '新增' || t === '新增尺码')) return null;
     const phrase = terms.join('');
     let rank = 3;
     if (phrase === key || phrase === initials) rank = 0;
     else if (key.startsWith(phrase)) rank = 1;
     else if (key.includes(phrase)) rank = 2;
-    return { entry, size, rank };
+    return { entry, size, rank, matchedUpdate };
   }
 
   function node(parent, tag, cls, text) {
@@ -115,9 +117,9 @@
       if ('loading' in img) img.loading = 'lazy';
       img.src = m.img;
       const text = node(row, 'span', 'finder-copy');
-      node(text, 'b', '', m.name);
+      node(text, 'b', '', m.displayName);
       const tags = [m.audience, m.category, m.isSplit ? '分离板' : '普通板'];
-      if (m.isNew) tags.push('更新');
+      if (m.updateType && hit.matchedUpdate) tags.push(m.updateType);
       node(text, 'small', '', tags.join(' · '));
       if (row.disabled) node(row, 'span', 'finder-state', '已在对比');
       else if (selected) node(row, 'span', 'finder-state', '✓ 已选');

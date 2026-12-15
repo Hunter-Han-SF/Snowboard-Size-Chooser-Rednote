@@ -39,8 +39,8 @@ eq('EU null 不启用宽度校验', minWaistForEU(null), null);
 /* 2. Flagship 场景 */
 console.log('\n----- 2) Men’s Flagship -----');
 let r = run('Men’s Flagship', 70, null, 175, 'none');
-eq('70kg 无鞋码 => 中间档 154', r.best, '154');
-eq('70kg 无鞋码 灵活优先 => 151', run('Men’s Flagship', 70, null, 175, 'short').best, '151');
+eq('70kg 无鞋码 => 更靠近体重区间中部的常规 158', r.best, '158');
+eq('70kg 无鞋码 灵活优先 => 154', run('Men’s Flagship', 70, null, 175, 'short').best, '154');
 eq('70kg 无鞋码 稳定优先 => 158', run('Men’s Flagship', 70, null, 175, 'long').best, '158');
 r = run('Men’s Flagship', 70, 45, 175, 'none');
 eq('70kg EU45 => 159W', [r.best, r.widthStatus], ['159W', 'ok']);
@@ -69,7 +69,7 @@ eq('70kg EU45 => 154', run('Freecarver 6000s', 70, 45, 175, 'none').best, '154')
 console.log('\n----- 5) 儿童与身高 -----');
 eq('儿童 35kg EU36 => 127', run('Flagship Junior', 35, 36, 140, 'none').best, '127');
 eq('高个儿童(160cm)不做身高修正', run('Flagship Junior', 35, 36, 160, 'none').best, '127');
-eq('儿童 pref=long 仅偏好移动一档', run('Flagship Junior', 35, 36, 160, 'long').best, '132');
+eq('儿童 35kg 稳定偏好不能越过 5cm 断档', run('Flagship Junior', 35, 36, 160, 'long').best, '127');
 eq('160cm/78kg 矮壮 => 164 轻推短一档 161', run('Men’s Flagship', 78, null, 160, 'none').best, '161');
 eq('195cm/74kg 高瘦 => 154 轻推长一档 158', run('Men’s Flagship', 74, 41, 195, 'none').best, '158');
 

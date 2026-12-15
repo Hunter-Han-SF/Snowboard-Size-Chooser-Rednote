@@ -488,11 +488,11 @@
  "Men’s Tweaker": {
   "tag": "升级版趣味自由式单板",
   "pitch": "全山自由式滑行，弹性十足，充满乐趣，全Camber板型理想用途：全山自由式滑行、创意地形跳点、流畅弧线滑行",
-  "intro": "Tweaker 2.0 是一款全山自由式纯对称板，采用Full Camber板型，专为腾跃 Ollie、扬起雪墙、施展技巧及在任意地形刻画创意线路而",
+  "intro": "Tweaker 2.0 是一款全山自由式纯对称板，采用Full Camber板型，专为腾跃 Ollie、扬起雪墙、施展技巧及在任意地形刻画创意线路而打造",
   "bullets": [
    "友好硬度，容易控板",
    "升级的纯对称板，适合自由式与反脚",
-   "Full cambe板型，提供强劲的边刃抓地力与回弹控制"
+   "Full Camber 板型，提供强劲的边刃抓地力与回弹控制"
   ],
   "scores": [
    {
@@ -654,7 +654,7 @@
   "bullets": [
    "中等硬度，带来自信掌控感",
    "指向对称版型，适应全地形滑行",
-   "CamRock 板型设计，兼具浮力与弹"
+   "CamRock 板型设计，兼具浮力与弹性"
   ],
   "scores": [
    {
@@ -925,7 +925,7 @@
   ],
   "shape": "指向型",
   "profile": "指向型Camber / Rocker",
-  "character": "中硬 & 灵活 - 4/5"
+  "character": "中等 - 3/5"
  },
  "Men’s Ultralight Solution": {
   "tag": "野雪冲锋利器",
@@ -1087,7 +1087,7 @@
   ],
   "shape": "指向型",
   "profile": "指向型 Camber / Rocker",
-  "character": "中等 & 灵活 - 4/5"
+  "character": "中等 - 3/5"
  },
  "Men’s Frontier 2.0 Split": {
   "tag": "全地形驰骋分离板",

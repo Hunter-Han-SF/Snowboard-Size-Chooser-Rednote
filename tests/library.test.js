@@ -11,7 +11,8 @@ const rider = { H: 175, W: 70.5, EU: 45, level: 'mid', pref: 'none', style: 'all
 const board = { name: model.name, size: '159W' };
 const options = buildVersion => ({ miniToolEnv: { buildVersion } });
 const tick = () => new Promise(resolve => setImmediate(resolve));
-function mock(raw = '') {
+function mock(initial = '') {
+  let raw = initial;
   const calls = [];
   const miniTool = {
     getStorage(input) {
@@ -47,6 +48,16 @@ test('未识别版本、方法缺失和旧版仅保留本次记录，绝不尝�
   delete device.miniTool.setStorage;
   assert.equal((await open(device.xhs)).mode(), 'unavailable');
   assert.equal((await open(undefined)).mode(), 'unavailable');
+});
+
+test('Tweaker 2.0 的旧型号键仍可恢复收藏和选板历史', async () => {
+  const favorites = ['Men’s Tweaker', 'Men’s Tweaker Pro', 'Women’s Tweaker'].map(name => ({ name, size: '149' }));
+  const history = favorites.map(entry => ({ ...entry, time: 1000, input: rider }));
+  const device = mock(JSON.stringify({ version: 1, profile: null, favorites, history, remember: true }));
+  const store = await open(device.xhs);
+  assert.equal(store.mode(), 'ready');
+  assert.deepEqual(store.state.favorites, favorites);
+  assert.deepEqual(store.state.history, history);
 });
 
 test('同步及异步版本、空 key、加密读写与重新打开', async () => {

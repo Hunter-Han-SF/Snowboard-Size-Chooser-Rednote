@@ -174,7 +174,7 @@
   }
 
   function showModel(model, m, s) {
-    $('xrName').textContent = m.name;
+    $('xrName').textContent = m.displayName;
     $('xrPage').textContent = `${model !== m ? '套装内单板 · ' : ''}手册 P${s.page}`;
     $('xrProfile').textContent = m.profile.replace(/^指向型?\s*/, '指向 ').replace(/\s*\/\s*/, ' / ');
     $('xrCurve').setAttribute('d', s.profile.map((y, i) => `${i ? 'L' : 'M'}${360 * i / (s.profile.length - 1)} ${y}`).join(''));

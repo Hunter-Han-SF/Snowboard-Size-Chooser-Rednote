@@ -59,7 +59,7 @@
       node(row, 'span', 'rank-number', `0${index + 1}`);
       image(row, m);
       const label = node(row, 'span', 'rqa-main');
-      node(label, 'b', 'rqa-name', m.name);
+      node(label, 'b', 'rqa-name', m.displayName);
       const rating = fit.terrainRating(m, r.terrain);
       const strength = rating ? `${rating.l} ${rating.v}/10` : m.category;
       node(label, 'span', 'rqa-tag', `${strength} · ${entry.best.s.flex}`);
@@ -145,14 +145,14 @@
       const model = root.JONES_DATA.find(m => m.name === entry.name);
       const rider = history ? entry.input : input;
       const selected = chosen.includes(entry);
-      const row = node(content, 'div', 'record-row' + (selected ? ' is-chosen' : ''));
+      const row = node(content, 'div', `record-row${selected ? ' is-chosen' : ''}`);
       const open = button(row, '', 'record-open', () => {
         openDetail(rider, model, entry.size);
       });
       open.disabled = !rider;
       image(node(open, 'span', 'record-stage'), model);
       const text = node(open, 'span', 'record-main');
-      node(text, 'b', '', entry.name);
+      node(text, 'b', '', model.displayName);
       const meta = node(text, 'span', 'record-meta');
       node(meta, 'strong', '', entry.size);
       if (rider) {
@@ -173,12 +173,12 @@
         drawLibrary();
       });
       select.setAttribute('aria-pressed', String(selected));
-      select.setAttribute('aria-label', `对比 ${entry.name} ${entry.size}`);
+      select.setAttribute('aria-label', `对比 ${model.displayName} ${entry.size}`);
       const remove = button(actions, '移除', 'text-action danger', () => {
         chosen = chosen.filter(c => c !== entry);
         change('favorite', entry);
       });
-      remove.setAttribute('aria-label', `移除 ${entry.name} ${entry.size}`);
+      remove.setAttribute('aria-label', `移除 ${model.displayName} ${entry.size}`);
     }
     function compareChosen() {
       const unique = new Set(chosen.map(c => c.name));
@@ -269,7 +269,7 @@
       chosen = [];
       const group = tabGroup(tab);
       const existing = navStack.findIndex(f => f.group === group);
-      if (existing !== -1) {
+      if (existing >= 0) {
         navStack.length = existing + 1;
         const frame = navStack[existing];
         frame.tab = tab;

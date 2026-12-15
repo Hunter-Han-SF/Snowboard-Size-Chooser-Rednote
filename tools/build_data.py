@@ -24,6 +24,11 @@ def source(name):
         raise SystemExit(f'无法加载 {name} {error}') from error
 
 
+def display_name(name):
+    # 保留规格表名称作为存档、评论和图片的稳定键，展示产品页标题。
+    return name + ' 2.0' if name.endswith(('Tweaker', 'Tweaker Pro')) else name
+
+
 def build():
     models = source('jones-specs.json')
     descriptions = source('jones-copy.json')
@@ -36,8 +41,11 @@ def build():
         if not (ASSETS / image).is_file():
             raise SystemExit(f'缺少产品图 {image}')
         out.append({
-            'name': name, 'audience': m['audience'], 'category': m['category'],
+            'name': name, 'displayName': display_name(name),
+            'audience': m['audience'], 'category': m['category'],
             'page': m['page'], 'isSplit': m['is_split'], 'isNew': m['is_new'],
+            **({'updateType': m['update_type']} if m['is_new'] else {}),
+            **({'newSizes': m['new_sizes']} if m.get('new_sizes') else {}),
             'img': f'./assets/{image}?v=7',
             'sizes': [{key: s[field] for key, field in FIELDS.items()} for s in m['sizes']],
             **{k: v for k, v in descriptions[name].items() if v},

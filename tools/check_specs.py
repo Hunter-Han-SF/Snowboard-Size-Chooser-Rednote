@@ -14,7 +14,15 @@ need_fields = ["length_cm", "waist_cm", "eff_edge_cm", "nose_cm", "tail_cm",
 for m in data:
     if not m["category"]:
         errors.append(f"{m['name']}: 无分类")
+    if len(m['sizes']) != m['size_count'] or len({s['size'] for s in m['sizes']}) != m['size_count']:
+        errors.append(f"{m['name']}: 尺码数不符或重复")
+    if m['is_new'] != bool(m.get('update_type')) or bool(m.get('new_sizes')) != (m.get('update_type') == '新增尺码'):
+        errors.append(f"{m['name']}: 更新类型与尺码不符")
     for s in m["sizes"]:
+        if s.get('boot_eu_min') is None or (s.get('boot_us_min') is None and 'C' not in s.get('boot_us', '')):
+            errors.append(f"{m['name']} {s['size']}: 鞋码未解析")
+        if s['weight_kg_open'] != ('+' in s['rider_weight'].split('/')[-1]):
+            errors.append(f"{m['name']} {s['size']}: 体重区间上限与原文不符")
         for k in need_fields:
             if s.get(k) is None and k == 'taper_mm' and m['name'].startswith('Kids Happy Mountain'):
                 continue  # p138 原表以横线表示缺失
@@ -29,10 +37,23 @@ for m in data:
             if s['taper_mm'] is not None and abs(taper_calc - s["taper_mm"]) > 1.1:
                 errors.append(f"{m['name']} {s['size']}: taper 不一致 "
                               f"({s['taper_mm']} vs 计算 {taper_calc})")
-        if s["big_horn"] and s["waist_cm"] and s["waist_cm"] < 26.3:
+        # 仅 P136 勾选的男款 Rally Cat 155W 按冲突规则例外，P133 专表门槛保持不变。
+        exception = (m['name'], s['size'], s['waist_cm']) == ('Men’s Rally Cat', '155W', 25.8)
+        if s['big_horn'] and s['waist_cm'] and s['waist_cm'] < 26.3 and not exception:
             errors.append(f"{m['name']} {s['size']}: p133 Big Horn 腰宽不足 26.3")
 
-bh = sum(1 for m in data for s in m["sizes"] if s["big_horn"])
+conflicts = {(m['name'], s['size']): (s['big_horn_listed'], s['big_horn_mark'], s['big_horn'])
+             for m in data for s in m['sizes'] if 'big_horn_mark' in s}
+if conflicts != {
+    ('Men’s Ultralight Project X', '161W'): (True, False, True),
+    ('Men’s Rally Cat', '154'): (False, True, False),
+    ('Men’s Rally Cat', '155W'): (False, True, True),
+}:
+    errors.append(f'Big Horn 冲突项有变动 {conflicts}')
+bh = sum(1 for m in data for s in m['sizes'] if s['big_horn'])
+opened = sum(s['weight_kg_open'] for m in data for s in m['sizes'])
+if (bh, opened) != (75, 40):
+    errors.append(f'Big Horn 尺码 {bh}，体重上限开放 {opened}，请复查')
 print(f"models: {len(data)}, rows: {sum(m['size_count'] for m in data)}, big_horn rows: {bh}")
 print("\n".join(errors) if errors else "ALL CHECKS PASSED")
 if errors:
