@@ -8,11 +8,12 @@
   // 用白名单构造隐私版。画布拿不到原始身体数据、站姿、玩法和候选列表。
   function privateResult(r) {
     const b = r.best;
-    return { model: r.model, manual: !!r.manual, privateCard: true, pref: 'none',
+    return { model: r.model, manual: !!r.manual, privateCard: true, pref: 'none', needsReview: !!r.needsReview,
       best: { s: b.s, fit: b.fit, widthIn: b.widthIn } };
   }
   function details(r, status) {
-    return `${r.model.name} ${r.best.s.size}，${r.manual ? '手动对照，' : ''}${status[r.best.fit]}${r.best.widthIn ? '' : '，板腰低于建议'}。`;
+    const note = r.needsReview ? '，建议复核' : '';
+    return `${r.model.displayName} ${r.best.s.size}，${r.manual ? '手动对照，' : ''}${status[r.best.fit]}${r.best.widthIn ? '' : '，板腰低于建议'}${note}。`;
   }
   function comment(r, status) {
     return `我查了 Jones ${details(r, status)}有滑过这款的雪友吗？`;
@@ -98,7 +99,8 @@
       const entry = selection(host.options.miniToolSnapshotInfo);
       if (!entry) return;
       const link = $('commentBoard');
-      link.textContent = `反查评论中的 ${entry.name} ${entry.size}　→`;
+      const model = root.JONES_DATA.find(item => item.name === entry.name);
+      link.textContent = `反查评论中的 ${model.displayName} ${entry.size}　→`;
       link.hidden = false;
       link.addEventListener('click', () => app.reverse(entry));
     });

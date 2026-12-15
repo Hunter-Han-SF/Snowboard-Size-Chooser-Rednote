@@ -123,7 +123,7 @@ def extract_half(page_blocks, page_words, details, x_lo, x_hi):
     intro_parts = []
     for b in sorted(blocks, key=lambda b: (round(b[1]), b[0])):
         t = b[4].strip()
-        if 335 <= b[1] <= 385 and len(t) > 12 and "最佳搭配" not in t:
+        if 335 <= b[1] <= 385 and t and "最佳搭配" not in t:
             intro_parts.extend(t.split("\n"))
     intro = cjk_join(intro_parts)
 
@@ -138,8 +138,13 @@ def extract_half(page_blocks, page_words, details, x_lo, x_hi):
                 continue
             txt = clean("".join(sp["text"] for sp in line["spans"]))
             txt = re.sub(r"^[!→]+\s*", "", txt)
-            if txt and txt not in ("!", "→") and len(txt) > 3:
-                bullets.append(txt)
+            if not txt:
+                continue
+            # p70 的最后一个「性」被单独排到下一行。
+            if bullets and len(txt) <= 3:
+                bullets[-1] = cjk_join([bullets[-1], txt])
+            else:
+                bullets.append(txt.replace('Full cambe板型', 'Full Camber 板型'))
 
     # 地形三维打分：标签@x → 数值行@x+63（数值通常同行；个别页第三列错位到下方，
     # 用“全数字行”按 x/y 综合最近原则归属，避免与三连标签的 4/5 混淆）
@@ -236,7 +241,10 @@ def extract(doc):
             if not r:
                 continue
             key = NAME_MAP.get(r.pop("name"))
-            if key and key not in out:  # Hovercraft 在 p58 与 p68 两次出现，采用首个产品页
+            if key and key not in out:  # Hovercraft 2.0 采用 p58 自由式 4/10，p68 重复页为 5/10。
+                # 两款分离板的产品页标为 4/5，p34–35 与 p134 均支持中等 3/5。
+                if key in ('Ultralight Hovercraft 2.0 Split', 'Hovercraft 2.0 Split'):
+                    r['character'] = '中等 - 3/5'
                 out[key] = r
 
     # p78 左下另有一款套装，没有独立的地形评分。
@@ -252,7 +260,7 @@ def extract(doc):
 def main():
     with fitz.open(PDF) as doc:
         out = extract(doc)
-    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8', newline='\n')
     print("boards:", len(out))
     h = out.get("Men’s Howler", {})
     print("--- Howler sample ---")

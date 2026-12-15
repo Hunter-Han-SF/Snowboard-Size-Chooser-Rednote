@@ -27,7 +27,7 @@ async function validateReverse(page) {
         choose('compareSize0', s.size);
         const expected = window.JonesFit.sizeFor(model, input, s.size).best.fit;
         const card = document.querySelector('.reverse-info');
-        const key = `${model.name} ${s.size}`;
+        const key = `${model.displayName} ${s.size}`;
         if (card.querySelector('h3').textContent !== key || !card.querySelector(`.mark-${expected}`) ||
             document.getElementById('shopBody').scrollWidth > window.innerWidth) mismatch.push(key);
         count++;
@@ -69,6 +69,15 @@ async function compareDifferences(page) {
   assert.match(await row('侧切').innerText(), /\//);
   assert.doesNotMatch(await page.innerText('.spec-grid'), /NaN|undefined/);
   assert.equal(await row('全山').locator('td').last().textContent(), '—');
+  await validateWidths(page);
+  await page.selectOption('#compareModel0', 'Men’s Aviator 2.0');
+  await page.selectOption('#compareSize0', '157W');
+  await page.selectOption('#compareModel1', 'Men’s Tweaker');
+  await page.selectOption('#compareSize1', '157W');
+  assert.match(await page.locator('.compare-keys').innerText(), /Tweaker 2\.0/);
+  assert.equal((await deltas('侧切'))[1], '大 0.05 m');
+  await page.selectOption('#compareBase', '1');
+  assert.equal((await deltas('侧切'))[0], '小 0.05 m');
   await validateWidths(page);
   await page.click('[data-tab=reverse]');
   assert.equal(await page.locator('.fit-check .mark-unknown').count(), 2);

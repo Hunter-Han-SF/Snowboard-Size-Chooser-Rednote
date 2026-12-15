@@ -86,7 +86,7 @@
     number(setup, 'length', '鞋底长 mm', 'soleLength');
     number(setup, 'span', '站距 cm', 'stanceSpan');
     number(setup, 'offset', '偏移 mm', 'bootOffset');
-    node(setup.parentNode, 'p', 'shop-muted', '偏移向脚尖为正、向脚跟为负。测量值仅用于估算出界。');
+    node(setup.parentNode, 'p', 'shop-muted', '偏移向脚尖为正、向脚跟为负。填写双脚角度和外底长或鞋码后，出界估算会辅助比较合格尺码。');
     const numeric = key => fields[key].value === '' ? null : Number(fields[key].value);
     return () => ({ H: numeric('H'), W: numeric('W'), EU: numeric('EU'), level: fields.level.value,
       pref: fields.pref.value, style: fields.style.value || null, stanceDir: fields.stanceDir.value,

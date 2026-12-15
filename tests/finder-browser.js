@@ -31,7 +31,7 @@ async function home(page) {
     const wrong = [];
     const sizes = new Set();
     for (const model of window.JONES_DATA) {
-      if (results(model.name)[0] !== model.name) wrong.push(model.name);
+      if (results(model.name)[0] !== model.name || results(model.displayName)[0] !== model.name) wrong.push(model.name);
       for (const s of model.sizes) sizes.add(s.size);
     }
     for (const size of sizes) {
@@ -44,6 +44,14 @@ async function home(page) {
     return wrong;
   });
   assert.deepEqual(lookups, []);
+  await search(page, '女款 旗舰 143');
+  assert.match(await page.innerText('.finder-row'), /新增尺码/);
+  await search(page, '女款 旗舰 146');
+  assert.doesNotMatch(await page.innerText('.finder-row'), /新增尺码/);
+  await search(page, '女款 旗舰 新增尺码 146');
+  assert.deepEqual(await names(page), []);
+  await search(page, '女款 旗舰 新增尺码 143');
+  assert.deepEqual(await names(page), ['Women’s Flagship']);
   await search(page, '9000');
   assert.deepEqual(await names(page), ['Freecarver 9000s']);
   await search(page, 'ＭＴ');

@@ -44,13 +44,10 @@
   }
 
   function candidatePool(rows, EU) {
-    // 先保留体重合格的尺码。无解时保留最近档作为规格参考，状态仍为 reject。
-    var pool = closest(rows, "wGap");
-    if (EU == null) return prefer(pool, function (b) { return !b.s.variant; });
-    // 大脚优先保留板腰达标项，再按目录鞋码选。无达标项时先比较实际宽差。
-    pool = closest(closest(pool, "widthGap"), "euGap");
-    if (EU < 44) pool = prefer(pool, regular);
-    return pool;
+    const weight = closest(rows, 'wGap');
+    if (EU == null) return prefer(weight, b => !b.s.variant);
+    const pool = closest(closest(weight, 'widthGap'), 'euGap');
+    return EU < 44 ? prefer(pool, regular) : pool;
   }
 
   function byLength(a, b) { return a.s.len - b.s.len || a.s.waist - b.s.waist; }
@@ -59,42 +56,211 @@
     return Math.abs((s.wMax + s.wMin) / 2 - W);
   }
 
-  function pickBest(rows, W, EU, H, pref, model, level) {
-    var pool = candidatePool(rows, EU).sort(byLength);
-    // 同长的 N、W 是宽度选项，不应消耗一个长度档位。
-    var lengths = pool.filter(function (b, i) { return !i || pool[i - 1].s.len !== b.s.len; });
-    var index = Math.floor((lengths.length - 1) / 2);
-    var last = lengths.length - 1;
-    // 两个临界款都需试装。到达两档中心之间时，优先保留与下一体重档连续的选择。
-    if (lengths[index].fit === "border" && lengths.length % 2 === 0) {
-      const lower = lengths[index].s, upper = lengths[index + 1].s;
-      if (W >= Math.floor((lower.wMin + lower.wMax + upper.wMin + upper.wMax) / 4)) index++;
+  // V2.4 的权重为本工具的排序规则。分数仅在同一型号的候选之间比较。
+  const basic = { weight: 60, height: 10, width: 0, level: 10, preference: 10, shape: 10 };
+  const detailed = { weight: 40, height: 5, width: 15, level: 5, preference: 10, shape: 10 };
+  const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
+  const square = x => x * x;
+
+  function boardPolicy(model) {
+    if (model.audience === '儿童') return 'junior';
+    if (compactBoard(model)) return 'compact';
+    if (model.category === '自由刻滑') return 'carve';
+    if (model.isSplit) return 'split';
+    if (model.category === '全山自由式') return 'park';
+    if (model.category === '全山野雪') return 'freeride';
+    return 'all';
+  }
+
+  // 区间中部保留较大影响，靠近边界时逐渐减小。开放档不在印刷上限处失效。
+  function lengthCenter(pool) {
+    let sum = 0, mass = 0, edgeSum = 0, edgeMass = 0;
+    for (let i = 0; i < pool.length; i++) {
+      const b = pool[i];
+      if (i && pool[i - 1].s.len === b.s.len) continue;
+      const distance = square(2 * b.position - 1);
+      const weight = b.s.wOpen && b.position > 0.5 ? Math.exp(-distance) : 1 - distance;
+      sum += b.s.len * weight;
+      mass += weight;
+      // 所有候选恰在端点时，用从区间内趋向端点的极限权重，避免跳回简单平均。
+      const slope = 1 / (b.s.wMax - b.s.wMin);
+      edgeSum += b.s.len * slope;
+      edgeMass += slope;
     }
-    var base = lengths[index].s;
-    var pos = (W - base.wMin) / (base.wMax - base.wMin);
-    if (H && model.audience !== "儿童" && !compactBoard(model)) {
-      if (base.len > H - 15 && pos < 0.35) index = Math.max(0, index - 1);
-      if (base.len < H - 25 && pos > 0.35) index = Math.min(last, index + 1);
+    return mass ? sum / mass : edgeSum / edgeMass;
+  }
+
+  // 在鞋码分界处参考相邻半码的合格长度中心，校正幅度最多 1 cm。
+  // 只平滑目标长度，最终尺码仍从本人 EU 对应的候选中选。EU 46 与 46.5 共用一档。
+  function referenceLength(pool, rows, eu) {
+    const center = lengthCenter(pool);
+    if (pool.length < 2 || eu == null || pool[0].fit === 'reject') return center;
+    const neighbors = eu === 46 || eu === 46.5 ? [45.5, 47] : [eu - 0.5, eu + 0.5];
+    let total = 0, count = 0;
+    for (const other of neighbors) {
+      const min = minWaistForEU(other) || 0;
+      const nearby = rows.filter(b => b.wIn && b.s.waist >= min && !gap(other, b.s.euMin, b.s.euMax));
+      if (nearby.length) {
+        total += lengthCenter(nearby.sort(byLength)) - center;
+        count++;
+      }
     }
-    // 显式玩法优先，均衡时才由水平轻推，二者不会叠加跨档。
-    var direction = { short: -1, long: 1 }[pref] || 0;
-    if (!direction && level === "new") direction = -1;
-    if (!direction && level === "pro" && model.audience !== "儿童") direction = 1;
-    var next = Math.max(0, Math.min(last, index + direction));
-    // 稀疏尺码表中只因水平就跳到远处的另一长度并不合理。
-    if (pref === "none" && Math.abs(lengths[next].s.len - lengths[index].s.len) > 4) next = index;
-    var best = lengths[next];
-    var ranked = [best].concat(pool.filter(function (b) { return b !== best; }).sort(function (a, b) {
-      return Math.abs(a.s.len - best.s.len) - Math.abs(b.s.len - best.s.len) || byLength(a, b);
-    }));
-    ranked.widthStatus = best.widthIn ? "ok" : "fallback";
-    ranked.adjustment = next - index;
-    return ranked;
+    return center + clamp(total / (2 + count), -1, 1);
+  }
+
+  function targetShift(policy, pref, level, style) {
+    if (policy === 'junior') {
+      if (pref === 'long') return 1;
+      return pref === 'short' || level === 'new' ? -1 : 0;
+    }
+    if (pref === 'short') return policy === 'compact' || style === 'amfs' ? -2 : -3;
+    // 自由式板更重视反脚和落地控制，选长时保留约 2 cm 的微调幅度。
+    if (pref === 'long') {
+      if (policy === 'compact' || policy === 'carve' || policy === 'park' || style === 'carve') return 2;
+      return policy === 'freeride' || policy === 'split' || style === 'freeride' ? 3 : 2.5;
+    }
+    if (level === 'new') return -2;
+    return level === 'pro' ? 1.5 : 0;
+  }
+
+  function widthCost(s, eu, carving) {
+    const min = minWaistForEU(eu);
+    if (min != null) {
+      // 板腰达到指南下限后，留少量余量，避免一律倾向最宽板。
+      const extra = s.waist - min;
+      return Math.min(1, Math.abs(extra - (carving ? 0.4 : 0.2)) / 1.5);
+    }
+    if (s.euMax == null || !s.euMin) return 0;
+    return 0.2 * Math.abs((s.euMin + s.euMax) / 2 - eu) / Math.max(1, s.euMax - s.euMin);
+  }
+
+  function setupCost(info, carving) {
+    // 只比较超过目标的部分。站距极端时只显示估算，不参与打分。
+    const limit = carving ? 1.3 : 1.6;
+    return clamp((info.max - limit) / 0.9, 0, 1);
+  }
+
+  function usableStance(b) {
+    return b.overhang && b.overhang.span <= Math.min(b.s.len * 0.68, b.s.effEdge);
+  }
+
+  function scoringContext(model, pool, rows, H, EU, style) {
+    const policy = boardPolicy(model);
+    const base = EU == null ? basic : detailed;
+    const weights = Object.assign({}, base);
+    if (policy === 'junior' || policy === 'compact' || !H) weights.height = 0;
+    const usable = pool.every(usableStance);
+    weights.setup = 0;
+    if (usable) weights.setup = pool[0].overhang.measured ? 15 : 4;
+    const total = Object.keys(weights).reduce((sum, key) => sum + weights[key], 0);
+    const carving = policy === 'carve' || style === 'carve';
+    return { policy, weights, total, carving, H, EU, center: referenceLength(pool, rows, EU) };
+  }
+
+  function candidateScore(b, ctx, shift) {
+    const { s, position, overhang } = b;
+    const { weights, policy, center, carving } = ctx;
+    // 灵活偏好允许同一体重在载重区间中略靠上，稳定偏好则相反。
+    const target = (policy === 'junior' ? 0.57 : 0.5) - shift * 0.04;
+    const load = square(2 * (position - target));
+    const distance = Math.abs(s.len - center - shift);
+    const lengthCost = square(distance / (policy === 'junior' ? 8 : 6));
+    let cost = weights.weight * (0.65 * load + 0.35 * lengthCost);
+    cost += (weights.preference + weights.level) * square(distance / 4);
+    // 短宽板、儿童板只看本系列长度分布。刻滑板还比较有效刃长度。
+    cost += weights.shape * square(distance / (policy === 'compact' ? 4 : 5));
+    if (policy === 'carve') cost -= shift * (s.effEdge - center * 0.8) * 0.25;
+    if (weights.height) cost += weights.height * Math.min(1, Math.abs(s.len - (ctx.H - 20)) / 12);
+    if (weights.width) cost += weights.width * widthCost(s, ctx.EU, carving);
+    if (weights.setup) cost += weights.setup * setupCost(overhang, carving);
+    // 等分时按长度和板腰排序，避免浮点尾差导致等价尺码来回切换。
+    return Math.round(100000 * (1 - cost / ctx.total)) / 1000;
+  }
+
+  function rankPool(pool, ctx, shift) {
+    let base = pool[0];
+    for (const b of pool) {
+      b.balanced = candidateScore(b, ctx, 0);
+      if (b.balanced > base.balanced) base = b;
+    }
+    // 只因偏好或水平改变时，不跨越 4 cm 以上的断档，也不向相反方向跳码。
+    for (const b of pool) {
+      const delta = b.s.len - base.s.len;
+      b.allowed = !shift || (delta * shift >= 0 && Math.abs(delta) <= 4);
+      b.score = shift ? candidateScore(b, ctx, shift) : b.balanced;
+    }
+    pool.sort((a, b) => Number(b.allowed) - Number(a.allowed) || b.score - a.score || byLength(a, b));
+    pool.widthStatus = pool[0].widthIn ? 'ok' : 'fallback';
+    pool.adjustment = pool[0].s.len - base.s.len;
+    pool.base = base;
+    pool.policy = ctx.policy;
+    pool.shift = shift;
+    pool.setupWeight = ctx.weights.setup;
+    return pool;
+  }
+
+  function pickBest(rows, W, EU, H, pref, model, level, setup, style) {
+    // 仅开放上限的排序共用本款最后一个印刷体重。资格判断和界面仍使用真实体重。
+    const referenceWeight = Math.min(W, Math.max(...model.sizes.map(s => s.wMax)));
+    for (const b of rows) {
+      const s = b.s;
+      const position = ((s.wOpen ? referenceWeight : W) - s.wMin) / (s.wMax - s.wMin);
+      b.position = s.wOpen ? Math.max(0, position) : clamp(position, 0, 1);
+      b.overhang = stance(s, EU, setup);
+    }
+    const pool = candidatePool(rows, EU).sort(byLength);
+    const ctx = scoringContext(model, pool, rows, H, EU, style);
+    const shift = targetShift(ctx.policy, pref, level, style);
+    // 实测外底下，常规板均出界偏大时，允许同样合格且确实能减少出界的宽版参与。
+    // 仍沿用常规候选算出的长度中心，避免把整组尺码向更短、更窄的方向拉动。
+    if (ctx.weights.setup && pool[0].overhang.measured && EU != null && EU < 44 && pool.every(b => b.overhang.max > 2)) {
+      const limit = Math.min(...pool.map(b => b.overhang.max));
+      for (const b of rows) {
+        if (!regular(b) && eligible(b) && usableStance(b) && b.overhang.max < limit) pool.push(b);
+      }
+    }
+    return rankPool(pool, ctx, shift);
+  }
+
+  function resultLabel(best, manual, review, close, count) {
+    if (!eligible(best)) return best.fit === 'border' ? '需试装' : '仅供对照';
+    if (manual) return '手动对照';
+    if (best.fit === 'unknown') return '待补鞋码';
+    if (review) return '建议复核';
+    if (close) return '两码接近';
+    return count === 1 ? '单一候选' : '首选明确';
+  }
+
+  function inputDetails(input, overhang, uncertainSpan) {
+    const setup = input.setup || {};
+    const details = [input.EU == null ? '基础资料' : '已填鞋码'];
+    if (uncertainSpan) details.push('站距需复核');
+    else if (overhang) details.push(overhang.measured ? '实测外底' : '外底估算');
+    else if (setup.length || setup.span || setup.offset || setup.fa != null || setup.ba != null) {
+      details.push(setup.fa == null || setup.ba == null ? '角度未填全' : '缺外底长度');
+    }
+    return details.join(' · ');
+  }
+
+  function assessment(best, ranked, input, manual) {
+    const s = best.s;
+    const lower = input.W - s.wMin;
+    const upper = s.wOpen ? Infinity : s.wMax - input.W;
+    const edge = best.wIn && Math.min(lower, upper) <= (s.wMax - s.wMin) * 0.1;
+    const checkHeight = input.H && ranked.policy !== 'junior' && ranked.policy !== 'compact';
+    const unusual = checkHeight && (s.len > input.H - 12 || s.len < input.H - 30);
+    const risk = !!best.overhang && Math.round(best.overhang.max * 10) > 20;
+    const close = !manual && eligible(best) && ranked.length > 1 && ranked[1].allowed && best.score - ranked[1].score <= 4;
+    const uncertainSpan = !!best.overhang && !usableStance(best);
+    const review = !!(edge || unusual || risk || uncertainSpan);
+    const label = resultLabel(best, manual, review, close, ranked.length);
+    const details = inputDetails(input, best.overhang, uncertainSpan);
+    return { label, details, edge, unusual, risk, close, review, uncertainSpan };
   }
 
   function sizeFor(model, input, manualSize) {
     var rows = scoreSizes(model, input.W, input.EU);
-    var ranked = pickBest(rows, input.W, input.EU, input.H, input.pref, model, input.level);
+    var ranked = pickBest(rows, input.W, input.EU, input.H, input.pref, model, input.level, input.setup, input.style);
     var auto = ranked[0];
     var best = rows.find(function (b) { return b.s.size === manualSize; }) || auto;
     var alts = ranked.filter(function (b) { return b !== best && eligible(b); }).slice(0, 2);
@@ -104,10 +270,13 @@
     }).sort(function (a, b) {
       return centerDistance(a.s, input.W) - centerDistance(b.s, input.W) || byLength(a, b);
     });
+    const evaluation = assessment(best, ranked, input, best !== auto);
     return Object.assign({}, input, {
       model: model, best: best, rows: rows, auto: auto, autoSize: auto.s.size,
       manual: best !== auto, alts: alts, border: near[0] || null,
-      adjustment: best === auto ? ranked.adjustment : 0,
+      adjustment: best === auto ? ranked.adjustment : 0, base: ranked.base, policy: ranked.policy,
+      targetShift: ranked.shift, setupWeight: ranked.setupWeight, stanceInfo: best.overhang,
+      assessment: evaluation, needsReview: best.fit === 'match' && evaluation.review,
       widthMin: minWaistForEU(input.EU), compact: compactBoard(model)
     });
   }
@@ -136,6 +305,9 @@
         m.name.indexOf(r.pref === "long" ? "9000" : "6000") >= 0) score += 2;
     if (terrain === "surf" && compactBoard(m)) score += 2;
     if (r.EU >= 45 && s.bigHorn) score++;
+    if (r.assessment.unusual) score -= 4;
+    if (r.assessment.edge) score -= 2;
+    if (r.setupWeight) score -= r.setupWeight * 0.4 * setupCost(r.stanceInfo, r.policy === 'carve' || terrain === 'carve');
     return score - Math.min(2, centerDistance(s, r.W) / 10);
   }
 

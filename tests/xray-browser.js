@@ -81,7 +81,7 @@ async function catalog(page) {
       if (sheet.naturalWidth !== 2 * spec.width || sheet.naturalHeight !== 1200 ||
           spec.profile.length !== 49 || !spec.profile.every(Number.isFinite)) throw new Error(m.name);
       const child = { 'Kids Prodigy Package': 'Youth Prodigy', 'Kids Happy Mountain Package': 'Kids Happy Mountain' };
-      if (select('xrName').textContent !== (child[m.name] || m.name)) throw new Error(m.name);
+      if (select('xrName').textContent !== (child[m.name] || m.displayName)) throw new Error(m.name);
       if (!!child[m.name] !== select('xrPage').textContent.includes('套装内单板')) throw new Error(m.name);
       if (document.querySelectorAll('.xr-label').length !== 6 || select('xrayView').innerText.includes('undefined')) throw new Error(m.name);
       images.add(sheet.src);
@@ -158,6 +158,28 @@ async function layout(page) {
   await page.tap('#xrClose');
 }
 
+async function previewMotion(page) {
+  const image = page.locator('#bpImg');
+  await switchTo(page, 'Men’s Flagship');
+  assert.equal(await image.evaluate(img => img.getAnimations().length), 0, '减少动态效果时应直接显示板图');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await switchTo(page, 'Men’s Stratos');
+  const jump = await image.evaluate(async img => {
+    const intro = img.getAnimations().find(a => a.animationName === 'bpIn');
+    if (!intro) throw new Error('换板时未播放入场动画');
+    intro.pause();
+    await img.decode();
+    // 按动画时间采样板头中心，避免计时器错过最后一帧。
+    const nose = () => new DOMMatrix(getComputedStyle(img).transform).transformPoint({ y: -img.offsetHeight / 2 });
+    intro.currentTime = intro.effect.getComputedTiming().endTime - 10;
+    const before = nose();
+    intro.finish();
+    const after = nose();
+    return Math.hypot(after.x - before.x, after.y - before.y);
+  });
+  assert.ok(jump < 0.1, `入场结束时板头跳动了 ${jump.toFixed(3)} px`);
+}
+
 async function motion(page) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.tap('#xrayOpen');
@@ -178,7 +200,7 @@ async function motion(page) {
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', req => { if (/^https?:/.test(req.url())) errors.push(req.url()); });
     page.setDefaultTimeout(6000);
-    for (const run of [single, catalog, compare, layout, motion]) {
+    for (const run of [single, catalog, compare, layout, previewMotion, motion]) {
       await page.goto(url);
       await run(page);
       assert.deepEqual(errors, []);

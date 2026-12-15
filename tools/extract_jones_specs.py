@@ -1,13 +1,14 @@
 """从 Jones 2026-27 中文目录 PDF (p134-138) 提取雪板规格表 -> data/jones-specs.json
 
 列布局来自 PDF 表头（竖排文字）与数据词的 x 坐标锚点。
-分类映射来自 p30/p31 视觉总览页与 p133 Big Horn 速查表。
+分类与更新标识参考 p30–35、p49–88 产品页及 p133 Big Horn 速查表。
 """
 import json
 import re
 from pathlib import Path
 
 import pymupdf as fitz
+from extract_board_copy import NAME_MAP
 
 PDF = Path(__file__).resolve().parent.parent / "2627 Jones Catlog.pdf"
 OUT = Path(__file__).resolve().parent.parent / "data" / "jones-specs.json"
@@ -21,12 +22,12 @@ CENTERS = [
     ("skin_precut", 541), ("skin_trim", 554),
 ]
 
-# 型号 -> 滑行分类（源自 p30/p31 视觉总览、p133 Big Horn 速查表）
+# 分离板按 p80 的视觉总览分组，指向型野雪板归入全山野雪。
 CATEGORY = {
     "Freecarver 6000s": "自由刻滑", "Freecarver 9000s": "自由刻滑",
     "TwinCraft": "冲浪系列", "Mind Expander 2.0": "冲浪系列",
     "Storm Chaser": "冲浪系列", "Storm Wolf": "冲浪系列",
-    "Storm Chaser Split": "冲浪系列", "Ultralight Butterfly Split": "冲浪系列",
+    "Storm Chaser Split": "冲浪系列", "Ultralight Butterfly Split": "全山野雪",
     "Men’s Flagship Pro": "全山野雪", "Men’s Flagship": "全山野雪",
     "Men’s Howler": "全山野雪", "Men’s Stratos": "全山野雪",
     "Hovercraft 2.0": "全山野雪", "Men’s Frontier 2.0": "全山野雪",
@@ -79,8 +80,35 @@ def fnum(s):
     return float(m.group(1)) if m else None
 
 
+def product_updates(doc):
+    """按产品页区分新型号、新板型和绿色标出的新增尺码。规格表的 new 有跨行出入。"""
+    labels = {'NEW MODEL': '新型号', 'NEW SHAPE': '新板型', 'NEW SIZE': '新增尺码', 'NEW SIZES': '新增尺码'}
+    updates = {}
+    for number in range(49, 89):
+        page = doc[number - 1]
+        text = page.get_textpage(flags=fitz.TEXTFLAGS_DICT & ~fitz.TEXT_PRESERVE_IMAGES)
+        spans = [s for block in text.extractDICT()['blocks'] for line in block.get('lines', [])
+                 for s in line['spans']]
+        for x, y, _, _, title, *_ in text.extractBLOCKS():
+            name = NAME_MAP.get(title.strip())
+            if not name or y >= 25:
+                continue
+            column = [s for s in spans if (s['bbox'][0] >= 290) == (x >= 290)]
+            kind = next((labels[s['text'].strip()] for s in column
+                         if 90 <= s['bbox'][1] <= 125 and s['text'].strip() in labels), None)
+            if not kind:
+                continue
+            sizes = [s['text'].strip() for s in sorted(column, key=lambda s: s['bbox'][0])
+                     if 700 <= s['bbox'][1] <= 715 and s['color'] == 0x4DB180
+                     and SIZE_RE.fullmatch(s['text'].strip())]
+            if bool(sizes) != (kind == '新增尺码'):
+                raise ValueError(f'p{number} {name} 的更新标识与尺码颜色不一致')
+            updates[name] = (kind, sizes)
+    return updates
+
+
 def big_horn_index(page):
-    # p133 专表与规格表个别勾选冲突。以专表名单为准，同时核对腰宽。
+    # 第 133 页专表的型号名与规格表存在词序和版本后缀差异。
     lines = [s.strip() for s in page.get_text().splitlines()]
     result = {}
     name = None
@@ -97,6 +125,7 @@ def big_horn_index(page):
 
 def extract(doc):
     big_horn = big_horn_index(doc[132])
+    updates = product_updates(doc)
     models = []
     current = None
     for pno in range(133, 138):  # PDF 第 134-138 页
@@ -107,13 +136,16 @@ def extract(doc):
             if key is not None and abs(key - y) <= 4:
                 y = key
             rows.setdefault(y, {})
-            if x0 < 120:  # 左侧型号列（含 new 角标）
-                rows[y].setdefault("_model", []).append((x0, w.replace("ﬂ", "fl").replace("ﬁ", "fi")))
+            if x0 < 120:
+                if w != 'new':
+                    rows[y].setdefault('_model', []).append((x0, norm(w)))
                 continue
             c = col_for((x0 + x1) / 2)
-            if c:
-                cell = rows[y].get(c, "")
-                rows[y][c] = (cell + " " + norm(w)).strip() if cell else norm(w)
+            # p135 Stratos 164W 的 kg. 和 + 被分成两个词，加号仍属于体重列。
+            if w == '+' and rows[y].get('rider_weight', '').endswith(('kg.', 'kg')):
+                c = 'rider_weight'
+            cell = rows[y].get(c, '')
+            rows[y][c] = (cell + ' ' + norm(w)).strip()
         for y in sorted(rows):
             r = rows[y]
             model_words = r.pop("_model", None)
@@ -128,25 +160,9 @@ def extract(doc):
                 continue
             current["sizes"].append(r)
 
-    # 合并被 "new" 角标拆开的相邻同名型号，记录 is_new
-    merged = []
-    for m in models:
-        name = re.sub(r"\s*new$", "", m["name"]).strip()
-        is_new = name != m["name"] or m["name"] == "new"
-        if m["name"] == "new" and merged:
-            merged[-1]["sizes"].extend(m["sizes"])
-            merged[-1]["is_new"] = True
-            continue
-        if merged and name == merged[-1]["name"]:
-            merged[-1]["sizes"].extend(m["sizes"])
-            merged[-1]["is_new"] = merged[-1]["is_new"] or is_new
-        else:
-            m["name"], m["is_new"] = name, is_new
-            merged.append(m)
-
     # 解析数值字段 + 附加元信息
     out = []
-    for m in merged:
+    for m in models:
         if not m["sizes"]:
             continue
         sizes = []
@@ -175,7 +191,7 @@ def extract(doc):
             }
             # 体重: '120-170 lbs. / 54-77 kg.' -> kg 区间
             # 目录的公斤列同时使用 67-91+ kg. 与 77-100 kg.+ 两种格式。
-            wm = re.search(rf"{NUM}\s*-\s*{NUM}\+?\s*kg\.?\+?", row["rider_weight"])
+            wm = re.search(rf"{NUM}\s*-\s*{NUM}\+?\s*kg\.?(?:\s*\+)?$", row["rider_weight"])
             if wm:
                 row["weight_kg_min"] = float(wm.group(1))
                 row["weight_kg_max"] = float(wm.group(2))
@@ -186,8 +202,10 @@ def extract(doc):
             if listed is not None and listed != row['waist_cm']:
                 raise ValueError(f"p133 板腰不一致 {m['name']} {row['size']}")
             if row['big_horn'] != (listed is not None):
+                # 只在专表和勾选冲突时按 W 后缀裁决。保留两份原始标记以便复查。
                 row['big_horn_mark'] = row['big_horn']
-                row['big_horn'] = listed is not None
+                row['big_horn_listed'] = listed is not None
+                row['big_horn'] = row['variant'] == 'W'
             pr = parse_range(s.get("boot_us", ""))
             row["boot_us_min"], row["boot_us_max"], row["boot_us_open"] = pr or (None, None, False)
             pr = parse_range(s.get("boot_eu", ""))
@@ -196,6 +214,9 @@ def extract(doc):
             row["board_weight_kg"] = float(bw.group(1)) if bw else None
             sizes.append(row)
         name = m["name"]
+        update, new_sizes = updates.pop(name, (None, []))
+        if not set(new_sizes).issubset(s['size'] for s in sizes):
+            raise ValueError(f'{name} 的新增尺码与规格表不一致')
         low = name.lower()
         audience = ("儿童" if any(k in low for k in ("junior", "youth", "kids", "prodigy"))
                     else "女款" if name.startswith("Women")
@@ -207,20 +228,22 @@ def extract(doc):
             "category": CATEGORY.get(name, ""),
             "page": m["page"],
             "is_split": "Split" in name or "Solution" in name,
-            "is_new": m.get("is_new", False),
+            "is_new": bool(update),
+            **({'update_type': update} if update else {}),
+            **({'new_sizes': new_sizes} if new_sizes else {}),
             "size_count": len(sizes),
             "sizes": sizes,
         })
 
-    if big_horn or len(out) != 48 or sum(m['size_count'] for m in out) != 276:
-        raise ValueError(f"请复核 p133–138 的提取结果，未对应的 Big Horn 记录 {big_horn}")
+    if updates or big_horn or len(out) != 48 or sum(m['size_count'] for m in out) != 276:
+        raise ValueError(f'请复核型号、尺码和未对应的记录 {updates=} {big_horn=}')
     return out
 
 
 def main():
     with fitz.open(PDF) as doc:
         out = extract(doc)
-    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding='utf-8', newline='\n')
     total = sum(m["size_count"] for m in out)
     print(f"models: {len(out)}, size rows: {total} -> {OUT}")
     bad = [m["name"] for m in out if not m["category"]]

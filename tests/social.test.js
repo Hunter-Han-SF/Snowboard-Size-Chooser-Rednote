@@ -61,7 +61,7 @@ test('全 276 个尺码只传型号和尺码，隐私卡没有个人字段且保
   for (const model of JONES_DATA) for (const s of model.sizes) {
     const r = fit.sizeFor(model, input, s.size);
     const card = JonesSocial.privateResult(r);
-    assert.deepEqual(card, { model, privateCard: true, manual: !!r.manual, pref: 'none',
+    assert.deepEqual(card, { model, privateCard: true, manual: !!r.manual, pref: 'none', needsReview: r.needsReview,
       best: { s, fit: r.best.fit, widthIn: r.best.widthIn } });
     const raw = JonesSocial.snapshot(r);
     assert.ok(Buffer.byteLength(raw) < 2048);
