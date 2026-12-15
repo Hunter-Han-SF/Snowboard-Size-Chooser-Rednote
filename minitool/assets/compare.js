@@ -58,6 +58,8 @@
     const { node, button, image } = ui;
     let input, picks, pair, single, tab, content;
     let baseline = 0, differencesOnly = false;
+    let xray = false, depth = 59;
+    const optics = root.JonesXray;
     function evaluate(entry) { return fit.sizeFor(byName(entry.name), input, entry.size); }
 
     function setPair(entry) {
@@ -76,6 +78,8 @@
     function reset(rider, origin, selected) {
       input = rider;
       baseline = 0;
+      xray = false;
+      depth = 59;
       differencesOnly = false;
       const model = origin ? origin.model : app.model();
       if (selected) {
@@ -186,8 +190,53 @@
       button(box, label, 'open-detail', () => ui.openDetail(input, r.model, r.best.s.size));
     }
 
+    function scanLineup(box, results, state) {
+      const frame = node(box, 'div', 'xr-frame xr-comparison');
+      const titles = node(frame, 'div', 'xr-columns');
+      const models = results.map(r => r.model);
+      models.forEach((model, i) => {
+        const cell = node(titles, 'div', `model-pick ${slot(i)}`);
+        node(cell, 'b', 'slot-tag', letters[i]);
+        const shared = models.some(m => m !== model && nameOf(m) === nameOf(model));
+        node(cell, 'h3', 'cg-name', shared ? `${model.audience} ${nameOf(model)}` : nameOf(model));
+        node(cell, 'i', 'finder-icon').setAttribute('aria-hidden', 'true');
+        modelPicker(cell, i, model.name);
+      });
+      optics.scanner(node(frame, 'div', 'xr-stage'), models, depth, value => {
+        depth = value;
+        state.textContent = `拖动扫描线 · ${Math.round(value)}%`;
+      }, true);
+      const sizes = node(frame, 'div', 'xr-columns');
+      results.forEach((r, i) => sizePicker(node(sizes, 'div', slot(i)), r, i));
+      if (models.some(m => optics.packages[m.name])) node(box, 'p', 'shop-muted', '套装展示对应单板构造');
+    }
+
+    function scanToggle(box) {
+      const toggle = button(box, 'X 光透视对比', 'xr-toggle', () => {
+        xray = !xray;
+        render(tab, content);
+        content.querySelector('.xr-toggle').focus();
+      });
+      toggle.setAttribute('role', 'switch');
+      toggle.setAttribute('aria-checked', String(xray));
+      return node(toggle, 'small', '', '同步看构造');
+    }
+
     function lineup(box, results) {
       const multi = tab === 'models';
+      const state = multi && scanToggle(box);
+      if (multi && xray) scanLineup(box, results, state);
+      else standardLineup(box, results, multi);
+      if (multi && results.length < 3) {
+        const add = node(box, 'div', 'add-board', results.length === 1 ? '＋ 添加型号开始对比' : '＋ 添加第三款');
+        modelPicker(add, results.length, '');
+      }
+      if (!multi && results.length === 1) {
+        node(box, 'p', 'shop-tip', '这款只有一个尺码，可换一个型号或在「型号对比」中比较其他雪板。');
+      }
+    }
+
+    function standardLineup(box, results, multi) {
       if (!multi) modelStage(box, results[0].model, 0);
       const group = node(box, 'div', multi ? 'lineup' : 'pair-picks');
       const highlightsBySlot = multi && results.length > 1 ? highlights(results) : [];
@@ -196,13 +245,6 @@
         if (multi) modelStage(column, r.model, i, highlightsBySlot[i]);
         sizePicker(column, r, i);
       });
-      if (multi && results.length < 3) {
-        const add = node(box, 'div', 'add-board', results.length === 1 ? '＋ 添加型号开始对比' : '＋ 添加第三款');
-        modelPicker(add, results.length, '');
-      }
-      if (!multi && results.length === 1) {
-        node(box, 'p', 'shop-tip', '这款只有一个尺码，可换一个型号或在「型号对比」中比较其他雪板。');
-      }
     }
 
     function pairSummary(box, results) {
@@ -317,6 +359,26 @@
       });
     }
 
+    function structureRows(body, results) {
+      body.classList.add('xr-section');
+      const specs = results.map(r => optics.spec(r.model));
+      function add(label, read) {
+        const values = specs.map(read);
+        if (values.some(Boolean)) specRow(body, results, label, values, {});
+      }
+      add('板头', optics.contour);
+      add('板芯', s => s.core);
+      add('层压', s => s.fiber);
+      add('弦梁', s => s.stringer ? '碳纤 / 亚麻' : null);
+      add('插片', s => s.koroyd ? 'Koroyd' : null);
+      add('齿状刃', s => s.traction);
+      add('锥度', s => s.taper);
+      add('桥接', s => s.bridge ? '无螺栓' : null);
+      add('粉雪孔', s => s.floatPack ? 'Float' : null);
+      add('导流槽', s => s.hull ? 'Speed Hull' : null);
+      add('底材', s => s.base);
+    }
+
     function specSections(table, results) {
       const multi = tab === 'models';
       let body;
@@ -337,6 +399,10 @@
         section('适配范围', input.EU ? `体重 ${input.W} kg · EU ${input.EU}` : '未填鞋码，板宽待确认');
         row('体重', (_, s) => app.wRange(s).replace(' kg', ''), { unit: 'kg', invalid: b => !b.wIn });
         row('雪鞋', (_, s) => app.euRange(s).replace('EU ', ''), { unit: 'EU', invalid: b => !b.euIn });
+      }
+      if (multi && xray) {
+        section('构造差异速览', '示意图等高 · 尺码见下表');
+        structureRows(body, results);
       }
       if (!multi) checks();
       section('板身规格', multi && results.length > 1 ? `差值相对 ${letters[baseline]} · ${results[baseline].best.s.size}` : '');
@@ -466,7 +532,7 @@
         for (const i of indexes) node(p, 'b', `slot-tag ${slot(i)}`, letters[i]);
         node(p, 'span', '', reason);
       }
-      if (tab === 'models' && results.some(r => !r.model.scores || r.model.isSplit !== results[0].model.isSplit)) {
+      if (tab === 'models' && (xray || results.some(r => !r.model.scores || r.model.isSplit !== results[0].model.isSplit))) {
         node(box, 'p', 'shop-muted', '— 表示手册未列出该项，未参与评分比较。');
       }
     }

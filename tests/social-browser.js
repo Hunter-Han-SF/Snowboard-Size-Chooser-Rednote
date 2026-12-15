@@ -97,7 +97,10 @@ const personal = /70\.5|175 cm|EU 45|身高|滑行偏好|站姿角度|左脚前|
 async function layout(page) {
   await page.waitForFunction(() => window.logs.measures > 0);
   assert.equal(await page.evaluate(() => window.logs.launches), 1);
-  assert.equal((await page.locator('.hero-chip').boundingBox()).y, 95);
+  const mark = await page.locator('.hero-brand img').boundingBox();
+  assert.ok(mark.y >= 79 + 18, 'Jones 标志需避开胶囊并保留净空');
+  assert.ok(mark.width >= 95 && Math.abs(mark.width / mark.height - 5) < .02);
+  assert.ok((await page.locator('.hero-title').boundingBox()).y >= mark.y + mark.height + 16);
   await picture(page, 'launch');
   await page.click('#commentBoard');
   assert.equal(await page.inputValue('#compareModel0'), 'Men’s Solution');

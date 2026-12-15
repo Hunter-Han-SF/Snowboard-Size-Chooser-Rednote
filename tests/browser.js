@@ -27,6 +27,36 @@ async function quiz(page, who, height, weight, boot, split, terrain) {
   await page.waitForSelector('.qr-canvas');
 }
 
+async function homeLayout(page) {
+  const logo = page.locator('.hero-brand img');
+  await logo.evaluate(img => img.decode());
+  for (const [width, height] of [[390, 844], [844, 390], [320, 640]]) {
+    await page.setViewportSize({ width, height });
+    const layout = await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const title = box('.hero-title');
+      const mark = box('.hero-brand img');
+      const firstCard = box('.content .card');
+      const overflow = Array.from(document.querySelectorAll('.home-tools, .hero, .bp-summary, .model-meta, .step-head'))
+        .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className);
+      return { overflow, height: box('.hero').height, start: firstCard.top, titleHeight: title.height,
+        separate: title.top >= mark.bottom || title.left > mark.right,
+        search: box('#modelTrigger').top, badge: box('.xr-badge').bottom };
+    });
+    assert.deepEqual(layout.overflow, []);
+    assert.ok(layout.separate && layout.titleHeight <= 32, `首页标题在 ${width}px 需保持一行`);
+    assert.ok(layout.height <= 125 && layout.start < 330 && layout.search < 440, `首页首屏过高 ${width}px`);
+    if (width === 390) assert.ok(layout.badge <= height, '常规竖屏可直接点按 X 光透视');
+  }
+  for (const audience of ['女款', '儿童', '通用', '男款', '全部']) {
+    await page.click(`[data-aud="${audience}"]`);
+    const count = await page.locator('#modelSelect option').count();
+    assert.equal(await page.innerText('#modelCount'), `${count} 款雪板`);
+    const sizes = await page.evaluate(() => window.JONES_DATA.find(m => m.name === document.getElementById('modelSelect').value).sizes.map(s => s.size));
+    assert.deepEqual((await page.textContent('#modelMeta b')).split(/\s+/), sizes);
+  }
+}
+
 async function exercise(page) {
   assert.equal(await page.locator('#modelSelect option').count(), 48);
   const missing = await page.evaluate(async () => {
@@ -217,9 +247,10 @@ async function main() {
       } };
     });
     await page.goto(pathToFileURL(path.resolve(process.argv[2] || 'minitool/index.html')).href);
+    await homeLayout(page);
     await exercise(page);
     assert.deepEqual(errors, []);
-    console.log('PASS · 48 张图片、成人与儿童问卷、分离板、缺省鞋码、临界与无解、手动改码、跨型号切换、模拟分享');
+    console.log('PASS · 首页布局与筛选计数、48 张图片、成人与儿童问卷、分离板、缺省鞋码、临界与无解、手动改码、跨型号切换、模拟分享');
   } finally {
     await browser.close();
   }

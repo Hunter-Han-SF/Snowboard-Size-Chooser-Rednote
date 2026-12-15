@@ -8,7 +8,14 @@
   background: linear-gradient(105deg, rgba(11,30,50,.96), rgba(17,48,72,.92));
   box-shadow: 0 8px 24px rgba(5,16,30,.28);
 }
-#riderHome { padding: 11px 14px; }
+#riderHome {
+  margin: 0 14px; padding: 6px 0; border: 0; border-top: 1px solid rgba(184,218,240,.22);
+  border-radius: 0; background: none; box-shadow: none;
+}
+#riderHome .rider-head strong { font-size: 13px; }
+#riderHome .rider-head strong::before { box-shadow: none; width: 6px; height: 6px; }
+#riderHome .rider-head button { min-height: 32px; box-shadow: none; }
+body:not(.guest-mode) #switchRider { color: #f0f8ff; background: rgba(197,229,255,.08); border-color: rgba(207,235,255,.36); }
 .rider-head { display: flex; align-items: center; flex-wrap: wrap; }
 .rider-head strong {
   margin-right: auto; font-size: 14px; font-weight: 700;
