@@ -18,6 +18,11 @@
     }
   </style>
   <link rel="stylesheet" href="./assets/style.css" />
+  <link rel="stylesheet" href="./assets/shop.css" />
+  <link rel="stylesheet" href="./assets/compare.css" />
+  <link rel="stylesheet" href="./assets/finder.css" />
+  <link rel="stylesheet" href="./assets/profile.css" />
+  <link rel="stylesheet" href="./assets/social.css" />
 </head>
 <body class="theme-bal">
 
@@ -35,22 +40,39 @@
   <div class="page" id="page">
 
     <header class="hero">
-      <div class="hero-chip">JONES SNOWBOARDS</div>
+      <div class="hero-chip">JONES SNOWBOARDS · V2.3</div>
       <h1 class="hero-title"><span class="hero-line1">26-27 JONES</span>雪板尺码选择助手</h1>
-      <p class="hero-sub">输入你的身体数据，基于 Jones 官方规格表<br/>找到最适合你的雪板长度</p>
+      <p class="hero-sub">根据 Jones 官方手册，匹配 48 款雪板</p>
     </header>
 
     <main class="content">
 
+      <button type="button" class="profile-shortcut" id="commentBoard" hidden></button>
       <!-- 问卷入口：给还没想好买哪块的人 -->
       <button class="quiz-entry" id="quizEntry" type="button">
-        <span class="qe-badge">NEW</span>
+        <span class="qe-badge">TOP 3</span>
         <span class="qe-main">
           <b>不知道选哪块？</b>
-          <i>8 道快问快答 · 30 秒测出你的本命板</i>
+          <i>按体重、鞋码和玩法选板</i>
         </span>
         <span class="qe-arrow">→</span>
       </button>
+
+      <nav class="shop-nav" aria-label="选板工具">
+        <button data-tool="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>滑手档案</button>
+        <button data-tool="models"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="5" height="19" rx="2.5"/><rect x="15" y="5" width="5" height="16" rx="2.5"/></svg>雪板对比</button>
+        <button data-tool="reverse"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10l2 2 4-4"/></svg>反查尺码</button>
+        <button data-tool="favorites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>收藏历史</button>
+      </nav>
+      <section id="riderHome" class="rider-panel" aria-label="当前滑手">
+        <div class="rider-head">
+          <strong id="riderTitle">本次选板</strong>
+          <button id="editRider" data-tool="profile" hidden>编辑档案</button>
+          <button id="switchRider" type="button">帮别人选板</button>
+        </div>
+        <p id="riderInfo" hidden></p>
+        <div id="riderChanges" hidden></div>
+      </section>
 
       <!-- 第 1 步：选型号 -->
       <section class="card">
@@ -65,8 +87,12 @@
           <button class="chip" data-aud="通用">通用</button>
           <button class="chip" data-aud="儿童">儿童</button>
         </div>
-        <div class="select-wrap">
-          <select id="modelSelect" class="select"></select>
+        <div class="model-field">
+          <select id="modelSelect" class="select" aria-label="雪板型号"></select>
+          <button type="button" id="modelTrigger" class="select model-trigger" hidden>
+            <span id="selectedModel"></span>
+            <span class="model-search-label"><i class="finder-icon" aria-hidden="true"></i>搜索</span>
+          </button>
         </div>
         <p class="model-meta" id="modelMeta"></p>
 
@@ -92,17 +118,18 @@
       <section class="card">
         <div class="step-head">
           <span class="step-no">2</span>
-          <div class="step-title">输入你的身体数据</div>
+          <div class="step-title" id="bodyTitle">输入你的身体数据</div>
+          <button class="profile-link" data-tool="profile">滑手档案</button>
         </div>
 
         <div class="field">
-          <div class="field-label"><span>身高</span><b id="heightVal">175</b><i>cm</i></div>
-          <input type="range" id="heightInput" class="slider" min="120" max="205" step="1" value="175" />
+          <div class="field-label"><label for="heightVal">身高</label><input type="number" inputmode="numeric" id="heightVal" class="number-field" min="75" max="205" step="1" value="175" /><i>cm</i></div>
+          <input type="range" aria-label="身高 cm" id="heightInput" class="slider" min="75" max="205" step="1" value="175" />
         </div>
 
         <div class="field">
-          <div class="field-label"><span>体重</span><b id="weightVal">70</b><i>kg</i></div>
-          <input type="range" id="weightInput" class="slider" min="20" max="120" step="1" value="70" />
+          <div class="field-label"><label for="weightVal">体重</label><input type="number" inputmode="decimal" id="weightVal" class="number-field" min="10" max="150" step="0.1" value="70"/><i>kg</i></div>
+          <input type="range" aria-label="体重 kg" id="weightInput" class="slider" min="10" max="150" step="0.1" value="70" />
         </div>
 
         <div class="field">
@@ -112,7 +139,7 @@
               <option value="">不确定 / 跳过</option>
             </select>
           </div>
-          <p class="field-hint">内长 = 适合的脚长（Mondopoint，非鞋底外长）。量脚：脚跟贴墙站立，标记最长脚趾，紧脚 +5mm / 标准 +10mm / 宽松 +15mm（女款 +10/+15/+20）。EU ≥ 44（US 10+）将按官方宽度表校验板腰，必要时推荐 W / Big Horn 加宽尺码</p>
+          <p class="field-hint">按雪鞋标签选择 EU 码。手册列出每个尺码的最佳鞋码，EU 44 起另参考 Jones 在线指南的建议板腰。</p>
         </div>
 
         <div class="field">
@@ -148,8 +175,14 @@
             <button class="chip" data-f="36" data-b="27">一顺刻滑 +36/+27</button>
             <button class="chip" data-f="18" data-b="-6">全山 +18/-6</button>
           </div>
-          <p class="field-hint">+ = 朝板头，− = 朝板尾；一正一负自动取正为前脚，双正为一顺站姿</p>
-          <p class="field-hint">填写角度 + 鞋码后，将按官方腰宽估算靴子出界量（前脚朝向：右脚前填正角即常规 Regular）</p>
+          <p class="field-hint">正角朝板头，负角朝板尾。左脚前为 Regular，右脚前为 Goofy。填写双脚角度和鞋码或外底长度，可估算单侧出界。</p>
+          <details class="setup-extra">
+            <summary>进阶测量（可选）</summary>
+            <label>雪鞋外底长（mm）<input class="number-field" type="number" id="soleLength" min="120" max="420" step="1" inputmode="numeric" placeholder="估算" /></label>
+            <label>站距（cm）<input class="number-field" type="number" id="stanceSpan" min="20" max="80" step="0.1" inputmode="decimal" placeholder="参考值" /></label>
+            <label>向脚尖偏移（mm）<input class="number-field" type="number" id="bootOffset" min="-30" max="30" step="1" placeholder="0" /></label>
+            <p class="field-hint">外底量鞋头到鞋跟，站距量两固定器中心间距。鞋底中心向脚跟偏移填负数，两脚按同一偏移估算。</p>
+          </details>
         </div>
       </section>
 
@@ -159,9 +192,16 @@
           <span class="step-no">3</span>
           <div class="step-title">滑行偏好<span class="step-optional">（可选）</span></div>
         </div>
+        <div class="field-label"><span>滑行水平</span></div>
+        <div class="chips" id="levelChips">
+          <button class="chip" data-level="new">入门</button>
+          <button class="chip is-on" data-level="mid">进阶</button>
+          <button class="chip" data-level="pro">高阶</button>
+        </div>
+        <p class="field-hint level-hint">均衡模式下，入门偏易控，高阶成人偏稳定。明确选长或选短时，优先按你的偏好。</p>
         <div class="pref-grid" id="prefGrid">
           <button class="pref is-on" data-pref="none">
-            <b>均衡</b><span>官方推荐即最佳</span>
+            <b>均衡</b><span>结合水平选码</span>
           </button>
           <button class="pref" data-pref="short">
             <b>灵活优先</b><span>交界尺码取短</span>
@@ -177,24 +217,52 @@
             <button class="schip" data-style="carve">刻滑</button>
             <button class="schip" data-style="piste">道内</button>
             <button class="schip" data-style="freeride">道外</button>
+            <button class="schip" data-style="all">全山</button>
             <button class="schip" data-style="amfs">全山自由式</button>
+            <button class="schip" data-style="steep">陡坡地形</button>
             <button class="schip" data-style="freestyle">自由式</button>
             <button class="schip" data-style="park">公园</button>
             <button class="schip" data-style="butter">平花</button>
+            <button class="schip" data-style="surf">粉雪冲浪</button>
           </div>
           <p class="field-hint" id="styleHint">选风格自动匹配上方偏好；尺码始终以滑行偏好为准（默认均衡）</p>
         </div>
       </section>
 
+      <div id="riderChoice" class="rider-panel" hidden>
+        <label id="rememberChoice" for="rememberRider" hidden>
+          <input id="rememberRider" type="checkbox" autocomplete="off" />
+          <span><strong>记住我的滑手信息</strong><small id="rememberHint">完成选码后保存在本机，下次打开自动填入。</small></span>
+        </label>
+        <div id="riderReminder" hidden></div>
+      </div>
       <div class="form-error" id="formError"></div>
 
       <button class="cta" id="matchBtn">找到我的尺码</button>
+      <button class="compare-inline" data-tool="sizes">同一款板，两个尺码怎么选？　→</button>
     </main>
 
     <!-- 结果页 -->
     <section class="result" id="resultView">
       <div class="result-inner">
 
+        <div id="guestResult" class="rider-panel rider-head" hidden>
+          <strong>正在帮别人选板</strong>
+          <button type="button" id="leaveGuest">返回我的选板</button>
+        </div>
+        <div class="result-return" id="resultReturn" hidden>
+          <button type="button" class="return-btn" id="returnShopBtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6L8.5 12l6 6"/></svg>
+            <span id="returnShopText">返回上一页</span>
+          </button>
+          <span class="return-hint" id="returnShopHint"></span>
+        </div>
+        <div class="result-tools">
+          <button id="favoriteSize" type="button" aria-pressed="false">收藏尺码</button>
+          <button data-tool="models">型号对比</button>
+          <button data-tool="sizes" id="compareSizes">双码对比</button>
+          <button data-tool="profile">滑手档案</button>
+        </div>
         <div class="result-card" id="resultCard">
           <div class="rc-top">
             <p class="rc-kicker" id="rModelName"></p>
@@ -212,47 +280,57 @@
           <table class="rc-spec" id="rSpecTable"></table>
 
           <div class="rc-stance" id="rStance">
-            <div class="rc-stance-title">站姿出界检测</div>
-            <canvas id="stanceCanvas"></canvas>
-            <p class="rc-stance-verdict" id="stanceVerdict"></p>
+            <div class="rc-stance-head">
+              <div class="rc-stance-title">站姿出界检测</div>
+              <span class="rc-stance-badge" id="stanceBadge"></span>
+            </div>
+            <div class="rc-stance-stage">
+              <canvas id="stanceCanvas"></canvas>
+            </div>
+            <div class="rc-stance-feet" id="stanceFeet"></div>
+            <div class="rc-stance-verdict" id="stanceVerdict"></div>
           </div>
 
           <div class="rc-alt" id="rAlt"></div>
 
           <div class="rc-note" id="rHeightNote"></div>
-
-          <p class="rc-foot">数据来源：Jones 2026-27 官方目录 · 仅供参考</p>
+          <div class="rc-alt" id="crossModels" hidden>
+            <div class="rc-alt-head rc-alt-title">其他符合条件的型号</div>
+            <div class="rc-alt-list" id="crossList"></div>
+          </div>
+          <p class="rc-foot" id="rSource"></p>
         </div>
 
         <!-- 问卷模式结果：分享卡为主体 -->
         <div class="quiz-result" id="quizResult">
-          <p class="qr-kicker">❄ 30 秒小测试 · 本命板出炉</p>
+          <p class="qr-kicker" id="qrStatus"></p>
+          <div class="r-quiz-alts" id="rQuizAlts">
+            <div class="rank-head"><h2 class="rqa-title" id="rankTitle">推荐型号</h2><button data-tool="models" id="rankCompare">并排对比 →</button></div>
+            <div class="rqa-list" id="rqaList"></div>
+            <p class="rqa-hint">按适配度和玩法排序，点击可查看对应卡片</p>
+          </div>
           <div class="qr-card-wrap" id="qrCardWrap"></div>
 
           <div class="r-quiz-why" id="rQuizWhy">
-            <div class="rqw-title">为什么是它</div>
+            <div class="rqw-title">选板依据</div>
             <p class="rqw-text" id="rqwText"></p>
           </div>
 
           <div class="qr-match" id="qrMatchRows"></div>
 
-          <div class="r-quiz-alts" id="rQuizAlts">
-            <div class="rqa-title">换个口味 · 备选型号</div>
-            <div class="rqa-list" id="rqaList"></div>
-            <p class="rqa-hint">点击备选即可切换主推荐</p>
-          </div>
-
-          <p class="rc-foot">数据来源：Jones 2026-27 官方目录 · 仅供参考</p>
+          <p class="rc-foot" id="qrSource"></p>
         </div>
 
+        <div id="resultProfile" class="rider-panel" hidden></div>
+        <button type="button" class="return-foot-btn" id="returnShopFoot" hidden></button>
         <div class="result-actions">
           <button class="btn-ghost" id="backBtn">重新调整</button>
-          <button class="btn-primary" id="saveBtn">保存卡片并分享</button>
+          <button class="btn-primary" id="saveBtn" aria-haspopup="dialog" aria-controls="shareView">保存与分享</button>
         </div>
 
         <div class="quiz-actions" id="quizActions">
           <button class="btn-ghost" id="quizRetest" type="button">↻ 重新测试</button>
-          <button class="btn-ghost" id="quizToHome" type="button">已有明确型号？去精确调参</button>
+          <button class="btn-ghost" id="quizToHome" type="button">去精确调参</button>
         </div>
       </div>
     </section>
@@ -263,7 +341,7 @@
   <section class="quiz" id="quizView">
     <div class="quiz-sheet">
       <header class="quiz-top">
-        <button class="quiz-close" id="quizClose" type="button" aria-label="关闭问卷">✕</button>
+        <button class="quiz-close" id="quizClose" type="button" aria-label="关闭问卷"><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
         <div class="quiz-progress" id="quizProgress"></div>
         <span class="quiz-count" id="quizCount"></span>
       </header>
@@ -273,12 +351,104 @@
         <span class="quiz-brand">JONES 本命板小测试</span>
       </footer>
     </div>
-    <div class="quiz-loading" id="quizLoading"><i>❄</i>正在测算你的本命板…</div>
   </section>
 
-  <div class="toast" id="toast"></div>
+  <section class="shop" id="shopView" role="dialog" aria-modal="true" aria-labelledby="shopTitle" hidden>
+    <div class="shop-sheet">
+      <header class="shop-header">
+        <div><small>JONES　/　26–27</small><h2 id="shopTitle">选板工具</h2></div>
+        <button id="shopClose" type="button" aria-label="关闭选板工具"><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      </header>
+      <nav class="shop-tabs" id="shopTabs" aria-label="切换选板工具"></nav>
+      <div class="shop-body" id="shopBody">
+        <div class="shop-notice" id="storeNotice" role="status" hidden></div>
+        <div id="shopContent"></div>
+      </div>
+    </div>
+  </section>
+  <section id="modelFinder" class="shop model-finder" role="dialog" aria-modal="true" aria-labelledby="finderTitle" hidden>
+    <div class="shop-sheet">
+      <header class="shop-header">
+        <div><small>JONES　/　26–27</small><h2 id="finderTitle">选择雪板型号</h2></div>
+        <button type="button" id="finderClose" aria-label="关闭型号选择"><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      </header>
+      <div class="finder-controls">
+        <div class="finder-search">
+          <i class="finder-icon" aria-hidden="true"></i>
+          <input id="finderQuery" type="search" aria-label="搜索雪板型号" placeholder="搜型号、缩写或尺码，如 MT、159W" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+          <button type="button" id="finderClear" aria-label="清空搜索" hidden>×</button>
+        </div>
+      </div>
+      <div class="finder-browse">
+        <div class="shop-tabs" id="finderAudience" role="group" aria-label="按人群筛选"></div>
+        <div class="finder-filters">
+          <label><select id="finderKind" aria-label="板型"><option value="">全部板型</option><option value="solid">普通板</option><option value="split">分离板</option></select><i class="down" aria-hidden="true"></i></label>
+          <label><select id="finderCategory" aria-label="玩法"><option value="">全部玩法</option></select><i class="down" aria-hidden="true"></i></label>
+          <span id="finderCount" role="status"></span>
+        </div>
+        <div class="finder-results">
+          <div id="finderList" role="group" aria-label="型号列表"></div>
+          <nav id="finderIndex" aria-label="按首字母跳转"></nav>
+        </div>
+      </div>
+      <button type="button" id="finderRemove" hidden></button>
+    </div>
+  </section>
+  <section id="shareView" role="dialog" aria-modal="true" aria-labelledby="shareTitle" hidden>
+    <div class="share-sheet">
+      <header class="share-head">
+        <h2 id="shareTitle">分享选板卡</h2>
+        <span id="zoomHint">点按卡片放大</span>
+        <button type="button" id="closeShare" aria-label="关闭分享预览"><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      </header>
+      <button type="button" id="shareCanvas" aria-expanded="false" aria-describedby="zoomHint"></button>
+      <div class="share-options">
+        <button type="button" id="privacyMode" role="switch" aria-checked="false" aria-label="隐私模式">
+          <span><b>隐私模式</b><small id="privacyHint"></small></span><i aria-hidden="true"></i>
+        </button>
+        <div id="shareActions">
+          <div class="share-native" id="nativeActions">
+            <button type="button" id="shareImage">分享选板卡</button>
+            <button type="button" id="shareTool">分享小工具</button>
+          </div>
+          <div class="share-more" id="moreActions">
+            <button type="button" id="albumAction">存相册</button>
+            <button type="button" id="noteAction">写笔记</button>
+            <button type="button" id="commentAction">去评论区</button>
+          </div>
+          <p class="share-note" id="shareHint"></p>
+        </div>
+        <div id="commentStep" hidden>
+          <p id="commentDraft"></p>
+          <p class="share-note">继续将关闭小工具，打开评论草稿。未保存的记录可能丢失，图片不会存入相册。</p>
+          <div class="share-more">
+            <button type="button" id="cancelComment">返回</button>
+            <button type="button" id="textComment">仅带文字</button>
+            <button type="button" id="imageComment">带图继续</button>
+          </div>
+        </div>
+        <p id="shareStatus" role="status"></p>
+      </div>
+    </div>
+    <div id="toolPoster" hidden>
+      <span>26–27　/　JONES</span>
+      <strong>雪板尺码选择助手</strong>
+      <p>从 48 款雪板中，选出适合你的型号和尺码</p>
+      <b>选板问卷　·　型号对比　·　尺码反查</b>
+    </div>
+  </section>
+  <div class="toast" id="toast" role="status"></div>
 
   <script src="./assets/data.js"></script>
+  <script src="./assets/recommend.js"></script>
+  <script src="./assets/quiz.js"></script>
+  <script src="./assets/platform.js"></script>
+  <script src="./assets/library.js"></script>
+  <script src="./assets/finder.js"></script>
+  <script src="./assets/compare.js"></script>
+  <script src="./assets/profile.js"></script>
+  <script src="./assets/shop.js"></script>
+  <script src="./assets/social.js"></script>
   <script src="./assets/main.js"></script>
 </body>
 </html>

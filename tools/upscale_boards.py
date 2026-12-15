@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """boards_raw (PDF 内嵌 ~481px 白底图) -> AI 超分 4x -> boards_raw_hd 白底高清版
                                         -> rembg 去背 -> boards_hd 透明底版(长边 1200)
 
@@ -51,10 +50,12 @@ for f in files:
 
     # ---- 2) rembg 去背（同 remove_bg.py，形态学按 4x 缩放）----
     out = remove(img, session=session)
+    if not isinstance(out, Image.Image):
+        raise TypeError('预期去背结果为 PIL 图片')
     a = np.array(out.getchannel("A"))
     hard = np.where(a > 150, 255, 0).astype(np.uint8)
 
-    n, labels, stats, _ = cv2.connectedComponentsWithStats(hard, 8)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(hard, connectivity=8)
     if n > 1:
         best, best_area = 0, 0
         for i in range(1, n):
@@ -70,7 +71,7 @@ for f in files:
     fmask = np.zeros((hard.shape[0] + 2, hard.shape[1] + 2), np.uint8)
     cv2.floodFill(ff, fmask, (0, 0), 255)
     hard = cv2.bitwise_or(hard, cv2.bitwise_not(ff))
-    hard = cv2.erode(hard, np.ones((5, 5), np.uint8), 1)
+    hard = cv2.erode(hard, np.ones((5, 5), np.uint8), iterations=1)
     hard = cv2.GaussianBlur(hard, (5, 5), 0)
 
     rgba = np.dstack([np.array(img), hard])
@@ -84,7 +85,7 @@ for f in files:
     w, h = out_im.size
     scale = OUT_LONG_EDGE / max(w, h)
     if scale < 1:
-        out_im = out_im.resize((round(w * scale), round(h * scale)), Image.LANCZOS)
+        out_im = out_im.resize((round(w * scale), round(h * scale)), Image.Resampling.LANCZOS)
     dst = OUT / f.name
     out_im.save(dst, "WEBP", quality=80, method=6)
     total += dst.stat().st_size

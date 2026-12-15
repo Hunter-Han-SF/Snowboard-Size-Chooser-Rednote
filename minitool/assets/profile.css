@@ -1,0 +1,113 @@
+/* 当前滑手、档案差异和问卷结果中的自愿保存入口。 */
+.rider-panel[hidden], .rider-panel [hidden], .guest-mode [data-tool=profile],
+.guest-mode [data-tool=favorites], .guest-mode #favoriteSize { display: none; }
+.guest-mode .shop-nav, .guest-mode .result-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rider-panel {
+  color: #f8fcff; padding: 13px 15px; font-size: 14px; line-height: 1.5;
+  border-radius: 16px; border: 1px solid rgba(213,235,255,.36);
+  background: linear-gradient(105deg, rgba(11,30,50,.96), rgba(17,48,72,.92));
+  box-shadow: 0 8px 24px rgba(5,16,30,.28);
+}
+#riderHome { padding: 11px 14px; }
+.rider-head { display: flex; align-items: center; flex-wrap: wrap; }
+.rider-head strong {
+  margin-right: auto; font-size: 14px; font-weight: 700;
+  display: flex; align-items: center; padding: 2px 6px 2px 0;
+}
+.rider-head strong::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  margin-right: 7px; flex: none;
+  background: #8ee6bd; box-shadow: 0 0 8px rgba(142,230,189,.75);
+}
+.guest-mode .rider-head strong::before {
+  background: #ffda80; box-shadow: 0 0 8px rgba(255,218,128,.75);
+}
+.rider-panel strong { font-size: 14px; font-weight: 700; }
+.rider-panel button {
+  font: inherit; font-weight: 700; font-size: 12px; cursor: pointer;
+  border-radius: 999px; transition: background .15s, border-color .15s, opacity .15s;
+}
+.rider-panel button:active { opacity: .78; }
+.rider-panel button:disabled { opacity: .5; cursor: default; }
+.rider-head button {
+  padding: 5px 11px; min-height: 30px; line-height: 1.2; white-space: nowrap;
+  color: #ffe6a0;
+  background: linear-gradient(180deg, rgba(255,222,138,.22), rgba(255,202,94,.12));
+  border: 1px solid rgba(255,218,128,.60);
+  box-shadow: 0 2px 6px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.16);
+}
+#editRider {
+  color: #eef8ff; margin-right: 7px;
+  background: rgba(212,236,255,.14);
+  border: 1px solid rgba(212,236,255,.46);
+  box-shadow: 0 2px 6px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.14);
+}
+.guest-mode #switchRider, #leaveGuest {
+  color: #102b42; background: #ffda80; border-color: #ffe7a8;
+  box-shadow: 0 3px 10px rgba(0,0,0,.22);
+}
+.rider-panel p, .rider-panel small { color: #d3e7f6; font-size: 12.5px; line-height: 1.65; margin-top: 4px; }
+#riderInfo {
+  margin: 9px 0 2px; padding-top: 8px; white-space: pre-line;
+  border-top: 1px solid rgba(255,255,255,.14);
+}
+#riderHome .rider-diff { border-top: 1px solid rgba(255,255,255,.16); padding-top: 7px; margin-top: 7px; }
+.rider-panel .rider-diff, .guest-mode .rider-head strong { color: #ffe2a3; }
+.rider-buttons { display: flex; margin: 10px 0 2px; }
+.rider-buttons button {
+  flex: 1; min-height: 36px; padding: 7px 10px; border-radius: 10px; font-size: 13px;
+  color: #fff; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.30);
+}
+.rider-buttons button + button { margin-left: 10px; }
+.rider-buttons .update-rider {
+  color: #102b42; background: #ffda80; border-color: #ffe6a3;
+  box-shadow: 0 3px 10px rgba(0,0,0,.18);
+}
+#rememberChoice:not([hidden]) { display: flex; align-items: center; cursor: pointer; }
+#rememberChoice input { flex: none; width: 21px; height: 21px; margin-right: 12px; accent-color: #17634c; }
+#rememberChoice small { display: block; margin-top: 1px; }
+#guestResult { margin-bottom: 12px; padding: 10px 14px; }
+#resultProfile { margin-top: 14px; }
+.profile-intro { color: var(--dim); margin: 0 0 12px; font-size: 12.5px; line-height: 1.6; }
+.profile-fields h3 { display: flex; align-items: center; margin-bottom: 12px; }
+.profile-index { font-size: 12px; color: var(--ice); margin-right: 9px; font-weight: 700; }
+.profile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 12px 8px; }
+/* 水平通常只有两个字，给「全山自由式」和选择箭头留出空间。 */
+.profile-fields:nth-of-type(2) .profile-grid { grid-template-columns: minmax(0,.8fr) minmax(0,1fr) minmax(0,1.2fr); }
+.profile-field { min-width: 0; color: var(--dim); font-size: 12px; line-height: 1.45; }
+.field-control { display: block; position: relative; margin-top: 6px; }
+.field-control .down { position: absolute; right: 11px; top: 50%; }
+.profile-field .pick-field {
+  background: rgba(6,17,30,.62); color: var(--white); border: 1px solid rgba(190,222,250,.22);
+  width: 100%; min-width: 0; height: 44px; border-radius: 10px; text-align: left;
+  font: inherit; font-size: 16px; padding: 0 9px; font-weight: 600;
+  -webkit-user-select: text; user-select: text;
+}
+.profile-field select.pick-field { padding-right: 21px; font-size: 14px; }
+.profile-fields:first-of-type .pick-field { height: 50px; font-size: 20px; color: #d3ecff; }
+.profile-field input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.profile-field input::placeholder { font-weight: 400; color: #95acc1; font-size: 12px; }
+.profile-fields .shop-muted { margin-top: 12px; }
+.profile-error { font-size: 13px; margin-bottom: 10px; color: #ffada7; }
+.profile-error:empty { margin: 0; }
+.profile-footer { display: flex; align-items: center; }
+.profile-footer .text-action { flex: none; padding: 12px 18px; }
+#cancelProfile { color: #d6e8f8; background: #1c3247; border-radius: 12px; margin-right: 10px; min-height: 46px; }
+.profile-delete { margin-top: 8px; justify-content: center; }
+@media (max-width: 390px) {
+  .profile-field select.pick-field { font-size: 13px; padding-right: 18px; padding-left: 7px; }
+  .profile-fields:first-of-type .pick-field { font-size: 18px; }
+  .field-control .down { right: 8px; }
+}
+@media (max-width: 360px) {
+  #riderHome { padding: 9px 10px; }
+  .rider-head strong { font-size: 12.5px; }
+  .rider-head button { font-size: 11px; padding: 4px 8px; min-height: 28px; }
+  #editRider { margin-right: 5px; }
+  .profile-fields { padding: 12px 10px; }
+  .profile-grid { grid-gap: 10px 6px; }
+  .profile-field .pick-field { padding-left: 6px; padding-right: 4px; }
+  .profile-field select.pick-field { padding-right: 15px; font-size: 12.5px; }
+  .field-control .down { width: 6px; height: 6px; }
+  .profile-footer .text-action { padding: 10px; }
+}

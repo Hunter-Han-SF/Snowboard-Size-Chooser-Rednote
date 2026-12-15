@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """定点重修 mens-mountain-twin 与 freecarver-9000s（只处理这两张）。
 
 - 9000s: 精确还原第一版通过配方 —— 完整半幅 -> 4x -> u2net
@@ -43,7 +42,7 @@ def upscale(src: Image.Image, dst: Path) -> Image.Image:
 
 def postprocess(hard: np.ndarray, img: Image.Image) -> Image.Image:
     """保留最大板形连通域 -> 填孔 -> 收边 -> 羽化 -> 裁剪。"""
-    n, labels, stats, _ = cv2.connectedComponentsWithStats(hard, 8)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(hard, connectivity=8)
     best, best_area = 0, 0
     for i in range(1, n):
         x, y, cw, ch, area = stats[i]
@@ -57,7 +56,7 @@ def postprocess(hard: np.ndarray, img: Image.Image) -> Image.Image:
     fmask = np.zeros((hard.shape[0] + 2, hard.shape[1] + 2), np.uint8)
     cv2.floodFill(ff, fmask, (0, 0), 255)
     hard = cv2.bitwise_or(hard, cv2.bitwise_not(ff))
-    hard = cv2.erode(hard, np.ones((5, 5), np.uint8), 1)
+    hard = cv2.erode(hard, np.ones((5, 5), np.uint8), iterations=1)
     hard = cv2.GaussianBlur(hard, (5, 5), 0)
     rgba = np.dstack([np.array(img), hard])
     ys, xs = np.nonzero(hard)
@@ -71,7 +70,7 @@ def finish(slug, cut):
     w, h = cut.size
     scale = OUT_LONG_EDGE / max(w, h)
     if scale < 1:
-        cut = cut.resize((round(w * scale), round(h * scale)), Image.LANCZOS)
+        cut = cut.resize((round(w * scale), round(h * scale)), Image.Resampling.LANCZOS)
     dst = OUT / (slug + ".webp")
     cut.save(dst, "WEBP", quality=80, method=6)
     print(f"  {slug:22s} cut={cut.size} {dst.stat().st_size // 1024}KB", flush=True)
@@ -85,13 +84,17 @@ for slug in ["mens-mountain-twin", "freecarver-9000s"]:
 
     # 主遮罩：u2net 在 4x 完整半幅上（第一版通过配方）
     out_u = remove(img, session=U2NET)
+    if not isinstance(out_u, Image.Image):
+        raise TypeError('预期去背结果为 PIL 图片')
     hard = np.where(np.array(out_u.getchannel("A")) > 150, 255, 0).astype(np.uint8)
 
     if slug == "mens-mountain-twin":
         # 补遮罩：isnet 在源尺寸完整半幅上（左上角完整），放大后并入。
         # 阈值实测 160 最优：并上补角的同时不带入软 alpha 晕线（60/110 有边缘晕线）
         small = remove(half, session=ISNET)
-        a_i = np.array(small.getchannel("A").resize(img.size, Image.LANCZOS))
+        if not isinstance(small, Image.Image):
+            raise TypeError('预期去背结果为 PIL 图片')
+        a_i = np.array(small.getchannel("A").resize(img.size, Image.Resampling.LANCZOS))
         hard = cv2.bitwise_or(hard, np.where(a_i > 160, 255, 0).astype(np.uint8))
 
     img.save(HD / (slug + ".webp"), "WEBP", quality=88, method=6)

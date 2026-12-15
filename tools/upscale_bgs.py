@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """根目录三张卡片背景图 -> Real-ESRGAN 4x -> 缩到 2x 卡片尺寸 1500x2360
 -> minitool/assets/bg-*.webp（文件名不变，代码无需改动）
 
@@ -31,7 +30,7 @@ for src, dst in BG:
         if r.returncode != 0:
             raise SystemExit("FAIL " + src + " " + r.stderr[-300:])
     img = Image.open(x4png).convert("RGB")
-    img = img.resize(TARGET, Image.LANCZOS)
+    img = img.resize(TARGET, Image.Resampling.LANCZOS)
     img.save(OUT / dst, "WEBP", quality=85, method=6)
     print(f"  {src} -> {dst} {img.size} {(OUT / dst).stat().st_size // 1024}KB")
 print("done")

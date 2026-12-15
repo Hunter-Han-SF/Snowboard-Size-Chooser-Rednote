@@ -1,98 +1,150 @@
 # Snowboard-Size-Chooser-Rednote
 
-**26-27 Jones 雪板尺码选择助手** —— 一个面向小红书（Rednote）的离线 H5 小工具。
+**26–27 Jones 雪板尺码选择助手 V2.3** 是在小红书内运行的离线 H5 小工具。可以直接选码、从问卷找候选型号，或输入商店里的型号和尺码反查适配度。各入口使用同一套手册规格和推荐逻辑。
 
-输入身高、体重、鞋码与滑行偏好，基于 **Jones Snowboards 2026-27 官方目录**的完整规格表（46 款雪板），为你推荐最合适的板长，并可视化检测站姿出界（Boot Overhang），一键生成分享卡片。
+[小红书上传包](dist/jones-26-27-size-helper.zip) · [V2.3 验收表](docs/Jones-V2.3-QA.xlsx) · [48 款雪板尺码总览](data/jones-specs.md) · [逐尺码规格](data/jones-specs.json)
 
-![分享卡片预览](card_v3.png)
+## 使用方法
 
----
+- **查找型号**　首页点型号浏览，点「搜索」直接输入。型号对比、同款双码和反查页点板图也能查找。列表按系列名称首字母分组，可点右侧字母跳转，或按人群、板型和玩法筛选。支持名称片段、缩写、部分中文别名和尺码，如 `MT`、`女款 旗舰`、`159W`。尺码只用来筛选有该规格的型号，个人适配仍按滑手数据计算。在「最近与收藏」优先展示最多三款，帮别人选板时隐藏。搜索词不会写入档案或历史。
+- **问卷选型号**　成人回答 8 题，儿童回答 7 题。先选男款、女款或儿童，再区分普通板与分离板。成人会同时考虑通用款。问卷最多列出三款符合条件的雪板，切换卡片时保持排名。跳过鞋码会标记待确认，临界或不建议的结果不会用来补足三款。
+- **对比型号**　从首页、问卷、结果或收藏进入，最多并排查看三款。点板图换型号，点下方尺码换码。默认以 A 为基准，切换基准可查看其余板款与它的差值，顺序不变。「只看差异」隐藏相同参数。地形评分仅在同项有不同分数时突出最高分，并列时一起标出。输入完整站姿后可比较最大单侧出界估算。
+- **同款双码**　选择两个不同尺码，直接查看 B 相比 A 的板长、板腰和有效边刃差值。只有一个尺码的型号会显示说明。
+- **反查尺码**　点板图和尺码分别更换型号和尺码，逐项核对体重、鞋码和板腰，查看超出范围的差值及可用的同款推荐。
+- **查尺码**　输入身高 75–205 cm、体重 10–150 kg 和雪鞋 EU 24–50。体重支持一位小数，鞋码支持半码，也可以跳过。结果页列出手册页码、匹配依据、同款可选尺码和其他可选型号。点击任一尺码即可重新核对。
+- **看站姿**　填写前后脚角度和鞋码或实测鞋底长度。可补充站距和固定器居中偏移，查看前后脚的脚尖、脚跟各自超出板边多少。偏移量向脚尖为正，向脚跟为负。
+- **保存与分享**　从问卷或精确选码的结果页打开独立预览，点按卡片可放大。选中不同的推荐或手动尺码后，预览使用当前查看的结果。普通浏览器可以本地预览。
 
-## ✨ 功能特性
+## V2.2 分享和隐私
 
-- **型号选择**：覆盖 26-27 全系 46 款雪板（男款 / 女款 / 通用 / 儿童，含分离板与 W / UW / Big Horn 加宽尺码），附带官方产品图、文案与定位评分
-- **身体数据**：身高（120–205 cm）与体重（20–120 kg）滑杆输入；欧码鞋码可选；站姿角度（Regular / Goofy、前后脚角度）可选，内置均衡之道、八字刻滑、一顺刻滑等常用预设
-- **滑行偏好**：均衡 / 灵活优先 / 稳定优先；亦可通过滑行风格（刻滑、道内、道外、全山自由式、自由式、公园、平花）自动匹配偏好
-- **智能推荐**：先按官方体重区间筛选，再按鞋码覆盖与板腰宽度筛选；多个尺码都合适时取中间档，灵活 / 稳定偏好只向相邻短 / 长档移动；成人身高仅作轻量修正，儿童仍以体重为主
-- **站姿出界检测**：按官方腰宽与站位处板宽，估算前后脚在给定角度下的出界量，Canvas 可视化并给出贴边 / 正常 / 偏大 / 明显四级判定
-- **结果透明**：推荐附一句话理由、完整官方规格表、备选尺码，支持手动改码对比
-- **分享卡片**：Canvas 生成分享图；在小红书 App 内可直接保存相册并唤起发笔记，浏览器内打开亦可正常试算
-- **纯前端离线运行**：零依赖、无外部资源请求（符合小红书小工具打包规范），移动端优先设计，ES2017 基线
+**每次打开预览时默认开启隐私模式。** 卡片显示型号、尺码、板腰、有效边刃、侧切半径、手册页和适配结论，保留临界、待确认、手动对照和不建议提示。关闭隐私模式后，卡片会包含身高、体重、鞋码、偏好及已填写的站姿角度。隐私开关只作用于本工具「保存与分享」中的预览和导出，原结果页仍显示本人数据。自行截屏或使用其他入口分享前请留意当前画面。
 
-## 🧮 推荐逻辑（简述）
+| 预览操作 | 行为与平台条件 |
+| --- | --- |
+| 存相册 | 用户单独点击 [保存图片](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-image)，需要 9.42+。拒绝权限时提示检查权限，保存后停留在预览。 |
+| 写笔记 | 单独打开[笔记编辑页](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note)，带入当前卡片及简短说明。文字不带身体数据，用户可编辑或取消。 |
+| 分享选板卡 | [原生分享](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share)需要 9.53+ 全屏容器。站内私信用预览图片，站外由宿主截取页面生成海报。调用时隐藏结果页及预览按钮，只保留本次卡片。 |
+| 分享小工具 | 同一分享接口使用 `type: card`，截图期间展示工具介绍。回到预览时恢复隐私模式。原生分享由平台限制每人每工具每天最多 10 次，回调不表示送达。 |
+| 去评论区 | [评论接口](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-interaction)需要 9.49+。预览草稿后选择「仅带文字」或「带图继续」，宿主会关闭工具并打开评论区。设置 `saveToAlbum: false`，图片句柄无效时留在预览中。 |
 
-1. **体重筛选**：优先保留落在官方体重区间内的尺码；若全部超出，则取距离官方区间最近的一组；
-2. **鞋码与板宽筛选**：有鞋码时优先保留官方鞋码覆盖的尺码；EU 44 以上再校验 Jones 官方建议的最小板腰（官方宽度表优先于目录鞋码区间，覆盖 EU 44 与 W 版 euMin 44.5 之间的空档），避免仅靠 Big Horn 加分跳到过长尺码；EU 44 以下不主动推荐 W/UW 加宽版（体重档内确无常规尺码时除外）；
-3. **中间档取舍**：多个尺码同时合适时，均衡取中间档，灵活优先取短一档，稳定优先取长一档；成人身高只在候选明显偏离时轻推一档，儿童不使用成人身高修正；
-4. **出界估算**：由欧码推算 Mondo 脚长与鞋底投影，对比板腰宽及站位处实际板宽（侧切插值），仅作信息展示、不参与尺码筛选。
+评论快照只保存格式版本、型号和尺码。如果宿主从评论返回时在 `launchOptions.miniToolSnapshotInfo` 提供有效字符串，首页会显示反查入口。校验型号和尺码后，用户点击可按自己当前的表单重新核对。快照不会覆盖档案或表单。返回字段位置与实际截图时机需在小红书真机上核对。
 
-## 📦 目录结构
+1500 × 2360 的 Canvas 导出为 JPEG。V2.2.1 仅在「存相册」按钮的可信 `click` 事件内直接调用 `saveImageToPhotosAlbum`，同步传入小于 1 MiB 的当前预览图片数据 URI。程序生成的点击、打开预览、切换隐私模式及其他分享操作均不会写入相册。拒绝或取消授权后不会自动重试。
 
-```
-├── minitool/                  # H5 小工具成品（小红书 zip 的内容源）
-│   ├── index.html             # 单页应用入口
-│   └── assets/
-│       ├── main.js            # 主逻辑：推荐算法、出界估算、分享卡片
-│       ├── style.css          # 样式（雪山夜景背景 + 飘雪动画）
-│       ├── data.js            # 由 tools/build_data.py 生成的规格数据
-│       └── boards/            # 雪板产品图（webp）
-├── data/                      # 自官方目录 PDF 提取的原始数据
-│   ├── jones-specs.json       # 46 款雪板完整规格（板腰/边刃/侧切/站姿/体重区间等）
-│   ├── jones-copy.json        # 官方产品文案（卖点、评分、板型等）
-│   ├── jones-specs.md         # 人类可读版规格总表
-│   └── boards_raw/            # 原始产品图（PDF 内嵌，~481px）
-│   └── boards_raw_hd/         # Real-ESRGAN 4x 超分后的白底高清版
-├── tools/                     # 数据管线与开发工具（Python 3）
-│   ├── extract_jones_specs.py # PyMuPDF 从目录 PDF 提取规格表
-│   ├── extract_board_copy.py  # 提取官方产品文案
-│   ├── extract_board_images.py# 提取产品图
-│   ├── remove_bg.py           # 产品图去背景（长边 560）
-│   ├── upscale_boards.py      # Real-ESRGAN 4x 超分 + 去背（长边 1200）
-│   ├── check_specs.py         # 数据质量校验（字段完整性、taper 一致性等）
-│   ├── recheck_specs.py       # 复核校验
-│   ├── gen_specs_md.py        # 生成 Markdown 规格总表
-│   ├── build_data.py          # data/*.json + 文案 -> minitool/assets/data.js
-│   └── dev_server.py          # 本地开发服务器（SSE 热刷新）
-├── dist/
-│   └── jones-26-27-size-helper.zip  # 上传小红书的小工具压缩包（约 290 KB）
-├── card_v3.png                # 分享卡片样式预览
-└── LICENSE                    # MIT License
-```
+笔记、站内图片分享和带图评论使用 [writeTempFile](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-write-temp-file) 生成临时文件，不保存句柄。笔记和站内图片分享可回退到本地数据 URI，带图评论必须取得有效句柄。用户取消后立即结束本次操作。未确认版本或方法缺失时隐藏依赖该能力的操作。
 
-## 🚀 本地开发
+窗口布局优先使用启动快照。9.49+ 调用 [getWindowInfo](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-window-info) 实测，尺寸变化和页面恢复可见后重新读取。9.55+ 优先避让整个胶囊，否则使用返回、作者和分享按钮的实际矩形。顶部取遮挡下缘与安全区上沿的较大值，同时避开底部、左右安全区及左侧手势区域。无法测量时使用 CSS 安全区和常规留白。
 
-仅需 Python 3（开发服务器与数据脚本均为标准库 / PyMuPDF，前端零依赖）：
+## V2.3 滑手档案
+
+首次打开可以直接选板。只保留一份个人档案，沿用之前版本的加密存储格式。档案不包含雪板型号、手动尺码、分离板选择、推荐结果或分享隐私开关。推荐算法与 V2.2.1 相同。
+
+| 操作 | 结果 |
+| --- | --- |
+| 首页精确选码 | 「记住我的滑手信息」默认关闭。勾选后点击「找到我的尺码」，通过输入校验并得出结果时才创建档案。 |
+| 首次完成成人问卷 | 结果页可以「保存到本机」或「暂不保存」。选过的型号与尺码不会写进档案。 |
+| 再次打开 | 自动填入身体数据、水平、风格、偏好和站姿。读取期间如果已经开始填写，保留本次输入。成人问卷自动预填可用字段，仍可逐题修改。 |
+| 临时调整 | 首页和结果页会显示与档案的差异。「恢复档案」撤销临时修改，「更新档案」才会保存新值。问卷更新时保留未询问的站姿与测量值。 |
+| 编辑档案 | 在档案页直接修改数值并「保存并应用」。有档案时从原档案开始编辑。取消或关闭不提交。确认删除后清除自动填入状态，收藏和历史单独管理。 |
+| 帮别人选板 | 先在首页切换模式，单独填写对方的数据。此时隐藏个人档案、收藏与历史，不记入本次或设备历史。点击「返回我的选板」恢复本人档案，没有档案则恢复进入前的有效输入。 |
+| 给孩子挑 | 儿童问卷始终单独填写，完成时进入帮别人选板模式。仅在首页切换雪板型号仍沿用当前滑手。直接替孩子查尺码时请先点「帮别人选板」。 |
+
+## 收藏和历史
+- **收藏**　只记录型号和尺码。打开时使用当前输入重新核对。勾选同款两个尺码进入双码对比，选择不同型号进入型号对比。
+- **历史**　保留最近 20 次不同的选码结果和当时的输入。重复查看会移至最前。默认仅在本次打开期间保留。用户在「历史」中主动开启设备留存后，才会写入本机。关闭留存会移除设备副本，点击「清空历史」可同时清除本次记录。档案、收藏和历史可以分别管理。
+
+持久化使用小红书 9.46.0 起支持的 [Storage API](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-storage)，对 `jones.2627.library.v1` 使用 `encrypt: true`。数据只在本机，不提供云同步。浏览器、版本未知、接口缺失或版本过低时使用页面内存，不写浏览器存储。读取或校验失败时暂停写入，设备没有确认写入时保留当前更改并提示重试。卸载或清理缓存可能丢失数据。
+
+## 如何解读结果
+
+| 状态 | 条件 | 建议 |
+| --- | --- | --- |
+| 规格匹配 | 体重、最佳鞋码和适用的板腰要求均满足 | 在可选范围内按玩法取舍 |
+| 待确认鞋码 | 体重合适，用户跳过鞋码 | 补填雪鞋标签上的欧码，再确认板宽 |
+| 临界尺码 | 体重和板腰满足，鞋码与手册最佳区间相差半码 | 带雪鞋实际试装 |
+| 不建议 | 体重在范围外、板腰不足或鞋码偏差超过半码 | 该尺码仅供对照，优先检查其他尺码或型号 |
+
+手册中的 `77–100+ kg` 等区间按开放上限处理。没有完全匹配项时，程序会显示差距。手动选择和分享卡沿用同一判断。
+
+在同一型号内，程序先按体重筛选，再比较板腰和鞋码。多个长度都符合时，均衡模式从中间档出发。身高只对部分成人板轻微修正，儿童及 Storm Chaser、Hovercraft、Mind Expander、TwinCraft 系列跳过这一修正。显式选择灵活或稳定时优先按偏好调整一档，均衡时再考虑滑行水平。
+
+问卷先按人群和板型限定范围，逐款计算尺码。完全匹配优先于临界和不建议项。手册地形评分、板型分类、硬度、水平及偏好用于进一步排序。站姿图按参考站距或实测站距估算脚位宽度，用鞋底投影计算单侧出界。估算结果只作提示，请以实际装靴和立刃空间为准。
+
+## 数据来源与取舍
+
+- 仓库根目录的 `2627 Jones Catlog.pdf` 是本版产品数据来源。第 134–138 页共 **48 款、276 个尺码**，含 39 个开放体重上限。第 49–88 页提供产品介绍、地形评分和板图。两款儿童套装没有独立的地形评分。
+- 第 133 页 Big Horn 专表列出 74 个尺码。其名单与规格表的勾选有三处出入。本版按专表纳入 Men’s Ultralight Project X 161W，排除 Men’s Rally Cat 154 和 155W。`big_horn_mark` 保留三处原始勾选，`big_horn` 为应用使用的值。
+- EU 44 起的通用板腰建议沿用 [Jones 在线尺码指南](https://www.jonessnowboards.com/pages/a-guide-on-how-to-find-your-perfect-snowboard-size)，表格末档以上沿用末档值。产品各尺码的板腰实测规格仍取自手册。
+- 临界定义、排序、身高与水平修正、站姿估算均为本项目规则。手册没有提供这些计算公式。
+
+## 本地运行和验证
+
+前端零运行时依赖，兼容目标为 ES2017 / Chrome 61。可直接打开 `minitool/index.html`，也可以运行 `python tools/dev_server.py` 后访问 <http://127.0.0.1:8734/>。
+
+| 文件 | 用途 |
+| --- | --- |
+| `minitool/assets/recommend.js` | 尺码判断、型号排序、站姿估算 |
+| `minitool/assets/quiz.js` | 问卷分支、数值与半码输入 |
+| `minitool/assets/shop.js`、`shop.css` | 前三款、个人记录、对比与反查的界面 |
+| `minitool/assets/finder.js`、`finder.css` | 首页、对比与反查共用的型号搜索、筛选和首字母索引 |
+| `minitool/assets/compare.js`、`compare.css` | 型号对比、同款双码与反查 |
+| `minitool/assets/profile.js`、`profile.css` | 档案编辑、自动加载、临时调整和帮别人选板 |
+| `minitool/assets/library.js` | 档案、收藏、历史和加密缓存 |
+| `minitool/assets/platform.js` | 启动参数、客户端版本、能力判断和窗口安全区 |
+| `minitool/assets/social.js`、`social.css` | 隐私预览、分享、笔记、评论草稿与相册保存 |
+| `minitool/assets/main.js` | 表单、结果、站姿和卡片绘制 |
+| `minitool/assets/data.js` | 从 `data/jones-specs.json` 和 `data/jones-copy.json` 生成的前端数据 |
+| `minitool/assets/boards/` | 48 张本地 WebP 产品图 |
+| `minitool/assets/quiz/` | 从手册裁剪的问卷选项配图，供滑行水平、板型和地形题使用 |
+
+已有数据和图片时，运行回归与打包只需要 Python 3.10+ 和 Node.js 18+。
 
 ```bash
-# 1. 启动开发服务器（保存文件后浏览器自动刷新）
-python tools/dev_server.py
-# 打开 http://127.0.0.1:8734/
-
-# 2. 修改 data/ 下 JSON 后，重新生成 minitool/assets/data.js
-python tools/build_data.py
-
-# 3. 数据质量校验
 python tools/check_specs.py
+python tools/build_data.py
+node tmp/test_algo.js
+node --test tests/recommend.test.js tests/library.test.js tests/social.test.js
+node tests/quiz-matrix.js
+python tools/pack_minitool.py
+python .skill/minitool-zip-builder/scripts/audit_artifact.py dist/jones-26-27-size-helper.zip
 ```
 
-> 前端运行环境基线为 ES2017（Chrome 61），请勿使用更新的语法特性。
+浏览器测试需要本地 Edge 和 `playwright-core`。测试在 320 px 窄屏、常规竖屏及横屏中加载解压后的入口。使用模拟接口验证存储、分享、相册、笔记、评论和窗口信息，不发送真实内容。设置 `V22_SCREEN_DIR` 可保存分享测试截图。其他已安装的 Chromium 浏览器可用 `BROWSER_CHANNEL` 指定通道。
 
-## 📲 发布到小红书
+```bash
+npm install --no-save --no-package-lock playwright-core
+python -m zipfile -e dist/jones-26-27-size-helper.zip tmp/v2-package
+node tests/browser.js tmp/v2-package/index.html
+node tests/finder-browser.js tmp/v2-package/index.html
+node tests/shop-browser.js tmp/v2-package/index.html
+node tests/profile-browser.js tmp/v2-package/index.html
+node tests/social-browser.js tmp/v2-package/index.html
+```
 
-1. `python tools/build_data.py` 确保数据最新；
-2. 将 `minitool/` 目录内容（`index.html` + `assets/`）打包为 zip（入口必须为根目录 `index.html`，所有资源须为本地相对引用）；
-3. 将压缩包作为小工具上传至小红书，发布笔记后读者即可在小红书内直接使用。
+发布前建议用同一个 ZIP 在创服模拟器及 iOS、Android 真机检查全屏和半屏入口、胶囊避让、相册拒绝授权、笔记取消、私信图片、站外实际截图、评论编辑器与评论回流。测试数据可使用虚构的身高、体重及雪鞋尺码。
 
-当前构建产物为 [`dist/jones-26-27-size-helper.zip`](dist/jones-26-27-size-helper.zip)。
+## 用官方手册重新生成数据
 
-## 📚 数据来源
+将 `2627 Jones Catlog.pdf` 放到仓库根目录。在 Python 虚拟环境中安装 PyMuPDF 和 Pillow。下列命令重新生成数据，按标题和透明蒙版补齐缺少的产品图，再将源数据、前端数据和 PDF 逐页核对。
 
-全部规格与产品文案提取自 **Jones Snowboards 2026-27 官方中文目录**（规格表 p134–138、系列总览 p30–31、Big Horn 速查表 p133），提取与校验脚本见 `tools/`。
+```bash
+python -m pip install PyMuPDF Pillow
+python tools/extract_jones_specs.py
+python tools/extract_board_copy.py
+python tools/extract_board_images.py
+python tools/extract_quiz_images.py
+python tools/gen_specs_md.py
+python tools/build_data.py
+python tools/check_specs.py
+python tools/recheck_specs.py
+```
 
-## ⚠️ 免责声明
+`extract_board_images.py` 默认保留已有高清图。需要重新生成个别图片时，传入不带扩展名的文件名，如 `python tools/extract_board_images.py youth-prodigy kids-prodigy-package`。替换已有图后，同步更新 `tools/build_data.py` 的图片缓存版本，再生成前端数据和 ZIP。
 
-本项目为非官方粉丝作品，与 Jones Snowboards 无 affiliation。推荐结果仅供参考，实际选购请以官方建议、实体试滑感受及店员意见为准。
+上传包只包含根目录 `index.html`、本地脚本、样式和图片。手册、开发工具、测试和 `minitool/card_test.html` 都留在包外。
 
-## 📄 License
+## 声明与许可
+
+本项目为非官方粉丝作品，与 Jones Snowboards 无隶属关系。选码仅供参考，购买前请核对官方规格并实际试装。
 
 [MIT](LICENSE) © 2026 HunterH
