@@ -38,6 +38,50 @@ async function validateReverse(page) {
   assert.deepEqual(checked, { count: 276, mismatch: [] });
 }
 
+async function compareDifferences(page) {
+  await page.selectOption('#modelSelect', 'Men’s Howler');
+  await page.click('.shop-nav [data-tool=models]');
+  await page.selectOption('#compareModel1', 'Men’s Mountain Twin');
+  await page.selectOption('#compareModel2', 'Men’s Ultralight Project X');
+  for (const [index, size] of ['152', '154', '156'].entries()) {
+    await page.selectOption(`#compareSize${index}`, size);
+  }
+  const row = label => page.locator('.spec-section tr').filter({ has: page.locator('th[scope=row]', { hasText: label }) });
+  const deltas = label => row(label).locator('.spec-delta').allTextContents();
+  assert.deepEqual(await deltas('板腰'), ['基准', '同 A', '宽 3 mm']);
+  assert.deepEqual(await page.locator('.board-highlight').allTextContents(), ['自由式领先', '有效边刃最长', '板腰最宽']);
+  assert.equal(await row('全山').locator('.is-leading').count(), 2);
+  await page.selectOption('#compareBase', '2');
+  assert.deepEqual(await deltas('板长'), ['短 4 cm', '短 2 cm', '基准']);
+  assert.deepEqual(await deltas('板腰'), ['窄 3 mm', '窄 3 mm', '基准']);
+  await page.click('.diff-toggle');
+  assert.ok(await row('板长').isVisible());
+  assert.equal(await row('类型').isVisible(), false);
+  await page.selectOption('#compareModel1', '');
+  assert.equal(await page.inputValue('#compareBase'), '1');
+  assert.deepEqual(await deltas('板长'), ['短 4 cm', '基准']);
+  assert.equal(await page.getAttribute('.diff-toggle', 'aria-pressed'), 'true');
+  await page.selectOption('#compareModel1', '');
+  assert.equal(await page.locator('.diff-toggle').count(), 0);
+  assert.ok(await row('类型').isVisible());
+  await page.selectOption('#compareModel1', 'Mind Expander 2.0');
+  await page.selectOption('#compareModel2', 'Kids Happy Mountain Package');
+  assert.match(await row('侧切').innerText(), /\//);
+  assert.doesNotMatch(await page.innerText('.spec-grid'), /NaN|undefined/);
+  assert.equal(await row('全山').locator('td').last().textContent(), '—');
+  await validateWidths(page);
+  await page.click('[data-tab=reverse]');
+  assert.equal(await page.locator('.fit-check .mark-unknown').count(), 2);
+  await page.click('[data-tab=sizes]');
+  await page.selectOption('#compareModel0', 'Men’s Mountain Twin');
+  await page.selectOption('#compareSize0', '158UW');
+  const tops = await page.locator('.pair-picks strong').evaluateAll(items => items.map(el => el.getBoundingClientRect().top));
+  assert.equal(tops.length, 2);
+  assert.ok(Math.abs(tops[0] - tops[1]) <= 1, '超宽板和常规尺码应等高对齐');
+  await validateWidths(page);
+  await page.click('#shopClose');
+}
+
 async function compare(page) {
   await page.selectOption('#modelSelect', 'Men’s Flagship');
   await page.fill('#weightVal', '70.5');
@@ -74,6 +118,10 @@ async function compare(page) {
   await page.selectOption('#compareSize1', '158');
   assert.match(await page.innerText('.shop-tip'), /窄 14 mm/);
   assert.equal(await page.locator('.spec-grid .flagged').count(), 2);
+  await page.click('.diff-toggle');
+  assert.equal(await page.locator('.spec-section .is-equal:visible').count(), 0);
+  assert.equal(await page.locator('.spec-grid .flagged:visible').count(), 2);
+  await page.click('.diff-toggle');
   assert.equal(await page.locator('#compareSize1 option:disabled').getAttribute('value'), '159W');
   await validateWidths(page);
   await page.selectOption('#compareModel0', 'Kids Happy Mountain');
@@ -88,6 +136,11 @@ async function compare(page) {
   await page.selectOption('#compareModel0', 'Men’s Flagship');
   await page.selectOption('#compareSize0', '158');
   assert.match(await page.innerText('.reverse-info'), /建议窄 14 mm/);
+  assert.deepEqual(await page.locator('.fit-check .fit-mark').allTextContents(), ['范围内', '差 3.5 码', '窄 14 mm']);
+  await page.click('.rev-switch');
+  assert.equal(await page.inputValue('#compareSize0'), '159W');
+  assert.equal(await page.locator('.fit-check .mark-match').count(), 3);
+  await page.selectOption('#compareSize0', '158');
   await page.click('[data-tab=sizes]');
   assert.equal(await page.inputValue('#compareSize0'), '158');
   assert.equal(await page.inputValue('#compareSize1'), '159W');
@@ -239,6 +292,7 @@ async function run() {
       } };
     });
     await page.goto(pathToFileURL(path.resolve(process.argv[2] || 'minitool/index.html')).href);
+    await compareDifferences(page);
     await compare(page);
     await personal(page, () => JSON.parse(saved));
     await page.reload();

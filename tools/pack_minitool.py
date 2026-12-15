@@ -19,7 +19,10 @@ files = [
     SRC / "assets" / "social.js",
     SRC / "assets" / "social.css",
     SRC / "assets" / "library.js",
+    SRC / "assets" / "finder.js",
+    SRC / "assets" / "finder.css",
     SRC / "assets" / "compare.js",
+    SRC / "assets" / "compare.css",
     SRC / "assets" / "profile.js",
     SRC / "assets" / "profile.css",
     SRC / "assets" / "shop.js",
@@ -30,6 +33,7 @@ files = [
 files += sorted((SRC / "assets").glob("bg-*.webp"))
 files += sorted((SRC / "assets").glob("hero-*.webp"))
 files += sorted((SRC / "assets" / "boards").glob("*.webp"))
+files += sorted((SRC / "assets" / "quiz").glob("*.webp"))
 
 missing = [f for f in files if not f.exists()]
 if missing:

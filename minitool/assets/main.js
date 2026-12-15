@@ -164,6 +164,7 @@
     var el = $("modelMeta");
     if (!state.model) { el.textContent = ""; return; }
     var m = state.model;
+    $("selectedModel").textContent = m.name;
     var sizes = m.sizes.map(function (s) { return s.size; }).join(" / ");
     el.innerHTML = "";
     el.appendChild(document.createTextNode("可选尺码 "));
@@ -522,6 +523,42 @@
     if (r.style) addMatchRow(box, "滑行风格", STYLES[r.style].label, null);
   }
 
+  // 两类备选卡共用板头剪影。儿童套装用内含的雪板，避免把包装盒放大到背景中。
+  function alternativeCard(model, size, options) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "rc-alt-item";
+    const deckName = {
+      "Kids Prodigy Package": "Youth Prodigy",
+      "Kids Happy Mountain Package": "Kids Happy Mountain"
+    }[model.name];
+    const deck = (deckName && DATA.find(m => m.name === deckName)) || model;
+    if (deck.img) {
+      const board = document.createElement("img");
+      board.className = "rc-alt-board";
+      board.alt = "";
+      board.src = deck.img;
+      button.appendChild(board);
+    }
+
+    function span(parent, cls, text) {
+      const el = document.createElement("span");
+      el.className = cls;
+      if (text) el.textContent = text;
+      parent.appendChild(el);
+      return el;
+    }
+    const main = span(button, "rc-alt-main");
+    if (options.showModel) span(main, "rc-alt-name", model.name);
+    const top = span(main, "rc-alt-top");
+    span(top, "rc-alt-size", size);
+    const badge = span(top, "rc-alt-badge", options.badge);
+    if (options.tone) badge.classList.add(options.tone);
+    span(main, "rc-alt-sub", options.detail);
+    span(button, "rc-alt-go", options.action);
+    return button;
+  }
+
   function renderAlternatives(r) {
     var box = $("rAlt");
     box.textContent = "";
@@ -556,29 +593,13 @@
       entries.forEach(function (entry) {
         var s = entry.b.s;
         var isAuto = s.size === r.autoSize && fit.eligible(r.auto);
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "rc-alt-item" + (entry.border ? " is-border" : "");
-        btn.setAttribute("data-alt-size", s.size);
-
-        var main = document.createElement("span");
-        main.className = "rc-alt-main";
-
-        var top = document.createElement("span");
-        top.className = "rc-alt-top";
-        var szEl = document.createElement("span");
-        szEl.className = "rc-alt-size";
-        szEl.textContent = s.size;
-        top.appendChild(szEl);
-
-        var badgeText = "";
-        var badgeCls = "rc-alt-badge";
+        let badgeText, tone;
         if (entry.border) {
           badgeText = "临界 · 需试穿";
-          badgeCls += " is-border";
+          tone = "is-border";
         } else if (isAuto) {
           badgeText = "★ 当前推荐";
-          badgeCls += " is-rec";
+          tone = "is-rec";
         } else if (s.len < r.best.s.len) {
           badgeText = "偏短 · 更灵活";
         } else if (s.len > r.best.s.len) {
@@ -586,25 +607,15 @@
         } else {
           badgeText = variantLabel(s.variant) || "标准板宽";
         }
-        var bd = document.createElement("span");
-        bd.className = badgeCls;
-        bd.textContent = badgeText;
-        top.appendChild(bd);
-        main.appendChild(top);
-
-        var sub = document.createElement("span");
-        sub.className = "rc-alt-sub";
-        sub.textContent = entry.border
-          ? "板腰 " + fmt(s.waist) + " cm · 最佳 " + euRangeText(s) + "（差半码）"
-          : wRangeText(s) + " · 板腰 " + fmt(s.waist) + " cm";
-        main.appendChild(sub);
-
-        var go = document.createElement("span");
-        go.className = "rc-alt-go";
-        go.textContent = entry.border ? "试看 →" : "切换 →";
-
-        btn.appendChild(main);
-        btn.appendChild(go);
+        const btn = alternativeCard(r.model, s.size, {
+          badge: badgeText, tone,
+          detail: entry.border
+            ? `板腰 ${fmt(s.waist)} cm · 鞋码差半码\n最佳 ${euRangeText(s)}`
+            : `${wRangeText(s)} · 板腰 ${fmt(s.waist)} cm`,
+          action: entry.border ? "试看" : "切换"
+        });
+        if (entry.border) btn.classList.add("is-border");
+        btn.setAttribute("data-alt-size", s.size);
         btn.addEventListener("click", function () {
           state.manualSize = (s.size === r.autoSize) ? null : s.size;
           rerunMatch();
@@ -623,25 +634,19 @@
   }
 
   function modelButtons(box, list, select) {
-    box.innerHTML = "";
-    list.forEach(function (item) {
-      var button = document.createElement("button");
-      button.type = "button";
-      button.className = "rqa-item";
-      var name = document.createElement("span"), size = document.createElement("span");
-      name.className = "rqa-main";
-      name.textContent = item.model.name;
-      var detail = document.createElement("span");
-      detail.className = "rqa-tag";
-      detail.textContent = STATUS[item.best.fit] + " · 板腰 " + fmt(item.best.s.waist) + " cm";
-      name.appendChild(detail);
-      size.className = "rqa-size";
-      size.textContent = item.best.s.size + " →";
-      button.appendChild(name);
-      button.appendChild(size);
-      button.addEventListener("click", function () { select(item); });
+    box.textContent = "";
+    for (const item of list) {
+      const { model, best } = item;
+      const button = alternativeCard(model, best.s.size, {
+        showModel: true,
+        badge: STATUS[best.fit],
+        tone: `is-${best.fit}`,
+        detail: `板腰 ${fmt(best.s.waist)} cm`,
+        action: "切换型号"
+      });
+      button.addEventListener("click", () => select(item));
       box.appendChild(button);
-    });
+    }
   }
 
   function chooseQuizResult(item, terrain, shortlist) {
@@ -1998,6 +2003,10 @@
       },
       terrainFor: terrainFor, wRange: wRangeText, euRange: euRangeText, reason: sizeReason,
       status: STATUS, levels: LEVELS, styles: STYLES, prefs: PREF_NAME, toast: toast
+    });
+    shop.bindFinder($("modelSelect"), $("modelTrigger"), {
+      audience: () => state.audience,
+      choose: (name, audience) => restoreAudienceAndModel(audience, findModel(name))
     });
     window.JonesSocial.init(host, {
       current: function () { return state.lastResult; },

@@ -17,6 +17,11 @@ async function quiz(page, who, height, weight, boot, split, terrain) {
   } else await page.click('.quiz-number .btn-ghost');
   await choose('mid');
   await choose(split ? 'yes' : 'no');
+  if (!split && who !== 'kid') {
+    assert.equal(await page.locator('.quiz-opts .qopt').count(), 5);
+    assert.ok(await page.locator('#quizBody').evaluate(body => body.scrollHeight <= body.clientHeight + 1),
+      '320 px 竖屏应能同时看全五个地形选项');
+  }
   await choose(terrain);
   if (who !== 'kid') await choose('none');
   await page.waitForSelector('.qr-canvas');
@@ -36,6 +41,10 @@ async function exercise(page) {
   assert.deepEqual(missing, []);
   await page.click('#quizEntry');
   assert.equal(await page.locator('.qopt .qopt-icon svg').count(), 3);
+  await page.click('[data-opt-id="female"]');
+  await page.click('#quizPrev');
+  assert.deepEqual(await page.locator('.qopt.is-on[aria-pressed="true"]').evaluateAll(items =>
+    items.map(item => item.dataset.optId)), ['female']);
   await quiz(page, 'male', 175, 75.5, 44.5, false, 'all');
   assert.match(await page.innerText('#qrMatchRows'), /75\.5 kg/);
   const ranked = await page.locator('#rqaList .rqa-name').allTextContents();
@@ -115,7 +124,12 @@ async function exercise(page) {
   await page.click('#matchBtn');
   assert.equal(await page.innerText('#rSizeNum'), '167');
   assert.match(await page.innerText('#rWhy'), /159W.*半码/);
-  await page.click('#rAlt .rc-alt-item[data-alt-size="159W"]');
+  const alternative = page.locator('#rAlt .rc-alt-item[data-alt-size="159W"]');
+  const artwork = alternative.locator('.rc-alt-board');
+  assert.equal(await artwork.getAttribute('src'), await page.getAttribute('#bpImg', 'src'));
+  assert.equal(await artwork.getAttribute('alt'), '');
+  assert.equal(await artwork.evaluate(img => getComputedStyle(img).pointerEvents), 'none');
+  await alternative.click();
   assert.equal(await page.innerText('#rSizeNum'), '159W');
   await page.click('#rAlt .rc-alt-item[data-alt-size="167"]');
   assert.equal(await page.innerText('#rSizeNum'), '167');
@@ -163,7 +177,18 @@ async function exercise(page) {
   await page.selectOption('#bootSelect', '46');
   await page.click('#matchBtn');
   assert.match(await page.innerText('#rBadges'), /不建议/);
+  const alternatives = await page.locator('#crossList button').evaluateAll(cards => cards.map(card => {
+    const name = card.querySelector('.rc-alt-name').textContent;
+    const art = card.querySelector('.rc-alt-board');
+    const model = window.JONES_DATA.find(m => m.name === name);
+    return { name, size: card.querySelector('.rc-alt-size').textContent,
+      correctArt: art.getAttribute('src') === model.img && art.alt === '' && getComputedStyle(art).pointerEvents === 'none' };
+  }));
+  assert.equal(new Set(alternatives.map(entry => entry.name)).size, 2);
+  assert.ok(alternatives.every(entry => entry.correctArt));
   await page.click('#crossList button:first-child');
+  assert.equal(await page.inputValue('#modelSelect'), alternatives[0].name);
+  assert.equal(await page.innerText('#rSizeNum'), alternatives[0].size);
   assert.match(await page.innerText('#rBadges'), /规格匹配/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }

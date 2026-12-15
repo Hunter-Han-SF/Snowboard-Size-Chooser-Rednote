@@ -27,15 +27,20 @@
   function buildFields(form, initial, app, node) {
     const values = Object.assign({}, initial, initial.setup);
     const fields = {};
-    function group(title) {
+    function group(title, number) {
       const box = node(form, 'section', 'library-card profile-fields');
-      node(box, 'h3', '', title);
-      return box;
+      const heading = node(box, 'h3');
+      node(heading, 'span', 'profile-index', number);
+      node(heading, 'span', '', title);
+      const grid = node(box, 'div', 'profile-grid');
+      return grid;
     }
     function field(box, key, title, tag) {
       const row = node(box, 'label', 'profile-field');
       node(row, 'span', '', title);
-      const el = node(row, tag, 'pick-field');
+      const wrap = node(row, 'span', 'field-control');
+      const el = node(wrap, tag, 'pick-field');
+      if (tag === 'select') node(wrap, 'i', 'down');
       el.id = `profile-${key}`;
       fields[key] = el;
       return el;
@@ -47,36 +52,41 @@
       for (const attr of ['min', 'max', 'step']) el[attr] = base[attr];
       el.required = key === 'H' || key === 'W';
       if (Number(el.min) >= 0) el.setAttribute('inputmode', el.step === '1' ? 'numeric' : 'decimal');
-      el.placeholder = `${el.min} ~ ${el.max}`;
+      el.placeholder = `${el.min}–${el.max}`;
       el.value = values[key] == null ? '' : String(values[key]);
     }
     function select(box, key, title, options) {
       const el = field(box, key, title, 'select');
       if (typeof options === 'string') {
-        for (const opt of $(options).options) el.appendChild(opt.cloneNode(true));
+        for (const opt of $(options).options) {
+          const option = opt.cloneNode(true);
+          if (!opt.value) option.textContent = '未填';
+          else if (key === 'EU') option.textContent = opt.value;
+          el.appendChild(option);
+        }
       } else {
         for (const value of Object.keys(options)) node(el, 'option', '', options[value]).value = value;
       }
       el.value = values[key] == null ? '' : String(values[key]);
     }
-    const body = group('身体信息');
-    number(body, 'H', '身高（cm）', 'heightInput');
-    number(body, 'W', '体重（kg）', 'weightVal');
-    select(body, 'EU', '雪鞋欧码', 'bootSelect');
-    const riding = group('滑行习惯');
+    const body = group('身体信息', '01');
+    number(body, 'H', '身高 cm', 'heightInput');
+    number(body, 'W', '体重 kg', 'weightVal');
+    select(body, 'EU', '雪鞋 EU', 'bootSelect');
+    const riding = group('滑行习惯', '02');
     select(riding, 'level', '水平', app.levels);
     select(riding, 'pref', '操控偏好', app.prefs);
     const styles = { '': '未选择' };
     for (const key of Object.keys(app.styles)) styles[key] = app.styles[key].label;
     select(riding, 'style', '常用风格', styles);
-    const setup = group('站姿与测量（可选）');
+    const setup = group('站姿与测量（可选）', '03');
     select(setup, 'stanceDir', '站姿方向', directions);
     select(setup, 'fa', '前脚角度', 'frontAngle');
     select(setup, 'ba', '后脚角度', 'backAngle');
-    number(setup, 'length', '鞋底长（mm）', 'soleLength');
-    number(setup, 'span', '站距（cm）', 'stanceSpan');
-    number(setup, 'offset', '偏移（mm）', 'bootOffset');
-    node(setup, 'p', 'shop-muted', '偏移向脚尖为正、向脚跟为负。测量值仅用于估算出界。');
+    number(setup, 'length', '鞋底长 mm', 'soleLength');
+    number(setup, 'span', '站距 cm', 'stanceSpan');
+    number(setup, 'offset', '偏移 mm', 'bootOffset');
+    node(setup.parentNode, 'p', 'shop-muted', '偏移向脚尖为正、向脚跟为负。测量值仅用于估算出界。');
     const numeric = key => fields[key].value === '' ? null : Number(fields[key].value);
     return () => ({ H: numeric('H'), W: numeric('W'), EU: numeric('EU'), level: fields.level.value,
       pref: fields.pref.value, style: fields.style.value || null, stanceDir: fields.stanceDir.value,
@@ -112,12 +122,14 @@
       form.id = 'profileForm';
       form.autocomplete = 'off';
       form.noValidate = true;
-      const description = profile() ? '正在编辑已保存的档案。保存后将替换首页的临时输入。' : '已带入当前输入。保存后可随时编辑，选板历史另外设置。';
+      const description = profile() ? '保存后，首页将使用这份档案，替换临时输入。' : '已带入本次选板数据。保存后可随时修改。';
       node(form, 'p', 'profile-intro', description);
       const read = buildFields(form, initial, app, node);
       const error = node(form, 'p', 'profile-error');
       error.setAttribute('role', 'alert');
-      const save = node(form, 'button', 'shop-primary', sessionOnly() ? '仅本次保存并应用' : '保存并应用');
+      const actions = node(form, 'div', 'profile-footer');
+      button(actions, '取消编辑', 'text-action', ui.dismiss || ui.close).id = 'cancelProfile';
+      const save = node(actions, 'button', 'shop-primary', sessionOnly() ? '仅本次保存并应用' : '保存并应用');
       save.type = 'submit';
       save.id = 'saveProfile';
       save.disabled = !canSave();
@@ -140,10 +152,9 @@
         app.home(value, app.current() && app.current().model);
       });
       form.addEventListener('input', () => { error.textContent = ''; });
-      const actions = node(content, 'div', 'profile-footer');
-      button(actions, '取消编辑', 'text-action', ui.dismiss || ui.close).id = 'cancelProfile';
       if (!profile()) return;
-      ui.confirmAction(actions, '删除档案', () => {
+      const remove = node(content, 'div', 'profile-footer profile-delete');
+      ui.confirmAction(remove, '删除档案', () => {
         if (!change(null)) return;
         ui.close();
         app.resetRider();

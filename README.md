@@ -6,10 +6,11 @@
 
 ## 使用方法
 
-- **选型号**　成人回答 8 题，儿童回答 7 题。先选男款、女款或儿童，再区分普通板与分离板。成人会同时考虑通用款。问卷最多列出三款符合条件的雪板，切换卡片时保持排名。跳过鞋码会标记待确认，临界或不建议的结果不会用来补足三款。
-- **对比型号**　从首页、问卷、结果或收藏进入，最多并排查看三款。每款可独立换码，查看对应板图、适配状态、规格、地形评分及手册页码。输入完整站姿后可比较最大单侧出界估算。
-- **同款双码**　选择两个不同尺码，查看板长、板腰、有效边刃的差值及各自的限制。只有一个尺码的型号会显示说明。
-- **反查尺码**　指定型号和尺码，查看手册中的体重、鞋码、板腰等条件。上方显示用于核对的滑手数据，可从详情返回修改。
+- **查找型号**　首页点型号浏览，点「搜索」直接输入。型号对比、同款双码和反查页点板图也能查找。列表按系列名称首字母分组，可点右侧字母跳转，或按人群、板型和玩法筛选。支持名称片段、缩写、部分中文别名和尺码，如 `MT`、`女款 旗舰`、`159W`。尺码只用来筛选有该规格的型号，个人适配仍按滑手数据计算。在「最近与收藏」优先展示最多三款，帮别人选板时隐藏。搜索词不会写入档案或历史。
+- **问卷选型号**　成人回答 8 题，儿童回答 7 题。先选男款、女款或儿童，再区分普通板与分离板。成人会同时考虑通用款。问卷最多列出三款符合条件的雪板，切换卡片时保持排名。跳过鞋码会标记待确认，临界或不建议的结果不会用来补足三款。
+- **对比型号**　从首页、问卷、结果或收藏进入，最多并排查看三款。点板图换型号，点下方尺码换码。默认以 A 为基准，切换基准可查看其余板款与它的差值，顺序不变。「只看差异」隐藏相同参数。地形评分仅在同项有不同分数时突出最高分，并列时一起标出。输入完整站姿后可比较最大单侧出界估算。
+- **同款双码**　选择两个不同尺码，直接查看 B 相比 A 的板长、板腰和有效边刃差值。只有一个尺码的型号会显示说明。
+- **反查尺码**　点板图和尺码分别更换型号和尺码，逐项核对体重、鞋码和板腰，查看超出范围的差值及可用的同款推荐。
 - **查尺码**　输入身高 75–205 cm、体重 10–150 kg 和雪鞋 EU 24–50。体重支持一位小数，鞋码支持半码，也可以跳过。结果页列出手册页码、匹配依据、同款可选尺码和其他可选型号。点击任一尺码即可重新核对。
 - **看站姿**　填写前后脚角度和鞋码或实测鞋底长度。可补充站距和固定器居中偏移，查看前后脚的脚尖、脚跟各自超出板边多少。偏移量向脚尖为正，向脚跟为负。
 - **保存与分享**　从问卷或精确选码的结果页打开独立预览，点按卡片可放大。选中不同的推荐或手动尺码后，预览使用当前查看的结果。普通浏览器可以本地预览。
@@ -85,7 +86,8 @@
 | `minitool/assets/recommend.js` | 尺码判断、型号排序、站姿估算 |
 | `minitool/assets/quiz.js` | 问卷分支、数值与半码输入 |
 | `minitool/assets/shop.js`、`shop.css` | 前三款、个人记录、对比与反查的界面 |
-| `minitool/assets/compare.js` | 型号对比、同款双码与反查 |
+| `minitool/assets/finder.js`、`finder.css` | 首页、对比与反查共用的型号搜索、筛选和首字母索引 |
+| `minitool/assets/compare.js`、`compare.css` | 型号对比、同款双码与反查 |
 | `minitool/assets/profile.js`、`profile.css` | 档案编辑、自动加载、临时调整和帮别人选板 |
 | `minitool/assets/library.js` | 档案、收藏、历史和加密缓存 |
 | `minitool/assets/platform.js` | 启动参数、客户端版本、能力判断和窗口安全区 |
@@ -93,6 +95,7 @@
 | `minitool/assets/main.js` | 表单、结果、站姿和卡片绘制 |
 | `minitool/assets/data.js` | 从 `data/jones-specs.json` 和 `data/jones-copy.json` 生成的前端数据 |
 | `minitool/assets/boards/` | 48 张本地 WebP 产品图 |
+| `minitool/assets/quiz/` | 从手册裁剪的问卷选项配图，供滑行水平、板型和地形题使用 |
 
 已有数据和图片时，运行回归与打包只需要 Python 3.10+ 和 Node.js 18+。
 
@@ -112,6 +115,7 @@ python .skill/minitool-zip-builder/scripts/audit_artifact.py dist/jones-26-27-si
 npm install --no-save --no-package-lock playwright-core
 python -m zipfile -e dist/jones-26-27-size-helper.zip tmp/v2-package
 node tests/browser.js tmp/v2-package/index.html
+node tests/finder-browser.js tmp/v2-package/index.html
 node tests/shop-browser.js tmp/v2-package/index.html
 node tests/profile-browser.js tmp/v2-package/index.html
 node tests/social-browser.js tmp/v2-package/index.html
@@ -128,6 +132,7 @@ python -m pip install PyMuPDF Pillow
 python tools/extract_jones_specs.py
 python tools/extract_board_copy.py
 python tools/extract_board_images.py
+python tools/extract_quiz_images.py
 python tools/gen_specs_md.py
 python tools/build_data.py
 python tools/check_specs.py

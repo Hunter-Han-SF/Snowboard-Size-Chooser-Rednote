@@ -19,6 +19,8 @@
   </style>
   <link rel="stylesheet" href="./assets/style.css" />
   <link rel="stylesheet" href="./assets/shop.css" />
+  <link rel="stylesheet" href="./assets/compare.css" />
+  <link rel="stylesheet" href="./assets/finder.css" />
   <link rel="stylesheet" href="./assets/profile.css" />
   <link rel="stylesheet" href="./assets/social.css" />
 </head>
@@ -85,8 +87,12 @@
           <button class="chip" data-aud="通用">通用</button>
           <button class="chip" data-aud="儿童">儿童</button>
         </div>
-        <div class="select-wrap">
-          <select id="modelSelect" class="select"></select>
+        <div class="model-field">
+          <select id="modelSelect" class="select" aria-label="雪板型号"></select>
+          <button type="button" id="modelTrigger" class="select model-trigger" hidden>
+            <span id="selectedModel"></span>
+            <span class="model-search-label"><i class="finder-icon" aria-hidden="true"></i>搜索</span>
+          </button>
         </div>
         <p class="model-meta" id="modelMeta"></p>
 
@@ -288,9 +294,9 @@
           <div class="rc-alt" id="rAlt"></div>
 
           <div class="rc-note" id="rHeightNote"></div>
-          <div class="r-quiz-alts" id="crossModels" hidden>
-            <div class="rqa-title">其他符合条件的型号</div>
-            <div class="rqa-list" id="crossList"></div>
+          <div class="rc-alt" id="crossModels" hidden>
+            <div class="rc-alt-head rc-alt-title">其他符合条件的型号</div>
+            <div class="rc-alt-list" id="crossList"></div>
           </div>
           <p class="rc-foot" id="rSource"></p>
         </div>
@@ -360,6 +366,34 @@
       </div>
     </div>
   </section>
+  <section id="modelFinder" class="shop model-finder" role="dialog" aria-modal="true" aria-labelledby="finderTitle" hidden>
+    <div class="shop-sheet">
+      <header class="shop-header">
+        <div><small>JONES　/　26–27</small><h2 id="finderTitle">选择雪板型号</h2></div>
+        <button type="button" id="finderClose" aria-label="关闭型号选择"><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      </header>
+      <div class="finder-controls">
+        <div class="finder-search">
+          <i class="finder-icon" aria-hidden="true"></i>
+          <input id="finderQuery" type="search" aria-label="搜索雪板型号" placeholder="搜型号、缩写或尺码，如 MT、159W" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+          <button type="button" id="finderClear" aria-label="清空搜索" hidden>×</button>
+        </div>
+      </div>
+      <div class="finder-browse">
+        <div class="shop-tabs" id="finderAudience" role="group" aria-label="按人群筛选"></div>
+        <div class="finder-filters">
+          <label><select id="finderKind" aria-label="板型"><option value="">全部板型</option><option value="solid">普通板</option><option value="split">分离板</option></select><i class="down" aria-hidden="true"></i></label>
+          <label><select id="finderCategory" aria-label="玩法"><option value="">全部玩法</option></select><i class="down" aria-hidden="true"></i></label>
+          <span id="finderCount" role="status"></span>
+        </div>
+        <div class="finder-results">
+          <div id="finderList" role="group" aria-label="型号列表"></div>
+          <nav id="finderIndex" aria-label="按首字母跳转"></nav>
+        </div>
+      </div>
+      <button type="button" id="finderRemove" hidden></button>
+    </div>
+  </section>
   <section id="shareView" role="dialog" aria-modal="true" aria-labelledby="shareTitle" hidden>
     <div class="share-sheet">
       <header class="share-head">
@@ -410,6 +444,7 @@
   <script src="./assets/quiz.js"></script>
   <script src="./assets/platform.js"></script>
   <script src="./assets/library.js"></script>
+  <script src="./assets/finder.js"></script>
   <script src="./assets/compare.js"></script>
   <script src="./assets/profile.js"></script>
   <script src="./assets/shop.js"></script>
