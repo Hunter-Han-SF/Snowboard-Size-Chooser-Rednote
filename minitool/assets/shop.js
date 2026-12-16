@@ -188,9 +188,29 @@
     }
     function emptyState(title, hint) {
       const panel = node(content, 'div', 'library-card record-empty');
-      image(panel, app.model());
-      node(panel, 'h3', '', title);
-      node(panel, 'p', 'shop-muted', hint);
+      const body = $('shopBody');
+      let previousScroll = 0;
+      const map = button(panel, '', 'record-map', () => {
+        const expand = map.getAttribute('aria-expanded') !== 'true';
+        if (expand) previousScroll = body.scrollTop;
+        map.setAttribute('aria-expanded', String(expand));
+        map.setAttribute('aria-label', expand ? '收起 Jonestopia 地图' : '放大 Jonestopia 地图');
+        if (expand) {
+          const top = map.getBoundingClientRect().top - body.getBoundingClientRect().top;
+          const overflow = top + map.offsetHeight + 10 - body.clientHeight;
+          body.scrollTop += Math.max(0, Math.min(top - 10, overflow));
+        } else body.scrollTop = previousScroll;
+      });
+      map.setAttribute('aria-expanded', 'false');
+      map.setAttribute('aria-label', '放大 Jonestopia 地图');
+      const poster = node(map, 'img');
+      poster.alt = 'Jonestopia 手绘雪场地图';
+      poster.width = 867;
+      poster.height = 1245;
+      poster.src = './assets/home/jonestopia-map.webp';
+      const copy = node(panel, 'div', 'record-empty-copy');
+      node(copy, 'h3', '', title);
+      node(copy, 'p', 'shop-muted', hint);
     }
     function favorites() {
       if (!records.favorites.length) {
@@ -358,7 +378,12 @@
       } else app.toast(note);
     });
     view.addEventListener('keydown', e => {
-      if (e.key === 'Escape') dismiss();
+      if (e.key === 'Escape') {
+        const map = content.querySelector('.record-map[aria-expanded=true]');
+        if (map) map.click();
+        else dismiss();
+        return;
+      }
       if (e.key !== 'Tab') return;
       const focusable = Array.from(view.querySelectorAll('button, select, input')).filter(el => !el.disabled && el.tabIndex >= 0 && el.offsetWidth);
       const first = focusable[0], last = focusable[focusable.length - 1];

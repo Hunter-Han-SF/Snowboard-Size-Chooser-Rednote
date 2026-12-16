@@ -173,12 +173,39 @@
 .record-actions .danger { color: #b1c3d4; margin-top: 3px; }
 .record-row.is-chosen { border-color: #97d4ff; background: #193951; }
 .record-actions [aria-pressed=true] { color: #0e2942; background: #c1e6ff; }
-.record-empty {
-  padding: 28px 18px; text-align: center;
-  background: linear-gradient(rgba(13,32,49,.4), #112437 86%), url('./hero-blue.webp') center 42% / cover;
+.library-card.record-empty {
+  padding: 26px 12px 22px; text-align: center; overflow: hidden;
+  background: linear-gradient(rgba(13,32,49,.24), #112437 86%), url('./hero-blue.webp') center 42% / cover;
 }
-.record-empty .tool-board { height: 100px; width: 50px; transform: rotate(14deg); margin: 0 0 12px; }
 .record-empty p { max-width: 230px; margin: 8px auto 0; }
+.shop .record-map {
+  position: relative; display: block; width: 22vh; max-width: 60%; margin: 0 auto 22px;
+  border: 0; padding: 0; background: white; cursor: zoom-in; transform: rotate(-4deg);
+  box-shadow: 0 12px 25px rgba(1,11,20,.45), 0 2px 6px rgba(1,11,20,.3);
+}
+.record-map img { display: block; width: 100%; height: auto; }
+.record-map[aria-expanded=false]::before {
+  content: ''; position: absolute; width: 38%; height: 14px; top: -9px; left: 31%;
+  transform: rotate(6deg); background: rgba(227,238,235,.62); box-shadow: 0 1px 2px rgba(0,0,0,.14);
+}
+.record-map[aria-expanded=false]::after {
+  content: ''; position: absolute; right: -14px; bottom: 8px; width: 27px; height: 27px;
+  border-radius: 50%; border: 1px solid #a7d4eb; transform: rotate(-41deg);
+  background: radial-gradient(circle at 50% 42%, transparent 4.5px, white 5px, white 6px, transparent 6.5px),
+    linear-gradient(white,white) center 78% / 2px 6px no-repeat #10314a;
+  box-shadow: 0 2px 5px rgba(0,0,0,.3);
+}
+.shop .record-map[aria-expanded=true] {
+  width: 100%; max-width: none; margin: -14px auto 16px; transform: none; cursor: zoom-out;
+}
+@media (max-height: 680px) {
+  .library-card.record-empty {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding: 22px 12px 16px;
+  }
+  .shop .record-map[aria-expanded=false] { flex: none; width: 100px; margin: 0 22px 0 5px; }
+  .record-empty-copy { flex: 1 0 110px; max-width: 230px; }
+  .record-map[aria-expanded=false] + .record-empty-copy { text-align: left; }
+}
 @media (max-width: 360px) {
   .shop { --gutter: 10px; }
   .shop-header h2 { font-size: 20px; }

@@ -96,7 +96,8 @@ async function compare(page) {
   await page.fill('#weightVal', '70.5');
   await page.selectOption('#bootSelect', '45');
   await page.click('.shop-nav [data-tool=models]');
-  assert.equal(await page.locator('.spec-grid strong').count(), 3);
+  const sizes = page.locator('.spec-grid .size-pick strong');
+  assert.equal(await sizes.count(), 3);
   await page.selectOption('#compareModel1', 'Ultralight Hovercraft 2.0 Split');
   await page.selectOption('#compareModel2', 'Kids Happy Mountain Package');
   assert.equal(await page.locator('#compareModel2 option:disabled').count(), 2);
@@ -104,7 +105,7 @@ async function compare(page) {
   await validateWidths(page);
   const align = await page.evaluate(() => {
     const imgs = Array.from(document.querySelectorAll('.spec-grid thead .tool-board')).map(el => el.getBoundingClientRect().top);
-    const sizes = Array.from(document.querySelectorAll('.spec-grid thead strong')).map(el => el.getBoundingClientRect().top);
+    const sizes = Array.from(document.querySelectorAll('.spec-grid thead .size-pick strong')).map(el => el.getBoundingClientRect().top);
     return {
       imgSpan: Math.max(...imgs) - Math.min(...imgs),
       sizeSpan: Math.max(...sizes) - Math.min(...sizes),
@@ -117,9 +118,9 @@ async function compare(page) {
   assert.doesNotMatch(align.bodyText, /手册页码|★/);
   assert.doesNotMatch(align.optText, /★/);
   await page.selectOption('#compareModel1', '');
-  assert.equal(await page.locator('.spec-grid strong').count(), 2);
+  assert.equal(await sizes.count(), 2);
   await page.selectOption('#compareModel2', 'Women’s Flagship');
-  assert.equal(await page.locator('.spec-grid strong').count(), 3);
+  assert.equal(await sizes.count(), 3);
   await page.click('[data-tab=sizes]');
   assert.equal(await page.inputValue('#compareModel0'), 'Women’s Flagship');
   await page.selectOption('#compareModel0', 'Men’s Flagship');
@@ -135,7 +136,7 @@ async function compare(page) {
   await validateWidths(page);
   await page.selectOption('#compareModel0', 'Kids Happy Mountain');
   assert.match(await page.innerText('.shop-tip'), /只有一个尺码/);
-  assert.equal(await page.locator('.spec-grid strong').count(), 1);
+  assert.equal(await sizes.count(), 1);
   await page.click('[data-tab=reverse]');
   assert.equal(await page.inputValue('#compareModel0'), 'Kids Happy Mountain');
   await validateReverse(page);
@@ -156,7 +157,9 @@ async function compare(page) {
   await page.click('[data-tab=reverse]');
   await page.click('.reverse-info .open-detail');
   assert.equal(await page.innerText('#rSizeNum'), '158');
-  assert.match(await page.innerText('#rBadges'), /手动选择.*不建议/);
+  assert.doesNotMatch(await page.innerText('#rBadges'), /手动|不建议/);
+  assert.match(await page.innerText('#rEvidence'), /手动对照.*不建议.*高于上限 3.5 码.*建议窄 14 mm/s);
+  assert.equal(await page.locator('#rEvidence .fit-weight .fit-rail i').count(), 1);
   await page.click('#backBtn');
   await page.click('.shop-nav [data-tool=models]');
   await page.locator('.spec-grid .open-detail').first().click();
@@ -185,6 +188,33 @@ async function compare(page) {
   await page.click('#backBtn');
 }
 
+async function emptyMaps(page) {
+  await page.click('.shop-nav [data-tool=favorites]');
+  const map = page.locator('.record-empty .record-map');
+  for (const [tab, title] of [['favorites', '还没有收藏'], ['history', '暂无选板记录']]) {
+    await page.click(`[data-tab=${tab}]`);
+    assert.equal(await page.innerText('.record-empty h3'), title);
+    const image = map.locator('img');
+    assert.equal(await image.getAttribute('src'), './assets/home/jonestopia-map.webp');
+    const dimensions = await image.evaluate(async img => {
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    });
+    assert.deepEqual(dimensions, [867, 1245]);
+    const initial = await map.boundingBox();
+    assert.equal(await map.getAttribute('aria-expanded'), 'false');
+    await map.click();
+    assert.equal(await map.getAttribute('aria-expanded'), 'true');
+    assert.ok((await map.boundingBox()).width > initial.width);
+    await validateWidths(page);
+    if (tab === 'history') await map.press('Escape');
+    else await map.click();
+    assert.equal(await map.getAttribute('aria-expanded'), 'false');
+    assert.ok(await page.isVisible('#shopView'));
+  }
+  await page.click('#shopClose');
+}
+
 async function personal(page, device) {
   await page.click('[data-dir=goofy]');
   await page.selectOption('#frontAngle', '0');
@@ -207,13 +237,15 @@ async function personal(page, device) {
   await page.click('.result-tools [data-tool=profile]');
   await page.click('[data-tab=favorites]');
   assert.equal(await page.locator('.record-row').count(), 2);
+  assert.equal(await page.locator('.record-map').count(), 0);
+  assert.equal(await page.locator('.record-stage img.tool-board').count(), 2);
   assert.equal(device().favorites.length, 2);
   assert.equal(device().history.length, 0);
   await page.locator('.record-actions [aria-pressed]').nth(0).click();
   await page.locator('.record-actions [aria-pressed]').nth(1).click();
   await page.click('#compareChosen');
   assert.equal(await page.getAttribute('[data-tab=sizes]', 'aria-pressed'), 'true');
-  assert.deepEqual(await page.locator('.spec-grid strong').allTextContents(), ['158', '159W']);
+  assert.deepEqual(await page.locator('.spec-grid .size-pick strong').allTextContents(), ['158', '159W']);
   assert.match(await page.innerText('.spec-grid'), /单侧出界估算/);
   await page.click('#shopClose');
   await page.click('.result-tools [data-tool=profile]');
@@ -272,6 +304,7 @@ async function personal(page, device) {
   await page.click('.library-card .danger');
   await page.click('.confirm-actions .danger');
   assert.equal(await page.locator('.record-row').count(), 0);
+  assert.ok(await page.isVisible('.record-empty .record-map'));
   await page.click('[data-tab=profile]');
   await page.click('.profile-footer .danger');
   await page.click('.confirm-actions .danger');
@@ -301,6 +334,7 @@ async function run() {
       } };
     });
     await page.goto(pathToFileURL(path.resolve(process.argv[2] || 'minitool/index.html')).href);
+    await emptyMaps(page);
     await compareDifferences(page);
     await compare(page);
     await personal(page, () => JSON.parse(saved));
