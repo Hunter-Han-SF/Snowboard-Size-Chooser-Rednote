@@ -504,15 +504,20 @@
     return { butter: "park", freestyle: "park", amfs: "all", steep: "carve" }[style] || style || "all";
   }
 
+  function modelShortlist(input, model) {
+    const terrain = terrainFor(input.style);
+    return fit.recommendationList(DATA, input, rankingAudience(model), model.isSplit, terrain).shortlist;
+  }
+
   function match() {
     var input = formInput();
     if (!input) return null;
     var r = fit.sizeFor(state.model, input, state.manualSize);
-    var terrain = terrainFor(input.style);
     r.altModels = [];
     if (!fit.eligible(r.best) || !r.alts.length || r.assessment.review) {
-      r.altModels = fit.rankModels(DATA, input, r.model.audience, r.model.isSplit, terrain, r.model)
-        .filter(function (a) { return fit.eligible(a.best); }).slice(0, 2);
+      // 对比页保留完整前三名。其他型号只去掉当前款，不用第四名补位。
+      r.shortlist = modelShortlist(input, r.model);
+      r.altModels = r.shortlist.filter(item => item.model !== r.model);
     }
     return r;
   }
@@ -1739,12 +1744,57 @@
   /* ---------- 结果卡片（Canvas）与保存 ---------- */
   var CARD_THEMES = {
     none:  { bg: "bg-balanced.webp", sky1: "#081a2e", sky2: "#12395c", sky3: "#2e5f83", sky4: "#6d95b3",
-             glow: "rgba(125,185,240,0.42)" },
+             headerRGB: '4,12,26', glow: "rgba(125,185,240,0.42)" },
     short: { bg: "bg-flexible.webp", sky1: "#062218", sky2: "#10402e", sky3: "#2b6b4c", sky4: "#79a88f",
-             glow: "rgba(135,225,175,0.40)" },
+             headerRGB: '1,7,2', glow: "rgba(135,225,175,0.40)" },
     long:  { bg: "bg-stable.webp",   sky1: "#250a10", sky2: "#571e24", sky3: "#834046", sky4: "#b37e80",
-             glow: "rgba(245,155,145,0.40)" }
+             headerRGB: '4,2,2', glow: "rgba(245,155,145,0.40)" }
   };
+
+  // 用同色星空分别遮住模板中的中英文标题，边缘渐隐，避开品牌、月亮和光环。
+  function coverCardText(ctx, rgb, y, radiusX, radiusY) {
+    ctx.save();
+    ctx.translate(375, y);
+    ctx.scale(radiusX, radiusY);
+    const sky = ctx.createRadialGradient(0, 0, 0.92, 0, 0, 1);
+    sky.addColorStop(0, `rgb(${rgb})`);
+    sky.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = sky;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+
+  function drawCardBackground(ctx, r, t, bgImg) {
+    if (bgImg) {
+      ctx.drawImage(bgImg, 0, 0, 750, 1180);
+      var sc = ctx.createLinearGradient(0, 600, 0, 1180);
+      sc.addColorStop(0, "rgba(8,10,16,0)");
+      sc.addColorStop(0.45, "rgba(8,10,16,0.42)");
+      sc.addColorStop(1, "rgba(8,10,16,0.66)");
+      ctx.fillStyle = sc; ctx.fillRect(0, 600, 750, 580);
+      // 只有无需复核的自动匹配保留原图中的「我的本命板」。
+      if (r.best.fit === 'match' && !r.manual && !r.needsReview) return;
+      coverCardText(ctx, t.headerRGB, 190, 370, 74);
+      coverCardText(ctx, t.headerRGB, 251, 230, 34);
+    } else {
+      // 仅在主题图加载失败时回退到渐变底色。
+      var g = ctx.createLinearGradient(0, 0, 0, 1180);
+      g.addColorStop(0, t.sky1); g.addColorStop(0.45, t.sky2);
+      g.addColorStop(0.75, t.sky3); g.addColorStop(1, t.sky4);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 750, 1180);
+    }
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    if (!bgImg) {
+      ctx.font = '600 25px sans-serif';
+      ctx.fillText('JONES    /    26–27', 375, 100);
+    }
+    const headline = r.needsReview ? '建议复核' : STATUS[r.best.fit];
+    ctx.font = 'italic 900 70px sans-serif';
+    ctx.fillText(r.manual ? '手动尺码对照' : headline, 375, 198, 540);
+    ctx.font = '500 23px sans-serif';
+    ctx.fillText(r.best.fit === 'reject' ? '请重新核对体重、鞋码和板腰' : '请以实物试装为准', 375, 243);
+  }
 
   var CARD_SCALE = 2;  // 导出倍率：画布物理 1500x2360，绘制坐标仍按 750x1180 逻辑写
   function drawCard(r, boardImg, bgImg) {
@@ -1754,33 +1804,7 @@
     ctx.scale(CARD_SCALE, CARD_SCALE);
     var s = r.best.s, m = r.model;
     var t = CARD_THEMES[r.pref] || CARD_THEMES.none;
-
-    // ---- 背景图（按滑行偏好主题，标题已含在图内）；加载失败退回纯色夜空 ----
-    if (bgImg && r.best.fit === "match" && !r.manual && !r.needsReview) {
-      var k = Math.max(750 / bgImg.width, 1180 / bgImg.height);
-      ctx.drawImage(bgImg, (750 - bgImg.width * k) / 2, (1180 - bgImg.height * k) / 2,
-                    bgImg.width * k, bgImg.height * k);
-      var sc = ctx.createLinearGradient(0, 600, 0, 1180);
-      sc.addColorStop(0, "rgba(8,10,16,0)");
-      sc.addColorStop(0.45, "rgba(8,10,16,0.42)");
-      sc.addColorStop(1, "rgba(8,10,16,0.66)");
-      ctx.fillStyle = sc; ctx.fillRect(0, 600, 750, 580);
-    } else {
-      var g = ctx.createLinearGradient(0, 0, 0, 1180);
-      g.addColorStop(0, t.sky1); g.addColorStop(0.45, t.sky2);
-      g.addColorStop(0.75, t.sky3); g.addColorStop(1, t.sky4);
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 750, 1180);
-      // 原主题图内嵌「我的本命板」，不适合对照、临界和待确认的尺码。
-      ctx.fillStyle = "#fff";
-      ctx.textAlign = "center";
-      ctx.font = "600 25px sans-serif";
-      ctx.fillText("JONES    /    26–27", 375, 100);
-      ctx.font = "800 54px sans-serif";
-      const headline = r.needsReview ? '建议复核' : STATUS[r.best.fit];
-      ctx.fillText(r.manual ? "手动尺码对照" : headline, 375, 175);
-      ctx.font = "400 23px sans-serif";
-      ctx.fillText(r.best.fit === "reject" ? "请重新核对体重、鞋码和板腰" : "请以实物试装为准", 375, 226);
-    }
+    drawCardBackground(ctx, r, t, bgImg);
 
     // ---- 板子光晕 + 雪板实拍（立于光环正中） ----
     var bg2 = ctx.createRadialGradient(375, 455, 30, 375, 455, 290);
@@ -1910,8 +1934,7 @@
 
   async function makeCard(r) {
     var t = CARD_THEMES[r.pref] || CARD_THEMES.none;
-    var bg = r.best.fit === "match" && !r.manual && !r.needsReview ? `assets/${t.bg}?v=1` : null;
-    var images = await Promise.all([cardImage(r.model.img), cardImage(bg)]);
+    var images = await Promise.all([cardImage(r.model.img), cardImage(`assets/${t.bg}`)]);
     return drawCard(r, images[0], images[1]);
   }
 
@@ -2239,7 +2262,7 @@
         state.returnTab = fromTab || null;
         rerunMatch();
       },
-      terrainFor: terrainFor, wRange: wRangeText, euRange: euRangeText, reason: sizeReason, widthTradeoff,
+      modelShortlist, wRange: wRangeText, euRange: euRangeText, reason: sizeReason, widthTradeoff,
       status: STATUS, levels: LEVELS, styles: STYLES, prefs: PREF_NAME, toast: toast
     });
     shop.bindFinder($("modelSelect"), $("modelTrigger"), {

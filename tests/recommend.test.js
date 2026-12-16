@@ -306,12 +306,16 @@ test('型号对比使用问卷场景，儿童固定均衡，成人道内、分�
   assert.deepEqual(names('儿童', true, 'all', child), ['Solution Junior']);
 });
 
-test('精确选码的其他符合条件型号仍排除来源型号并保留原评分顺序', () => {
-  const source = find('Men’s Mountain Twin');
-  const ranked = fit.rankModels(data, input(78, 42.5, 177), '男款', false, 'freeride', source);
-  assert.ok(!ranked.some(r => r.model === source));
-  const scores = ranked.filter(r => fit.eligible(r.best)).map(r => r.styleScore);
-  assert.deepEqual(scores, scores.slice().sort((a, b) => b - a));
+test('排除当前型号不改变人工顺序或补位评分，Project X 按校对场景入选', () => {
+  const source = find('Men’s Howler');
+  const rider = input(78, 42.5, 177);
+  const rank = (args, excluded) => fit.rankModels(data, args, '男款', false, 'all', excluded);
+  const others = rank(rider, source);
+  assert.deepEqual(others.map(r => [r.model.name, r.styleScore]),
+    rank(rider).filter(r => r.model !== source).map(r => [r.model.name, r.styleScore]));
+  assert.deepEqual(others.slice(0, 2).map(r => r.model.name), ['Men’s Aviator 2.0', 'Men’s Stratos']);
+  const advanced = rank({ ...rider, level: 'pro', pref: 'short' }, source);
+  assert.deepEqual(advanced.slice(0, 2).map(r => r.model.name), ['Men’s Ultralight Project X', 'Men’s Stratos']);
 });
 
 test('问卷排序尊重人群和分离板限制，体重或宽度冲突不能被玩法加分覆盖', () => {
