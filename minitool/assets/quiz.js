@@ -166,7 +166,7 @@
     function open() {
       answers = {};
       index = 0;
-      document.querySelector('.quiz-brand').textContent = rider.guest() ? '帮别人选板 · 不记入历史' : 'JONES 本命板小测试';
+      document.querySelector('.quiz-brand').textContent = rider.guest() ? '帮别人选板 · 不记入历史' : 'JONES　/　26–27';
       $("quizView").classList.add("is-open");
       render();
     }

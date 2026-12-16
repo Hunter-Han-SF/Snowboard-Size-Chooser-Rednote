@@ -1742,163 +1742,9 @@
   }
 
   /* ---------- 结果卡片（Canvas）与保存 ---------- */
-  var CARD_THEMES = {
-    none:  { bg: "bg-balanced.webp", sky1: "#081a2e", sky2: "#12395c", sky3: "#2e5f83", sky4: "#6d95b3",
-             headerRGB: '4,12,26', glow: "rgba(125,185,240,0.42)" },
-    short: { bg: "bg-flexible.webp", sky1: "#062218", sky2: "#10402e", sky3: "#2b6b4c", sky4: "#79a88f",
-             headerRGB: '1,7,2', glow: "rgba(135,225,175,0.40)" },
-    long:  { bg: "bg-stable.webp",   sky1: "#250a10", sky2: "#571e24", sky3: "#834046", sky4: "#b37e80",
-             headerRGB: '4,2,2', glow: "rgba(245,155,145,0.40)" }
-  };
-
-  // 用同色星空分别遮住模板中的中英文标题，边缘渐隐，避开品牌、月亮和光环。
-  function coverCardText(ctx, rgb, y, radiusX, radiusY) {
-    ctx.save();
-    ctx.translate(375, y);
-    ctx.scale(radiusX, radiusY);
-    const sky = ctx.createRadialGradient(0, 0, 0.92, 0, 0, 1);
-    sky.addColorStop(0, `rgb(${rgb})`);
-    sky.addColorStop(1, `rgba(${rgb},0)`);
-    ctx.fillStyle = sky;
-    ctx.fillRect(-1, -1, 2, 2);
-    ctx.restore();
+  function makeCard(r, options) {
+    return window.JonesPoster.make(r, { rows: cardRows(r), status: STATUS }, options);
   }
-
-  function drawCardBackground(ctx, r, t, bgImg) {
-    if (bgImg) {
-      ctx.drawImage(bgImg, 0, 0, 750, 1180);
-      var sc = ctx.createLinearGradient(0, 600, 0, 1180);
-      sc.addColorStop(0, "rgba(8,10,16,0)");
-      sc.addColorStop(0.45, "rgba(8,10,16,0.42)");
-      sc.addColorStop(1, "rgba(8,10,16,0.66)");
-      ctx.fillStyle = sc; ctx.fillRect(0, 600, 750, 580);
-      // 只有无需复核的自动匹配保留原图中的「我的本命板」。
-      if (r.best.fit === 'match' && !r.manual && !r.needsReview) return;
-      coverCardText(ctx, t.headerRGB, 190, 370, 74);
-      coverCardText(ctx, t.headerRGB, 251, 230, 34);
-    } else {
-      // 仅在主题图加载失败时回退到渐变底色。
-      var g = ctx.createLinearGradient(0, 0, 0, 1180);
-      g.addColorStop(0, t.sky1); g.addColorStop(0.45, t.sky2);
-      g.addColorStop(0.75, t.sky3); g.addColorStop(1, t.sky4);
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 750, 1180);
-    }
-    ctx.fillStyle = '#fff';
-    ctx.textAlign = 'center';
-    if (!bgImg) {
-      ctx.font = '600 25px sans-serif';
-      ctx.fillText('JONES    /    26–27', 375, 100);
-    }
-    const headline = r.needsReview ? '建议复核' : STATUS[r.best.fit];
-    ctx.font = 'italic 900 70px sans-serif';
-    ctx.fillText(r.manual ? '手动尺码对照' : headline, 375, 198, 540);
-    ctx.font = '500 23px sans-serif';
-    ctx.fillText(r.best.fit === 'reject' ? '请重新核对体重、鞋码和板腰' : '请以实物试装为准', 375, 243);
-  }
-
-  var CARD_SCALE = 2;  // 导出倍率：画布物理 1500x2360，绘制坐标仍按 750x1180 逻辑写
-  function drawCard(r, boardImg, bgImg) {
-    var cv = document.createElement("canvas");
-    cv.width = 750 * CARD_SCALE; cv.height = 1180 * CARD_SCALE;
-    var ctx = cv.getContext("2d");
-    ctx.scale(CARD_SCALE, CARD_SCALE);
-    var s = r.best.s, m = r.model;
-    var t = CARD_THEMES[r.pref] || CARD_THEMES.none;
-    drawCardBackground(ctx, r, t, bgImg);
-
-    // ---- 板子光晕 + 雪板实拍（立于光环正中） ----
-    var bg2 = ctx.createRadialGradient(375, 455, 30, 375, 455, 290);
-    bg2.addColorStop(0, t.glow); bg2.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = bg2; ctx.fillRect(60, 120, 630, 620);
-
-    if (boardImg) {
-      const bh = 400, bw = boardImg.width / boardImg.height * bh;
-      ctx.save();
-      ctx.translate(375, 462);
-      ctx.rotate(-6 * Math.PI / 180);
-      ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18;
-      ctx.drawImage(boardImg, -bw / 2, -bh / 2, bw, bh);
-      ctx.restore();
-    }
-
-    // ---- 飘雪点缀 ----
-    ctx.fillStyle = "#fff";
-    for (var si = 0; si < 70; si++) {
-      ctx.globalAlpha = 0.18 + (si % 5) * 0.12;
-      ctx.beginPath();
-      ctx.arc((si * 211 + 53) % 740 + 5, (si * 307 + 89) % 1120 + 20, (si % 3) * 0.8 + 0.8, 0, 6.2832);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
-    // ---- 推荐尺码（数字 + W/UW 后缀 + cm 整体居中） ----
-    ctx.font = "800 116px sans-serif";
-    var numText = String(s.len);
-    var numW = ctx.measureText(numText).width;
-    var suffix = s.variant || "";
-    ctx.font = "800 50px sans-serif";
-    var sufW = suffix ? ctx.measureText(suffix).width + 12 : 0;
-    ctx.font = "400 34px sans-serif";
-    var cmW = ctx.measureText("cm").width + 12;
-    var x0 = 375 - (numW + sufW + cmW) / 2;
-    ctx.textAlign = "left";
-    ctx.font = "800 116px sans-serif";
-    ctx.fillStyle = "#fff";
-    ctx.fillText(numText, x0, 765);
-    if (suffix) {
-      ctx.font = "800 50px sans-serif";
-      ctx.fillStyle = "#ffd76e";
-      ctx.fillText(suffix, x0 + numW + 12, 765);
-    }
-    ctx.font = "400 34px sans-serif";
-    ctx.fillStyle = "rgba(255,255,255,0.8)";
-    ctx.fillText("cm", x0 + numW + sufW + 12, 765);
-    ctx.textAlign = "center";
-
-    // ---- 型号与标签 ----
-    ctx.font = "700 36px sans-serif";
-    ctx.fillStyle = "#fff";
-    ctx.fillText(m.displayName, 375, 822, 690);
-    ctx.font = "400 24px sans-serif";
-    ctx.fillStyle = "rgba(255,255,255,0.72)";
-    const tags = [m.category, m.audience, `硬度 ${s.flex}`];
-    if (s.bigHorn) tags.push("Big Horn");
-    ctx.fillText(tags.join(" · "), 375, 858, 690);
-
-    var rows = cardRows(r);
-    var px = 60, py = 884, pw = 630, ph = rows.length > 4 ? 220 : 186;
-    ctx.fillStyle = "rgba(255,255,255,0.12)";
-    roundRect(ctx, px, py, pw, ph, 22); ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1.5;
-    roundRect(ctx, px, py, pw, ph, 22); ctx.stroke();
-
-    var ry = py + 42;
-    for (const row of rows) {
-      ctx.textAlign = "left";
-      ctx.font = "400 24px sans-serif";
-      ctx.fillStyle = "rgba(255,255,255,0.62)";
-      ctx.fillText(row[0], px + 34, ry);
-      ctx.textAlign = "right";
-      ctx.font = "600 26px sans-serif";
-      ctx.fillStyle = "#fff";
-      ctx.fillText(row[1], px + pw - 34, ry);
-      ry += 35;
-    }
-
-    // ---- 底部引导 ----
-    ctx.textAlign = "center";
-    ctx.font = "400 22px sans-serif";
-    ctx.fillStyle = "rgba(255,255,255,0.55)";
-    ctx.fillText("Jones雪板尺寸选择助手 · 数据来自官方目录", 375, 1128);
-    ctx.font = "700 26px sans-serif";
-    ctx.fillStyle = "#f4c34d";
-    const review = r.needsReview ? ' · 建议复核' : '';
-    ctx.fillText(`${r.manual ? '手动对照 · ' : ''}${STATUS[r.best.fit]}${r.best.widthIn ? '' : ' · 板腰低于建议'}${review}`, 375, 1164, 704);
-
-    ctx.textAlign = "left";
-    return cv;
-  }
-  window.__drawCard = drawCard;  // 调试/预览钩子
 
   function cardRows(r) {
     const s = r.best.s;
@@ -1922,29 +1768,13 @@
     return rows;
   }
 
-  function cardImage(src) {
-    if (!src) return Promise.resolve(null);
-    return new Promise(function (resolve) {
-      var img = new Image();
-      img.onload = function () { resolve(img); };
-      img.onerror = function () { resolve(null); };
-      img.src = src;
-    });
-  }
-
-  async function makeCard(r) {
-    var t = CARD_THEMES[r.pref] || CARD_THEMES.none;
-    var images = await Promise.all([cardImage(r.model.img), cardImage(`assets/${t.bg}`)]);
-    return drawCard(r, images[0], images[1]);
-  }
-
   // 笔记标题保留型号和尺码，最长 20 字。
   function noteTitle(m, size) {
     var short = m.displayName
       .replace(/^Men’s /, "").replace(/^Women’s /, "")
       .replace(/^Ultralight /, "").replace(/ Split$/, "");   // 标题中省去冗余前后缀
     var base = short + " " + size;
-    var hooks = ["我的雪板尺码 ", "选板记 "];
+    var hooks = ["Jones 雪板选码 ", "Jones "];
     for (var i = 0; i < hooks.length; i++) {
       if (hooks[i].length + base.length <= 20) return hooks[i] + base;
     }
@@ -2271,6 +2101,7 @@
     });
     window.JonesSocial.init(host, {
       current: function () { return state.lastResult; },
+      lineup: r => r.shortlist || modelShortlist(r, r.model),
       makeCard: makeCard, title: noteTitle, status: STATUS, reverse: shop.reverse
     });
     initQuiz();

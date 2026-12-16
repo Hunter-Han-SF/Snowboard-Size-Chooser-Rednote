@@ -29,18 +29,12 @@ async function quiz(page, who, height, weight, boot, split, terrain, pref = 'non
 }
 
 async function checkCard(page, theme, heading, selector = '#shareCanvas canvas') {
-  const card = await page.locator(selector).evaluate(c => {
-    // 取原图「我」字下半部，避开新标题和说明，防止两套文案叠印。
-    const pixels = c.getContext('2d').getImageData(280, 420, 160, 44).data;
-    let white = 0;
-    for (let i = 0; i < pixels.length; i += 4) {
-      if (pixels[i] > 230 && pixels[i + 1] > 230 && pixels[i + 2] > 230) white++;
-    }
-    return { bg: c.background, lines: c.lines, printedTitle: white > 500 };
-  });
+  const card = await page.locator(selector).evaluate(c => ({
+    bg: c.background, lines: c.lines, width: c.width, height: c.height
+  }));
   assert.equal(card.bg, `bg-${theme}.webp`, `${selector} 应绘制主题图`);
-  assert.equal(card.printedTitle, !heading, '只有无需复核的自动匹配保留「我的本命板」');
-  if (heading) assert.ok(card.lines.includes(heading), `${selector} 应保留「${heading}」`);
+  assert.deepEqual([card.width, card.height], [1080, 1440]);
+  assert.ok(card.lines.includes(heading || '尺码推荐'), `${selector} 适配标题不符`);
 }
 
 async function reviewCard(page) {
@@ -323,7 +317,7 @@ async function exercise(page) {
   assert.equal(await page.evaluate(() => window.draft), undefined);
   await page.click('#noteAction');
   await page.waitForFunction(() => window.draft);
-  assert.ok(await page.locator('#shareCanvas canvas').evaluate(c => c.lines.includes('77–100+ kg ✓')));
+  assert.ok(await page.locator('#shareCanvas canvas').evaluate(c => c.lines.some(t => t.includes('77–100+ kg ✓'))));
   assert.ok(await page.evaluate(() => window.savedPath.startsWith('data:image/jpeg;base64,') &&
     window.savedPath.length < 1024 * 1024));
   assert.equal(await page.evaluate(() => window.draft.mediaInfo.image_resources[0].url), 'mock-card.jpg');
@@ -443,8 +437,8 @@ async function main() {
       };
       const original = CanvasRenderingContext2D.prototype.fillText;
       CanvasRenderingContext2D.prototype.fillText = function (...args) {
-        const lines = this.canvas.lines || (this.canvas.lines = []);
-        lines.push(String(args[0]));
+        if (!this.canvas.lines) this.canvas.lines = [];
+        this.canvas.lines.push(String(args[0]));
         return original.apply(this, args);
       };
       window.xhs = { launchOptions: { miniToolEnv: { buildVersion: '9420000' } }, miniTool: {
@@ -468,7 +462,7 @@ async function main() {
     await page.reload();
     await exercise(page);
     assert.deepEqual(errors, []);
-    console.log('PASS · 首页布局与筛选计数、48 张图片、成人与儿童问卷、分离板、缺省鞋码、临界与无解、手动改码、跨型号切换、三种卡片背景与状态标题、模拟分享');
+    console.log('PASS · 首页布局与筛选计数、48 张图片、成人与儿童问卷、分离板、缺省鞋码、临界与无解、手动改码、跨型号切换、三种偏好与海报状态标题、模拟分享');
   } finally {
     await browser.close();
   }

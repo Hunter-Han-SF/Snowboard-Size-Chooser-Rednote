@@ -155,7 +155,8 @@ async function checkTransitions(page) {
   await page.selectOption('#bootSelect', '29');
   await page.tap(home);
   assert.deepEqual(await cards(), []);
-  assert.match(await page.innerText('#shopContent'), /没有符合要求/);
+  assert.match(await page.innerText('#shopContent'), /没有同时符合条件的板款/);
+  await page.locator('.compare-empty img').evaluate(img => img.decode());
   await page.tap('.add-board .model-target');
   await page.fill('#finderQuery', 'men howler');
   await page.locator('.finder-row:enabled').first().tap();

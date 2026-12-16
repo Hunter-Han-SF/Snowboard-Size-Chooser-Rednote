@@ -538,8 +538,13 @@
       if (min) node(tools, 'span', '', `建议板腰至少 ${min} cm`);
       const results = (tab === 'models' ? picks : pair).map(evaluate);
       if (!results.length) {
-        node(box, 'p', 'shop-tip', '当前条件下没有符合要求的型号。可调整滑手信息，或手动添加雪板查看规格。');
-        modelPicker(node(box, 'div', 'add-board', '＋ 手动添加型号'), 0, '');
+        const empty = node(box, 'div', 'compare-empty');
+        const picture = node(empty, 'img');
+        picture.alt = '';
+        picture.src = './assets/home/no-match.svg';
+        node(empty, 'h3', '', '没有同时符合条件的板款');
+        node(empty, 'p', 'shop-tip', '请核对体重、鞋码和板种，也可以手动添加型号查看规格。');
+        modelPicker(node(empty, 'div', 'add-board', '＋ 手动添加型号'), 0, '');
         return;
       }
       tableFor(results);

@@ -248,7 +248,7 @@
 
       <button class="cta" id="matchBtn">找到我的尺码</button>
       <button class="compare-inline" data-tool="sizes">同一款板，两个尺码怎么选？　→</button>
-      <footer class="home-credit">依据 Jones 26–27 产品手册　·　非官方工具 V2.4</footer>
+      <footer class="home-credit">Jones 26–27　·　雪板尺码选择助手</footer>
     </main>
 
     <!-- 结果页 -->
@@ -360,7 +360,7 @@
       <div class="quiz-body" id="quizBody"></div>
       <footer class="quiz-foot">
         <button class="quiz-prev" id="quizPrev" type="button">‹ 上一题</button>
-        <span class="quiz-brand">JONES 本命板小测试</span>
+        <span class="quiz-brand">JONES　/　26–27</span>
       </footer>
     </div>
   </section>
@@ -446,6 +446,13 @@
       </header>
       <button type="button" id="shareCanvas" aria-expanded="false" aria-describedby="zoomHint"></button>
       <div class="share-options">
+        <div id="shareDesign">
+          <div class="share-formats" id="cardFormats" role="group" aria-label="海报内容">
+            <button type="button" id="singlePoster" aria-pressed="true">单板选码</button>
+            <button type="button" id="multiPoster" aria-pressed="false">型号对比</button>
+          </div>
+          <div id="shareScenes" role="group" aria-label="海报背景"></div>
+        </div>
         <button type="button" id="privacyMode" role="switch" aria-checked="false" aria-label="隐私模式">
           <span><b>隐私模式</b><small id="privacyHint"></small></span><i aria-hidden="true"></i>
         </button>
@@ -474,7 +481,8 @@
       </div>
     </div>
     <div id="toolPoster" hidden>
-      <span>26–27　/　JONES</span>
+      <img src="./assets/home/jones.png" alt="Jones" width="580" height="116" />
+      <span>26–27</span>
       <strong>雪板尺码选择助手</strong>
       <p>从 48 款雪板中，选出适合你的型号和尺码</p>
       <b>选板问卷　·　型号对比　·　尺码反查</b>
@@ -493,6 +501,7 @@
   <script src="./assets/compare.js"></script>
   <script src="./assets/profile.js"></script>
   <script src="./assets/shop.js"></script>
+  <script src="./assets/poster.js"></script>
   <script src="./assets/social.js"></script>
   <script src="./assets/main.js"></script>
 </body>

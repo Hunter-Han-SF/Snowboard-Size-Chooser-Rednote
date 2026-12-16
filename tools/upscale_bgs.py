@@ -1,5 +1,5 @@
-"""根目录三张卡片背景图 -> Real-ESRGAN 4x -> 缩到 2x 卡片尺寸 1500x2360
--> minitool/assets/bg-*.webp（文件名不变，代码无需改动）
+"""旧版卡片背景图 -> Real-ESRGAN 4x -> 1500x2360 对照图
+输出到 tmp/bg_x4/legacy，避免覆盖当前分享海报的无字背景。
 
 源: 均衡.png / 灵活.png / 稳定.png (1001x1572)
 依赖 tools/realesrgan/realesrgan-ncnn-vulkan.exe（RTX GPU）
@@ -12,13 +12,13 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 EXE = ROOT / "tools" / "realesrgan" / "realesrgan-ncnn-vulkan.exe"
 X4 = ROOT / "tmp" / "bg_x4"
-OUT = ROOT / "minitool" / "assets"
-X4.mkdir(parents=True, exist_ok=True)
+OUT = X4 / "legacy"
+OUT.mkdir(parents=True, exist_ok=True)
 
 BG = [("均衡.png", "bg-balanced.webp"),
       ("灵活.png", "bg-flexible.webp"),
       ("稳定.png", "bg-stable.webp")]
-TARGET = (1500, 2360)  # 2x 卡片物理尺寸，drawImage 时 1:1 像素映射
+TARGET = (1500, 2360)
 
 for src, dst in BG:
     x4png = X4 / (Path(dst).stem + ".png")

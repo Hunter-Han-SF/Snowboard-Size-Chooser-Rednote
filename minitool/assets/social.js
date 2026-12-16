@@ -79,6 +79,50 @@
     const view = $('shareView'), stage = $('shareCanvas'), toggle = $('privacyMode');
     const status = $('shareStatus'), mt = host.mt;
     let result, canvas, rendering = 0, busy = false;
+    let scene, lineup = [], compare = false;
+    const scenes = $('shareScenes');
+    function selectedScene(isPrivate) {
+      return scene || root.JonesPoster.defaults[isPrivate ? 'none' : result.pref] || 'balanced';
+    }
+    function updateDesign(isPrivate) {
+      $('cardFormats').hidden = lineup.length < 2 || isPrivate;
+      $('singlePoster').setAttribute('aria-pressed', String(!compare));
+      $('multiPoster').setAttribute('aria-pressed', String(compare));
+      for (const button of scenes.children) {
+        button.setAttribute('aria-pressed', String(button.dataset.scene === selectedScene(isPrivate)));
+      }
+    }
+    function setupDesign() {
+      if (scenes.children.length) return;
+      for (const [name, label] of root.JonesPoster.scenes) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.scene = name;
+        button.textContent = label;
+        button.style.backgroundImage = `url(./assets/bg-${name}.webp)`;
+        button.addEventListener('click', () => {
+          if (busy || scene === name) return;
+          scene = name;
+          preview(toggle.getAttribute('aria-checked') === 'true');
+        });
+        scenes.append(button);
+      }
+    }
+    function switchFormat(multi) {
+      if (busy || compare === multi || toggle.getAttribute('aria-checked') === 'true') return;
+      compare = multi;
+      preview(false);
+    }
+    $('singlePoster').addEventListener('click', () => switchFormat(false));
+    $('multiPoster').addEventListener('click', () => switchFormat(true));
+    function currentCards() {
+      return compare && toggle.getAttribute('aria-checked') !== 'true' ? lineup : [result];
+    }
+    function commentText() {
+      const cards = currentCards();
+      if (cards.length === 1) return comment(result, app.status);
+      return `Jones ${cards.map(r => `${r.model.displayName} ${r.best.s.size}`).join('、')}，大家更推荐哪一款？`;
+    }
     function capabilities() {
       const native = host.can('share'), save = host.can('saveImageToPhotosAlbum');
       const note = host.can('postNote'), discuss = host.can('interactionOpenApi');
@@ -112,6 +156,8 @@
     }
     function step(draft) {
       $('shareActions').hidden = draft;
+      $('shareDesign').hidden = draft;
+      toggle.hidden = draft;
       $('commentStep').hidden = !draft;
       status.textContent = '';
     }
@@ -121,16 +167,20 @@
       stage.textContent = '';
       controls();
       toggle.setAttribute('aria-checked', String(isPrivate));
-      $('privacyHint').textContent = isPrivate ? '只展示雪板规格和适配结论' : '卡片将显示身高、体重、鞋码、偏好及已填站姿';
+      const multi = compare && !isPrivate;
+      updateDesign(isPrivate);
+      const stanceHint = !multi && result.stanceInfo ? '及站姿' : '';
+      $('privacyHint').textContent = isPrivate ? '只展示当前雪板规格和适配结论' : `海报含身高、体重、鞋码和偏好${stanceHint}`;
       const r = isPrivate ? privateResult(result) : result;
+      const options = { scene: selectedScene(isPrivate), lineup: multi ? lineup : null };
       status.textContent = '正在生成选板卡…';
       try {
-        const next = await app.makeCard(r);
+        const next = await app.makeCard(r, options);
         if (token !== rendering) return;
         next.setAttribute('role', 'img');
-        next.setAttribute('aria-label', details(r, app.status));
+        next.setAttribute('aria-label', multi ? lineup.map(item => details(item, app.status)).join(' ') : details(r, app.status));
         canvas = next;
-        stage.appendChild(canvas);
+        stage.append(canvas);
         status.textContent = '';
         controls();
       } catch (error) {
@@ -147,6 +197,10 @@
     function open() {
       if (!view.hidden || !app.current()) return;
       result = app.current();
+      setupDesign();
+      compare = false;
+      scene = null;
+      lineup = app.lineup(result);
       step(false);
       capabilities();
       document.body.classList.add('share-open');
@@ -160,6 +214,7 @@
       if (busy || view.hidden) return;
       ++rendering;
       canvas = result = null;
+      lineup = [];
       stage.textContent = '';
       $('commentDraft').textContent = '';
       view.hidden = true;
@@ -213,14 +268,17 @@
     }
     async function note() {
       const url = await media(host, canvas, false);
-      const title = result.best.fit === 'match' && !result.manual ? app.title(result.model, result.best.s.size) : '我的雪板尺码对照';
+      const cards = currentCards();
+      let title = 'Jones 雪板尺码对照';
+      if (cards.length > 1) title = 'Jones 雪板型号对比';
+      else if (result.best.fit === 'match' && !result.manual) title = app.title(result.model, result.best.s.size);
       await mt.postNote({ title,
-        content: `我用 Jones 雪板助手查看了 ${details(result, app.status)}\n#单板滑雪 #Jones #雪板尺寸 #滑雪装备`,
+        content: `${cards.map(r => `Jones ${details(r, app.status)}`).join('\n')}\n#单板滑雪 #Jones #雪板尺寸 #滑雪装备`,
         mediaInfo: { image_resources: [{ url }] }
       });
     }
     async function discuss(withImage) {
-      const payload = { action: 'post_comment', content: comment(result, app.status), miniToolSnapshotInfo: snapshot(result) };
+      const payload = { action: 'post_comment', content: commentText(), miniToolSnapshotInfo: snapshot(currentCards()[0]) };
       if (withImage) {
         const file = await media(host, canvas, true);
         payload.media_bean = [{ media_type: 'image', cover_image_url: file }];
@@ -232,7 +290,10 @@
     stage.addEventListener('click', () => zoom(!view.classList.contains('zoomed')));
     $('saveBtn').addEventListener('click', open);
     $('closeShare').addEventListener('click', close);
-    toggle.addEventListener('click', () => preview(toggle.getAttribute('aria-checked') !== 'true'));
+    toggle.addEventListener('click', () => {
+      if (busy) return;
+      preview(toggle.getAttribute('aria-checked') !== 'true');
+    });
     $('shareImage').addEventListener('click', () => run('share', () => share(false)));
     $('shareTool').addEventListener('click', () => run('share', () => share(true)));
     // 相册写入必须在用户点击的当前调用栈内发起，不能先等待临时文件或异步任务。
@@ -248,7 +309,7 @@
     });
     $('noteAction').addEventListener('click', () => run('postNote', note));
     $('commentAction').addEventListener('click', () => {
-      $('commentDraft').textContent = comment(result, app.status);
+      $('commentDraft').textContent = commentText();
       step(true);
       $('cancelComment').focus();
     });
