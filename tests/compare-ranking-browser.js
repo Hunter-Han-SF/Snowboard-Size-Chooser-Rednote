@@ -19,7 +19,7 @@ function scenarios(skip) {
   });
 }
 
-// 每组的首页故意选择一个在人工前三名以外的型号。问卷返回时优先选通用款，检查人群是否保留。
+// 选一款有超出体重范围尺码的板，优先选前三名以外的型号。问卷返回时优先选通用款。
 function runGroup(group) {
   const $ = id => document.getElementById(id);
   const tap = selector => document.querySelector(selector).click();
@@ -30,50 +30,61 @@ function runGroup(group) {
   const read = selector => {
     tap(selector);
     const cards = [...document.querySelectorAll('#shopContent [id^=compareSize]')].map((field, i) => [
-      $('compareModel' + i).value, field.value
+      $(`compareModel${i}`).value, field.value
     ]);
     $('shopClose').click();
     return cards;
+  };
+  const readRanking = (id, prefix) => [...$(id).children].map(card => {
+    const name = card.querySelector(`.${prefix}-name`).textContent;
+    const model = window.JONES_DATA.find(m => m.displayName === name);
+    return [model.name, card.querySelector(`.${prefix}-size`).textContent];
+  });
+  const selectSource = c => {
+    const pool = window.JONES_DATA.filter(m => m.isSplit === c.split &&
+      (m.audience === c.audience || (c.audience !== '儿童' && m.audience === '通用')) &&
+      m.sizes.some(s => c.W < s.wMin || (!s.wOpen && c.W > s.wMax)));
+    const other = pool.find(m => !c.names.includes(m.name)) || pool[0];
+    tap(`[data-aud="${c.audience}"]`);
+    if (other.audience === '通用') { tap('[data-aud="通用"]'); }
+    enter('modelSelect', other.name, 'change');
+    return other.name;
   };
   const home = '.shop-nav [data-tool=models]';
   const result = '.result-tools [data-tool=models]';
   const output = [];
   for (const c of group) {
-    const pool = window.JONES_DATA.filter(m => m.audience === c.audience && m.isSplit === c.split);
-    const other = pool.find(m => !c.names.includes(m.name)) || pool[0];
-    tap(`[data-aud="${c.audience}"]`);
-    enter('modelSelect', other.name, 'change');
+    const source = selectSource(c);
     enter('heightVal', c.H, 'input');
     enter('weightVal', c.W, 'input');
     enter('bootSelect', c.EU || '', 'change');
     tap(`[data-level="${c.level}"]`);
     const style = `[data-style="${c.style}"]`;
-    if (!document.querySelector(style).classList.contains('is-on')) tap(style);
+    if (!document.querySelector(style).classList.contains('is-on')) { tap(style); }
     tap(`[data-pref="${c.pref}"]`);
     const direct = read(home);
     $('matchBtn').click();
+    tap('#rSizePick .fit-reject');
+    const alternatives = readRanking('crossList', 'rc-alt');
+    const hidden = $('crossModels').hidden;
     const precise = read(result);
     $('backBtn').click();
     $('quizEntry').click();
     const choose = id => tap(`#quizBody [data-opt-id="${id}"]`);
     choose(({ 男款: 'male', 女款: 'female', 儿童: 'kid' })[c.audience]);
     for (const id of ['H', 'W']) {
-      $('quiz' + id).value = c[id];
+      $(`quiz${id}`).value = c[id];
       tap('#quizBody .btn-primary');
     }
     if (c.EU) {
       enter('quizEU', c.EU, 'change');
       tap('#quizBody .btn-primary');
-    } else tap('#quizBody .btn-ghost');
+    } else { tap('#quizBody .btn-ghost'); }
     choose(c.level);
     choose(c.split ? 'yes' : 'no');
     choose(c.terrain);
-    if (c.audience !== '儿童') choose(c.pref);
-    const refs = [...$('rqaList').children].map(card => {
-      const name = card.querySelector('.rqa-name').textContent;
-      const m = window.JONES_DATA.find(model => model.displayName === name);
-      return [m.name, card.querySelector('.rqa-size').textContent];
-    });
+    if (c.audience !== '儿童') { choose(c.pref); }
+    const refs = readRanking('rqaList', 'rqa');
     const unisex = refs.findIndex(([key]) => window.JONES_DATA.find(m => m.name === key).audience === '通用');
     const selected = unisex >= 0 ? unisex : (c.index % refs.length);
     $('rqaList').children[selected].click();
@@ -81,7 +92,7 @@ function runGroup(group) {
     $('quizToHome').click();
     const selectedName = $('modelSelect').value;
     const fromQuiz = read(home);
-    output.push({ direct, precise, refs, inQuiz, fromQuiz, selected, selectedName });
+    output.push({ direct, precise, refs, inQuiz, fromQuiz, selected, selectedName, source, alternatives, hidden });
   }
   return output;
 }
@@ -97,13 +108,16 @@ async function compareAll(page, skip) {
       const c = batch[j];
       assert.deepEqual(r.refs.map(([name]) => name), c.names, c.key);
       assert.equal(r.selectedName, r.refs[r.selected][0], c.key);
+      const expected = r.refs.filter(([name]) => name !== r.source);
+      assert.deepEqual(r.alternatives, expected, `其他符合条件的型号 ${c.key} EU=${c.EU}`);
+      assert.equal(r.hidden, !expected.length, c.key);
       for (const origin of ['direct', 'precise', 'inQuiz', 'fromQuiz']) {
         assert.deepEqual(r[origin], r.refs, `${origin} ${c.key} EU=${c.EU}`);
       }
       slots += r.refs.length;
     }
   }
-  console.log('PASS', skip ? '跳过鞋码' : '填写鞋码', cases.length, '组，每个入口核对', slots, '个名次');
+  console.log('PASS', skip ? '跳过鞋码' : '填写鞋码', cases.length, '组，核对', slots, '个名次及排除当前款后的其他型号');
 }
 
 async function checkTransitions(page) {
@@ -111,7 +125,7 @@ async function checkTransitions(page) {
   const home = '.shop-nav [data-tool=models]';
   const result = '.result-tools [data-tool=models]';
   const cards = () => page.locator('#shopContent [id^=compareSize]').evaluateAll(els =>
-    els.map((field, i) => [document.getElementById('compareModel' + i).value, field.value]));
+    els.map((field, i) => [document.getElementById(`compareModel${i}`).value, field.value]));
   await page.tap(home);
   assert.deepEqual(await cards(), [['Men’s Howler', '155'], ['Men’s Aviator 2.0', '154'], ['Men’s Stratos', '156']]);
   await page.tap('#shopClose');
@@ -164,7 +178,7 @@ async function checkUnisex(page) {
   await page.tap('#quizEntry');
   await choose('female');
   for (const [key, value] of [['H', '163'], ['W', '55']]) {
-    await page.fill('#quiz' + key, value);
+    await page.fill(`#quiz${key}`, value);
     await page.tap('#quizBody .btn-primary');
   }
   await page.selectOption('#quizEU', '38');

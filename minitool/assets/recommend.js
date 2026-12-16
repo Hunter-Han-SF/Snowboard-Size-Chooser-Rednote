@@ -307,7 +307,7 @@
       ({ surf: "粉雪", freeride: "粉雪", park: "自由式" }[terrain] || "全山");
     return (model.scores || []).find(function (score) { return score.l === label; });
   }
-  function styleScore(r, terrain, category) {
+  function styleScore(r, terrain) {
     var m = r.model, s = r.best.s;
     var target = { carve: "自由刻滑", park: "全山自由式", freeride: "全山野雪", surf: "冲浪系列", all: "全山", piste: "全山" }[terrain];
     var rating = terrainRating(m, terrain);
@@ -315,7 +315,6 @@
     var desired = { new: 2, mid: 3, adv: 4, pro: 4 }[r.level] || 3;
     var score = rating ? rating.v * 2 : 0;
     if (m.category === target) score += 6;
-    if (m.category === category) score += 5;
     if (r.level === "new" && flex >= 4) score -= 12;
     if (r.level === "new" && (/Pro\b/.test(m.name) || m.category === "自由刻滑")) score -= 10;
     score -= Math.abs(desired - flex) * 3;
@@ -331,7 +330,7 @@
     return score - Math.min(2, centerDistance(s, r.W) / 10);
   }
 
-  // 问卷和默认型号对比只重排合格型号，示例滑手的尺码不参与查表。
+  // 所有入口共用人工校对顺序，只重排合格型号，示例滑手的尺码不参与查表。
   function quizOrder(results, input, audience, split, terrain) {
     const pref = audience === '儿童' ? 'none' : input.pref || 'none';
     const key = [audience, split ? 'split' : 'solid', terrain, input.level, pref].join('/');
@@ -360,7 +359,7 @@
       return m.audience === audience || (audience !== "儿童" && m.audience === "通用");
     }).map(function (m) {
       var result = sizeFor(m, input);
-      result.styleScore = styleScore(result, terrain, source && source.category);
+      result.styleScore = styleScore(result, terrain);
       return result;
     });
     // 排序分只决定同一适配等级内的先后，不能抵消体重或宽度冲突。
@@ -370,12 +369,12 @@
       return tier[x.fit] - tier[y.fit] || x.wGap - y.wGap || x.widthGap - y.widthGap ||
         x.euGap - y.euGap || b.styleScore - a.styleScore || a.model.name.localeCompare(b.model.name);
     });
-    // 只有指定来源型号的「其他符合条件的型号」沿用同系列加分。
-    return source ? results : quizOrder(results, input, audience, split, terrain);
+    return quizOrder(results, input, audience, split, terrain);
   }
 
   // 首页比问卷多几种风格。归入相应的问卷场景，选码仍使用当前滑手的实际输入。
-  function recommendationList(data, input, audience, split, terrain) {
+  function recommendationList(data, input, audience, split, requestedTerrain) {
+    let terrain = requestedTerrain;
     if (split) {
       if (terrain === 'surf') terrain = 'freeride';
       if (terrain !== 'freeride' && terrain !== 'carve') terrain = 'all';

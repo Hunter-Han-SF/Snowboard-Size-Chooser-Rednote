@@ -4,7 +4,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright-core');
 
-async function quiz(page, who, height, weight, boot, split, terrain) {
+async function quiz(page, who, height, weight, boot, split, terrain, pref = 'none') {
   const choose = id => page.click(`[data-opt-id="${id}"]`);
   await choose(who);
   for (const [field, value] of [['H', height], ['W', weight]]) {
@@ -18,13 +18,44 @@ async function quiz(page, who, height, weight, boot, split, terrain) {
   await choose('mid');
   await choose(split ? 'yes' : 'no');
   if (!split && who !== 'kid') {
-    assert.equal(await page.locator('.quiz-opts .qopt').count(), 5);
+    assert.deepEqual(await page.locator('.quiz-terrain .qopt-label').allTextContents(),
+      ['全山', '道内刻滑', '道外野雪', '粉雪冲浪', '公园自由式']);
     assert.ok(await page.locator('#quizBody').evaluate(body => body.scrollHeight <= body.clientHeight + 1),
       '320 px 竖屏应能同时看全五个地形选项');
   }
   await choose(terrain);
-  if (who !== 'kid') await choose('none');
+  if (who !== 'kid') await choose(pref);
   await page.waitForSelector('.qr-canvas');
+}
+
+async function checkCard(page, theme, heading, selector = '#shareCanvas canvas') {
+  const card = await page.locator(selector).evaluate(c => {
+    // 取原图「我」字下半部，避开新标题和说明，防止两套文案叠印。
+    const pixels = c.getContext('2d').getImageData(280, 420, 160, 44).data;
+    let white = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] > 230 && pixels[i + 1] > 230 && pixels[i + 2] > 230) white++;
+    }
+    return { bg: c.background, lines: c.lines, printedTitle: white > 500 };
+  });
+  assert.equal(card.bg, `bg-${theme}.webp`, `${selector} 应绘制主题图`);
+  assert.equal(card.printedTitle, !heading, '只有无需复核的自动匹配保留「我的本命板」');
+  if (heading) assert.ok(card.lines.includes(heading), `${selector} 应保留「${heading}」`);
+}
+
+async function reviewCard(page) {
+  await page.click('#quizEntry');
+  await quiz(page, 'male', 177, 78, 42.5, false, 'all', 'long');
+  await checkCard(page, 'stable', '建议复核', '.qr-canvas');
+  await page.click('#saveBtn');
+  await checkCard(page, 'stable', '建议复核');
+  assert.match(await page.getAttribute('#shareCanvas canvas', 'aria-label'), /Flagship 167.*建议复核/);
+  await page.click('#privacyMode');
+  await checkCard(page, 'balanced', '建议复核');
+  await page.click('#closeShare');
+  await page.click('#rqaList button:nth-child(2)');
+  await checkCard(page, 'stable', null, '.qr-canvas');
+  assert.ok(!await page.locator('.qr-canvas').evaluate(c => c.lines.includes('建议复核')));
 }
 
 async function homeLayout(page) {
@@ -130,7 +161,10 @@ async function heightAndRanges(page) {
   assert.doesNotMatch(await page.innerText('#rBadges'), /手动|不建议/);
   assert.equal(await panel.locator('.fit-weight .fit-rail i').count(), 1);
   assert.equal(await panel.locator('.fit-boot .below > i').count(), 1);
+  assert.deepEqual(await page.locator('#crossList .rc-alt-name').allTextContents(), ['Men’s Aviator 2.0', 'Men’s Stratos']);
+  assert.deepEqual(await page.locator('#crossList .rc-alt-size').allTextContents(), ['158', '159']);
   await pick('158');
+  assert.equal(await page.isVisible('#crossModels'), false);
   assert.doesNotMatch(await panel.innerText(), /手动|不建议|外底估算|已填鞋码/);
   await page.click('#backBtn');
   await page.fill('#weightVal', '70');
@@ -177,7 +211,7 @@ async function sizing(page) {
   assert.match(await page.innerText('#rWhy'), /158W 短 3 cm/);
   assert.match(await page.innerText('#rEvidence'), /建议复核/);
   await page.click('#saveBtn');
-  await page.waitForSelector('#shareCanvas canvas');
+  await checkCard(page, 'flexible', '建议复核');
   await page.click('#privacyMode');
   await page.waitForFunction(() => !document.getElementById('closeShare').disabled);
   const description = await page.getAttribute('#shareCanvas canvas', 'aria-label');
@@ -269,10 +303,12 @@ async function exercise(page) {
   await page.click('#quizRetest');
   await quiz(page, 'female', 165, 50, null, false, 'park');
   assert.match(await page.innerText('#qrStatus'), /待确认鞋码/);
+  await checkCard(page, 'balanced', '待确认鞋码', '.qr-canvas');
   assert.match(await page.innerText('#qrEvidence'), /待补鞋码/);
   await page.click('#quizRetest');
   await quiz(page, 'kid', 105, 15, 25, true, 'all');
   assert.match(await page.innerText('#qrStatus'), /没有合适尺码/);
+  await checkCard(page, 'balanced', '不建议 · 仅供对照', '.qr-canvas');
   assert.equal(await page.isVisible('#rQuizAlts'), false);
   await page.click('#quizToHome');
   await page.selectOption('#modelSelect', 'Men’s Solution');
@@ -287,7 +323,7 @@ async function exercise(page) {
   assert.equal(await page.evaluate(() => window.draft), undefined);
   await page.click('#noteAction');
   await page.waitForFunction(() => window.draft);
-  assert.ok(await page.evaluate(() => window.cardText.includes('77–100+ kg ✓')));
+  assert.ok(await page.locator('#shareCanvas canvas').evaluate(c => c.lines.includes('77–100+ kg ✓')));
   assert.ok(await page.evaluate(() => window.savedPath.startsWith('data:image/jpeg;base64,') &&
     window.savedPath.length < 1024 * 1024));
   assert.equal(await page.evaluate(() => window.draft.mediaInfo.image_resources[0].url), 'mock-card.jpg');
@@ -310,6 +346,9 @@ async function exercise(page) {
   await page.click('#matchBtn');
   assert.equal(await page.innerText('#rSizeNum'), '159W');
   assert.match(await page.innerText('#rEvidence'), /临界.*低于下限 0.5 码/s);
+  await page.click('#saveBtn');
+  await checkCard(page, 'balanced', '临界尺码 · 需试穿');
+  await page.click('#closeShare');
   await page.click('#backBtn');
   await page.fill('#weightVal', '73');
   await page.click('#matchBtn');
@@ -348,7 +387,6 @@ async function exercise(page) {
   assert.match(await page.innerText('#rWhy'), /同款 159W/);
   await page.evaluate(() => {
     window.draft = null;
-    window.cardText = [];
     window.xhs.miniTool.writeTempFile = async () => { throw new Error('unavailable'); };
   });
   await page.click('#saveBtn');
@@ -357,13 +395,14 @@ async function exercise(page) {
   await page.click('#privacyMode');
   await page.waitForFunction(() => !document.getElementById('albumAction').disabled);
   assert.equal(await page.getAttribute('#privacyMode', 'aria-checked'), 'true');
+  await checkCard(page, 'balanced', '手动尺码对照');
   await page.click('#albumAction');
   await page.click('#noteAction');
   await page.waitForFunction(() => window.draft);
   assert.match(await page.evaluate(() => window.draft.content), /不建议/);
   assert.ok(await page.evaluate(() => window.savedPath.startsWith('data:image/jpeg;base64,') &&
     window.savedPath === window.draft.mediaInfo.image_resources[0].url && window.savedPath.length < 1024 * 1024));
-  assert.ok(await page.evaluate(() => window.cardText.some(t => t.includes('板腰低于建议'))));
+  assert.ok(await page.locator('#shareCanvas canvas').evaluate(c => c.lines.some(t => t.includes('板腰低于建议'))));
   await page.click('#closeShare');
   await page.click('#backBtn');
   await page.selectOption('#bootSelect', '46');
@@ -377,7 +416,9 @@ async function exercise(page) {
     return { name: model.name, size: card.querySelector('.rc-alt-size').textContent,
       correctArt: art.getAttribute('src') === model.img && art.alt === '' && getComputedStyle(art).pointerEvents === 'none' };
   }));
-  assert.equal(new Set(alternatives.map(entry => entry.name)).size, 2);
+  assert.deepEqual(alternatives.map(entry => [entry.name, entry.size]), [
+    ['Men’s Mountain Twin', '158UW'], ['Freecarver 9000s', '156'], ['Storm Chaser', '152']
+  ]);
   assert.ok(alternatives.every(entry => entry.correctArt));
   await page.click('#crossList button:first-child');
   assert.equal(await page.inputValue('#modelSelect'), alternatives[0].name);
@@ -394,10 +435,16 @@ async function main() {
     page.on('pageerror', error => errors.push(error.message));
     page.setDefaultTimeout(5000);
     await page.addInitScript(() => {
-      window.cardText = [];
+      const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
+        const background = (image.src || '').match(/\/assets\/(bg-[\w-]+\.webp)/);
+        if (background) this.canvas.background = background[1];
+        return drawImage.call(this, image, ...args);
+      };
       const original = CanvasRenderingContext2D.prototype.fillText;
       CanvasRenderingContext2D.prototype.fillText = function (...args) {
-        window.cardText.push(String(args[0]));
+        const lines = this.canvas.lines || (this.canvas.lines = []);
+        lines.push(String(args[0]));
         return original.apply(this, args);
       };
       window.xhs = { launchOptions: { miniToolEnv: { buildVersion: '9420000' } }, miniTool: {
@@ -410,6 +457,8 @@ async function main() {
       } };
     });
     await page.goto(pathToFileURL(path.resolve(process.argv[2] || 'minitool/index.html')).href);
+    await reviewCard(page);
+    await page.reload();
     await homeLayout(page);
     await catalogLabels(page);
     await page.reload();
@@ -419,7 +468,7 @@ async function main() {
     await page.reload();
     await exercise(page);
     assert.deepEqual(errors, []);
-    console.log('PASS · 首页布局与筛选计数、48 张图片、成人与儿童问卷、分离板、缺省鞋码、临界与无解、手动改码、跨型号切换、模拟分享');
+    console.log('PASS · 首页布局与筛选计数、48 张图片、成人与儿童问卷、分离板、缺省鞋码、临界与无解、手动改码、跨型号切换、三种卡片背景与状态标题、模拟分享');
   } finally {
     await browser.close();
   }

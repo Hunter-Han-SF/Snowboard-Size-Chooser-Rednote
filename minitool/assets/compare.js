@@ -95,9 +95,7 @@
       }
       // 双码及反查保留正在查看的板。型号 A/B/C 由问卷顺序决定，手选尺码不占位。
       setSingle(origin ? item(origin) : item(fit.sizeFor(model, input)));
-      const shortlist = (origin && origin.shortlist) || fit.recommendationList(
-        data, input, app.rankingAudience(model), model.isSplit, app.terrainFor(input.style)
-      ).shortlist;
+      const shortlist = (origin && origin.shortlist) || app.modelShortlist(input, model);
       picks = shortlist.map(item);
     }
 
