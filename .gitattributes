@@ -1,0 +1,2 @@
+# Preserve the review bundle byte-for-byte on Windows and macOS for SHA256SUMS.txt.
+/Jones-Next-Astra/** -text

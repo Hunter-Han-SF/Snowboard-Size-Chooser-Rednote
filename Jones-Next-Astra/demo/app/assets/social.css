@@ -1,0 +1,100 @@
+/* 分享预览也是站外截图的容器。只在实际分享时隐藏编辑控件。 */
+body.share-open { overflow: hidden; }
+.share-open > :not(#shareView) { visibility: hidden; }
+#shareView[hidden], #shareView [hidden], #shareView #privacyMode[hidden] { display: none; }
+#shareView {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 80;
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding-top: calc(5px + var(--host-top, calc(40px + var(--safe-top))));
+  padding-bottom: calc(8px + var(--safe-bottom)); color: #131c1f; background: #fff;
+}
+.share-sheet { height: 100%; max-width: 490px; margin: auto; display: flex; flex-direction: column; }
+#shareView button {
+  font: inherit; font-size: 14px; font-weight: 600; color: #152328; background: transparent;
+  border: 0; border-radius: 8px; min-height: 44px; min-width: 0; cursor: pointer; padding: 0;
+}
+#shareView button:active { opacity: .78; }
+#shareView button:disabled { opacity: .5; cursor: default; }
+#shareView button:focus-visible { outline: 2px solid #007396; outline-offset: 2px; }
+.share-head { display: flex; flex: none; align-items: center; padding: 0 12px 4px 20px; }
+.share-head h2 { font-size: 18px; color: #131c1f; font-weight: 700; }
+#shareView #closeShare { width: 44px; display: flex; align-items: center; justify-content: center; }
+#zoomHint { color: #506570; font-size: 12px; margin: 0 auto 0 12px; }
+#shareView #shareCanvas {
+  position: relative; flex: 1 0 185px; min-height: 185px; border-radius: 0; cursor: zoom-in;
+  background: linear-gradient(160deg,#eef4f6,#dce8ed); opacity: 1;
+}
+#shareCanvas canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; padding: 14px; display: block; object-fit: contain; filter: drop-shadow(0 5px 7px rgba(13,42,56,.14)); }
+#shareView.zoomed .share-sheet { height: auto; }
+#shareView.zoomed #shareCanvas { flex: none; width: 100%; min-height: 0; cursor: zoom-out; }
+#shareView.zoomed canvas { position: static; height: auto; padding: 0; }
+#shareView.zoomed .share-options { display: none; }
+.share-options { flex: none; padding: 0 18px 5px; }
+.share-formats { display: flex; padding: 3px; border-radius: 10px; margin-top: 12px; background: #eef2f3; }
+#shareView .share-formats button { min-height: 34px; flex: 1; color: #53636a; font-size: 13px; }
+#shareView .share-formats button[aria-pressed=true] { background: white; color: #131c1f; box-shadow: 0 1px 5px #182a3226; }
+#shareScenes { display: flex; align-items: center; justify-content: space-between; padding: 13px 1px 8px; }
+#shareView #shareScenes button {
+  font-size: 11px; font-weight: 500; padding-top: 43px; line-height: 18px; flex: 1; color: #4c5c63;
+  background-size: 0 0; background-repeat: no-repeat; position: relative;
+}
+#shareScenes button::before {
+  content: ''; position: absolute; top: 2px; left: 50%; margin-left: -19px; width: 38px; height: 38px;
+  border-radius: 50%; background-image: inherit; background-position: center; background-size: cover;
+}
+#shareView #shareScenes button[aria-pressed=true] { color: #006782; font-weight: 700; }
+#shareScenes button[aria-pressed=true]::before { box-shadow: 0 0 0 2px white, 0 0 0 4px #007396; }
+#shareView #privacyMode { display: flex; align-items: center; justify-content: space-between; text-align: left; width: 100%; border-top: 1px solid #dfe5e7; border-radius: 0; padding: 8px 0 11px; }
+#privacyMode b { font-size: 14px; }
+#privacyHint { display: block; color: #506068; font-size: 12px; font-weight: 400; line-height: 1.45; margin: 3px 7px 0 0; }
+#privacyMode i { width: 44px; height: 26px; background: #abbcc3; border-radius: 20px; flex: none; }
+#privacyMode i::after { content: ''; display: block; margin: 3px; background: white; width: 20px; height: 20px; border-radius: 50%; }
+#privacyMode[aria-checked=true] i { background: #007396; }
+#privacyMode[aria-checked=true] i::after { transform: translateX(18px); }
+.share-native, .share-more { display: flex; }
+.share-native { margin: 1px 0 4px; }
+.share-native button, .share-more button { flex: 1 1 0; }
+.share-native button + button, #commentStep button + button { margin-left: 8px; }
+#shareView #shareImage, #shareView #imageComment { background: #121d21; color: white; }
+#shareView #shareTool, #shareView #textComment { border: 1px solid #b8c6cc; }
+#shareView .share-more button { color: #005c76; font-size: 13px; }
+.share-note, #shareStatus { font-size: 11px; color: #53666e; line-height: 1.5; margin: 0; }
+#shareStatus { color: #005c76; text-align: center; }
+#commentDraft { padding: 14px; border-radius: 8px; background: #edf3f5; color: #172833; font-size: 14px; line-height: 1.6; margin-top: 15px; }
+#commentStep .share-note { margin: 10px 0 15px; font-size: 13px; }
+#shareView.capturing { overflow: hidden; background: #edf3f5; }
+#shareView.capturing .share-options, #shareView.capturing .share-head { display: none; }
+#shareView.capturing #shareCanvas { flex: 1; min-height: 0; background: none; }
+#shareView.capturing .share-sheet { padding: 0; max-width: none; }
+#shareView.capturing canvas { padding: 0; filter: none; }
+#shareView.capture-tool .share-sheet { display: none; }
+#shareView.capture-tool { background: linear-gradient(#00152c52,#0c22387a 50%,#061a31bf), #1f3c50 url('./bg-balanced.webp') center/cover; }
+#toolPoster { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 16px; color: white; }
+#toolPoster img { width: 120px; height: auto; margin-bottom: 20px; }
+#toolPoster span { font-weight: 600; letter-spacing: 3px; font-size: 14px; }
+#toolPoster strong { font-size: 30px; margin: 10px 0; }
+#toolPoster p { font-size: 14px; line-height: 1.7; }
+#toolPoster b { font-size: 12px; margin-top: 22px; }
+@media (max-width: 350px), (max-height: 720px) {
+  .share-options { padding: 0 12px 4px; }
+  .share-formats { margin-top: 7px; }
+  #shareView .share-formats button { min-height: 29px; }
+  #shareView #privacyMode { padding: 6px 0; }
+  #shareScenes { padding: 7px 0 4px; }
+  #shareView #shareScenes button { padding-top: 34px; }
+  #shareScenes button::before { width: 30px; height: 30px; margin-left: -15px; }
+  #shareCanvas canvas { padding: 8px; }
+  #toolPoster strong { font-size: 26px; }
+}
+@media (max-height: 540px) and (min-width: 530px) {
+  .share-sheet { max-width: 810px; padding: 0 8px; display: grid; grid-template-columns: 41% 1fr; grid-template-rows: auto 1fr; }
+  .share-head, .share-options { grid-column: 2; }
+  .share-options { align-self: center; }
+  #shareCanvas { grid-row: 1 / 3; grid-column: 1; }
+  #shareView:not(.capturing) #shareCanvas { max-height: calc(100vh - 65px); }
+  #shareView.zoomed #shareCanvas { max-height: none; }
+  #shareView.capturing:not(.capture-tool) .share-sheet, #shareView.zoomed .share-sheet { display: flex; }
+  #shareView #privacyMode { padding: 4px 0; }
+  #toolPoster strong { margin: 6px 0; }
+  #toolPoster b, #toolPoster img { margin: 6px 0; }
+}

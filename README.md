@@ -1,6 +1,14 @@
 # Snowboard-Size-Chooser-Rednote
 
-**26–27 Jones 雪板尺码选择助手 V2.4** 是在小红书内运行的离线 H5 小工具。可以直接选码、从问卷找候选型号，或输入商店里的型号和尺码反查适配度。各入口使用同一套手册规格和推荐逻辑。
+**26–27 Jones 雪板尺码选择助手** 是在小红书内运行的离线 H5 小工具。可以直接选码、从问卷找候选型号，或输入商店里的型号和尺码反查适配度。各入口使用同一套手册规格和推荐逻辑。
+
+### 冰川白设计评审 01
+
+[下载完整评审包](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/raw/refs/heads/jones-next-astra/Jones-Next-Astra.zip) · [查看评审指南](Jones-Next-Astra/README.md) · [37 页 PDF](Jones-Next-Astra/Jones-Design-Review.pdf) · [下载离线批注页](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/raw/refs/heads/jones-next-astra/Jones-Next-Astra/index.html)
+
+解压评审包后请打开 `Jones-Next-Astra/index.html`，可查看 60 张界面图、18 张海报样张，逐页批注并导出反馈。`dist/` 下的单独 ZIP 用于小红书平台测试。
+
+### 小工具
 
 [小红书上传包](dist/jones-26-27-size-helper.zip) · [V2.4 选码与验证](#v24-如何给候选尺码排序) · [V2.3 验收表](docs/Jones-V2.3-QA.xlsx) · [48 款雪板尺码总览](data/jones-specs.md) · [逐尺码规格](data/jones-specs.json)
 
@@ -14,11 +22,11 @@
 - **反查尺码**　点板图和尺码分别更换型号和尺码，逐项核对体重、鞋码和板腰，查看超出范围的差值及可用的同款推荐。
 - **查尺码**　输入身高 75–205 cm、体重 10–150 kg 和雪鞋 EU 24–50。体重支持一位小数，鞋码支持半码，也可以跳过。结果页列出手册页码、匹配依据、同款可选尺码和其他可选型号。点击任一尺码即可重新核对。
 - **看站姿**　填写前后脚角度和鞋码或实测鞋底长度。可补充站距和固定器居中偏移，查看前后脚的脚尖、脚跟各自超出板边多少。偏移量向脚尖为正，向脚跟为负。
-- **保存与分享**　从问卷或精确选码的结果页打开独立预览，点按卡片可放大。选中不同的推荐或手动尺码后，预览使用当前查看的结果。只有无需复核的自动匹配显示「我的本命板」。其他状态保留主题背景，标题显示复核、待确认、临界、不建议或手动对照提示。普通浏览器可以本地预览。
+- **保存与分享**　从问卷或精确选码结果打开预览，点按海报放大。默认展示当前板款和尺码，也可切换六种山景。有至少两款合格推荐时可选「型号对比」，按本次推荐顺序展示，不受手动选码影响。多板评论回流到第一款。建议复核、待确认、临界、不建议、手动对照等结论会随选码结果更新。
 
 ## V2.2 分享和隐私
 
-**分享预览默认关闭隐私模式。** 默认卡片会包含身高、体重、鞋码、偏好及已填写的站姿角度。开启隐私模式后，卡片显示型号、尺码、板腰、有效边刃、侧切半径、手册页和适配结论，保留临界、待确认、手动对照和不建议提示。隐私开关只作用于本工具「保存与分享」中的预览和导出，原结果页仍显示本人数据。自行截屏或使用其他入口分享前请留意当前画面。
+**分享预览默认关闭隐私模式。** 海报会包含身高、体重、鞋码、偏好，单板版还会显示已填写的站姿角度。开启隐私模式后只展示当前单板的型号、尺码、板腰、有效边刃、侧切半径、手册页和适配结论，隐藏其他推荐及滑手数据。手动选择的背景会保留，未手选时使用云海。隐私开关只作用于本工具「保存与分享」中的预览和导出，原结果页仍显示本人数据。自行截屏或使用其他入口分享前请留意当前画面。
 
 | 预览操作 | 行为与平台条件 |
 | --- | --- |
@@ -30,7 +38,7 @@
 
 评论快照只保存格式版本、型号和尺码。如果宿主从评论返回时在 `launchOptions.miniToolSnapshotInfo` 提供有效字符串，首页会显示反查入口。校验型号和尺码后，用户点击可按自己当前的表单重新核对。快照不会覆盖档案或表单。返回字段位置与实际截图时机需在小红书真机上核对。
 
-1500 × 2360 的 Canvas 导出为 JPEG。V2.2.1 仅在「存相册」按钮的可信 `click` 事件内直接调用 `saveImageToPhotosAlbum`，同步传入小于 1 MiB 的当前预览图片数据 URI。程序生成的点击、打开预览、切换隐私模式及其他分享操作均不会写入相册。拒绝或取消授权后不会自动重试。
+1080 × 1440 的 Canvas 导出为 JPEG。V2.2.1 仅在「存相册」按钮的可信 `click` 事件内直接调用 `saveImageToPhotosAlbum`，同步传入小于 1 MiB 的当前预览图片数据 URI。程序生成的点击、打开预览、切换隐私模式及其他分享操作均不会写入相册。拒绝或取消授权后不会自动重试。
 
 笔记、站内图片分享和带图评论使用 [writeTempFile](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-write-temp-file) 生成临时文件，不保存句柄。笔记和站内图片分享可回退到本地数据 URI，带图评论必须取得有效句柄。用户取消后立即结束本次操作。未确认版本或方法缺失时隐藏依赖该能力的操作。
 
@@ -134,7 +142,8 @@
 | `minitool/assets/library.js` | 档案、收藏、历史和加密缓存 |
 | `minitool/assets/platform.js` | 启动参数、客户端版本、能力判断和窗口安全区 |
 | `minitool/assets/social.js`、`social.css` | 隐私预览、分享、笔记、评论草稿与相册保存 |
-| `minitool/assets/main.js` | 表单、结果、站姿和卡片绘制 |
+| `minitool/assets/main.js` | 表单、结果、站姿和分享数据 |
+| `minitool/assets/poster.js`、`bg-*.webp` | 单板及多板海报，六张背景由 Z-Image Turbo 在本地生成，板图和品牌标志独立合成 |
 | `minitool/assets/data.js` | 从手册规格、产品文案和 `data/quiz-priorities.json` 生成的前端数据 |
 | `minitool/assets/home/` | 首页字标、雪峰摄影、Jonestopia 山脊插画及收藏与历史空状态的完整雪场地图 |
 | `minitool/assets/boards/` | 48 张本地 WebP 产品图 |
@@ -165,6 +174,7 @@ node tests/shop-browser.js tmp/v2-package/index.html
 node tests/compare-ranking-browser.js tmp/v2-package/index.html
 node tests/profile-browser.js tmp/v2-package/index.html
 node tests/social-browser.js tmp/v2-package/index.html
+node tests/poster-browser.js tmp/v2-package/index.html
 ```
 
 发布前建议用同一个 ZIP 在创服模拟器及 iOS、Android 真机检查全屏和半屏入口、胶囊避让、相册拒绝授权、笔记取消、私信图片、站外实际截图、评论编辑器与评论回流。测试数据可使用虚构的身高、体重及雪鞋尺码。
@@ -201,6 +211,6 @@ python tools/check_xray.py
 
 ## 声明与许可
 
-本项目为非官方粉丝作品，与 Jones Snowboards 无隶属关系。选码仅供参考，购买前请核对官方规格并实际试装。
+选码仅供参考，购买前请核对产品规格并实际试装。
 
 [MIT](LICENSE) © 2026 HunterH

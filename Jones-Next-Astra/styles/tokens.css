@@ -1,0 +1,23 @@
+/* 冰川白设计参考。用于复用颜色、字号和间距。 */
+:root {
+  --surface: #ffffff;
+  --ink: #131c1f;
+  --secondary: #546269;
+  --divider: #d8e0e1;
+  --glacier: #e6f1f5;
+  --accent: #007396;
+  --scan: #002e3c;
+  --match: #2e604c;
+  --review: #755011;
+  --reject: #963721;
+  --text-font: Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --numeric-font: Bahnschrift, Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --text-small: 12px;
+  --text-body: 14px;
+  --text-heading: 19px;
+  --text-title: 26px;
+  --gutter: 20px;
+  --gap: 8px;
+  --radius: 5px;
+  --action-height: 50px;
+}

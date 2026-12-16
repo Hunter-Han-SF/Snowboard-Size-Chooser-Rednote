@@ -1,0 +1,219 @@
+/* 同一块板在选择器、差值和评分图里始终使用同一个列标。 */
+.slot-a { --slot: #90ceff; }
+.slot-b { --slot: #87e0c6; }
+.slot-c { --slot: #ffcb91; }
+.slot-tag {
+  display: inline-block; flex: none; text-align: center; line-height: 20px; width: 20px;
+  font-size: 11px; font-weight: 800; border-radius: 6px; color: #0a2034; background: var(--slot);
+}
+.rider-line {
+  display: flex; align-items: center; flex-wrap: wrap; padding: 11px 2px 12px;
+  font-size: 13px; line-height: 1.75; color: #e0ecf7;
+}
+.rider-line b { font-weight: 600; margin-right: auto; }
+.rider-line small { font-size: 12px; color: var(--dim); }
+.rider-line span { flex-basis: 100%; color: var(--dim); font-size: 12px; }
+.shop .pick-overlay {
+  position: absolute; z-index: 1; left: 0; top: 0; width: 100%; height: 100%;
+  padding: 0; border: none; opacity: 0; font-size: 16px;
+}
+.shop .pick-overlay:focus { opacity: 1; color: transparent; background: transparent; border-radius: 10px; }
+.shop .pick-overlay:focus:not(:focus-visible) { opacity: 0; }
+.shop .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+/* 直接点板图换型号，点下方的尺码换码。长型号自然换行，同时保持尺码栏对齐。 */
+.lineup, .pair-picks { display: flex; }
+.board-column {
+  flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 15px;
+  background: #13293f; display: flex; flex-direction: column; overflow: hidden;
+}
+.board-column + .board-column { margin-left: 8px; }
+.model-pick, .size-pick, .add-board, .base-pick { position: relative; }
+.model-pick { flex: 1; }
+.model-pick .finder-icon { position: absolute; top: 13px; right: 13px; color: white; margin: 0; }
+.lineup .finder-icon { width: 12px; height: 12px; top: 12px; }
+.board-stage {
+  position: relative; display: flex; align-items: center; justify-content: center; height: 104px;
+  background: linear-gradient(0deg, #13293f, rgba(19,41,63,.24) 50%, rgba(10,29,47,.4)),
+    var(--scene, none) center var(--crop, 38%) / cover;
+}
+.lineup .slot-a { --scene: url('./hero-blue.webp'); }
+.lineup .slot-b { --scene: url('./hero-green.webp'); --crop: 16%; }
+.lineup .slot-c { --scene: url('./hero-red.webp'); --crop: 11%; }
+.board-stage .tool-board {
+  display: block; width: 48px; height: 90px; transform: rotate(11deg);
+  filter: drop-shadow(-2px 4px 5px rgba(0,0,0,.68)) drop-shadow(0 0 8px rgba(240,250,255,.26));
+}
+.lineup .model-pick { display: flex; flex-direction: column; }
+.board-highlight { color: var(--slot); font-size: 11.5px; letter-spacing: .2px; margin-top: auto; padding: 0 2px 8px; }
+.board-stage .slot-tag { position: absolute; top: 8px; left: 8px; }
+.board-caption { padding: 1px 5px 9px; min-width: 0; }
+.board-caption small { font-size: 11px; color: var(--dim); display: block; font-weight: 500; }
+.cg-name { margin-top: 3px; font-size: 13px; color: #fff; line-height: 1.3; overflow-wrap: break-word; }
+.size-pick {
+  min-height: 44px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  padding: 9px 3px; background: rgba(3,15,27,.35); text-align: center;
+}
+.size-pick strong { font-size: 20px; line-height: 1.2; font-weight: 750; letter-spacing: -.4px; }
+.size-pick .down { margin-left: 8px; color: var(--ice); }
+.lineup .size-pick { border-top: 1px solid var(--line); display: block; padding: 7px 3px; }
+.lineup .size-pick .down { vertical-align: middle; margin-top: -7px; }
+.lineup .fit-mark { display: table; margin: 6px auto 0; }
+.add-board {
+  border: 1px dashed #47637e; border-radius: 10px; margin-top: 8px; padding: 8px;
+  text-align: center; font-size: 13px; color: #c3e5ff; font-weight: 600;
+}
+
+.compare-empty { background: #fff; color: #131c1f; padding: 28px 17px; text-align: center; border-radius: 10px; }
+.compare-empty img { display: block; width: 80%; max-width: 256px; margin: 0 auto 22px; }
+.compare-empty h3 { font-size: 18px; line-height: 1.45; }
+.compare-empty .shop-tip { color: #52666e; max-width: 270px; margin: 12px auto 22px; font-size: 14px; }
+.compare-empty .add-board { border: 1px solid #a6b5ba; border-radius: 5px; color: #172930; max-width: 208px; min-height: 46px; margin: 0 auto; padding: 12px; }
+
+/* 双码和反查共用型号横幅 */
+.compare-top > .model-pick, .reverse-info .model-pick {
+  display: flex; align-items: center; min-height: 116px; text-align: left;
+  border-radius: 16px; border: 1px solid var(--line); padding: 10px 32px 10px 8px;
+  background: linear-gradient(100deg, rgba(11,30,48,.33), #152e45 47%, rgba(19,42,64,.94)),
+    #132a40 url('./hero-blue.webp') 0 40% / cover;
+}
+.compare-top > .model-pick .board-stage, .reverse-info .board-stage { flex: none; background: none; width: 24%; max-width: 90px; height: 94px; }
+.compare-top > .model-pick .finder-icon, .reverse-info .finder-icon { top: calc(50% - 8px); right: 16px; }
+.compare-top > .model-pick .board-caption, .reverse-info .board-caption { padding: 4px 0 4px 12px; }
+.compare-top > .model-pick h3, .reverse-info .board-caption h3 { font-size: 18px; line-height: 1.3; }
+.board-tag { font-size: 12px; color: #c5dcee; margin-top: 5px; font-weight: 400; }
+.pair-picks { margin: 10px 0; }
+.pair-picks .size-pick {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-gap: 5px 0; padding: 9px 4px;
+}
+.pair-picks .slot-tag { justify-self: start; margin-left: 8px; }
+.pair-picks .down { justify-self: end; margin-right: 12px; }
+.pair-picks .fit-mark { grid-column: 1 / -1; justify-self: center; }
+.pair-summary { border-radius: 14px; border: 1px solid var(--line); background: var(--panel); padding: 10px 0 13px; margin: 0; }
+.pair-summary p { margin-bottom: 8px; font-size: 12px; font-weight: 600; }
+.delta-grid { display: flex; }
+.delta-grid > div { flex: 1; min-width: 0; }
+.delta-grid > div + div { border-left: 1px solid var(--line); }
+.delta-grid small { font-size: 12px; display: block; }
+.delta-grid b { display: block; margin-top: 1px; color: var(--white); font-size: 16px; }
+.pair-tradeoff { margin: 10px 12px 0; padding-top: 9px; border-top: 1px solid var(--line); text-align: left; color: #d1eaff; }
+
+/* 表格中的基准和差异开关 */
+.compare-options, .base-pick, .diff-toggle { display: flex; align-items: center; }
+.compare-options { justify-content: space-between; margin: 5px 0; padding: 0 2px; font-size: 13px; }
+.base-pick, .diff-toggle { min-height: 40px; padding: 0; color: #d4e7f7; font-size: 13px; font-weight: 600; }
+.base-pick .slot-tag { margin: 0 10px; }
+.base-pick .down { margin-right: 5px; }
+.diff-toggle { background: none; border: 0; }
+.diff-toggle::after {
+  content: ''; width: 35px; height: 21px; background: radial-gradient(circle at 11px 50%, #eef7ff 7px, transparent 8px), #40566b;
+  margin-left: 8px; border-radius: 16px;
+}
+.diff-toggle[aria-pressed=true]::after { background: radial-gradient(circle at 24px 50%, #10273b 7px, transparent 8px), var(--ice); }
+
+/* 每列同宽。滚过板图后仍能按名称、尺码和列标识别对应的雪板。 */
+.spec-grid { width: 100%; text-align: center; table-layout: fixed; border-spacing: 0; font-size: 13px; }
+.spec-grid .spec-label { width: 19%; }
+.spec-grid th, .spec-grid td { overflow-wrap: break-word; }
+.compare-keys th {
+  position: -webkit-sticky; position: sticky; top: 0; z-index: 3; vertical-align: middle;
+  padding: 9px 3px; font-size: 13px; background: #1d364d; border-bottom: 1px solid #36506a;
+}
+.compare-keys th:first-child { border-top-left-radius: 12px; color: #c1d5e6; font-size: 12px; }
+.compare-keys th + th { vertical-align: top; }
+.compare-keys th:last-child { border-top-right-radius: 12px; }
+.col-key { display: flex; justify-content: center; align-items: center; }
+.col-key .slot-tag { margin-right: 5px; width: 17px; line-height: 17px; font-size: 10px; border-radius: 5px; }
+.compare-keys small {
+  display: block; margin-top: 4px; color: #d2e1ef; font-size: 10.5px; line-height: 1.2; font-weight: 500;
+}
+.spec-section th, .spec-section td, .cg-actions-row th, .cg-actions-row td {
+  padding: 8px 4px; border-bottom: 1px solid var(--line); background: var(--panel);
+  font-weight: 600; line-height: 1.4;
+}
+.spec-section th, .cg-actions-row th { padding-left: 9px; text-align: left; color: var(--dim); font-size: 12px; font-weight: 500; }
+.spec-section th small { display: block; font-size: 10.5px; color: #9db6cb; }
+.spec-section .spec-section-title { background: #142c41; padding: 10px; text-align: left; }
+.spec-section-title b { color: #e1f2ff; font-size: 13px; }
+.spec-section-title span { float: right; font-size: 11px; color: #b2c8dc; line-height: 18px; }
+.spec-section .is-equal td { color: #baccde; font-weight: 500; }
+.spec-section td { font-size: 14px; }
+.spec-section td + td { border-left: 1px solid rgba(181,211,239,.075); }
+.spec-delta { display: block; font-size: 11px; color: var(--slot); font-weight: 500; margin-top: 2px; }
+.spec-delta.reference { color: var(--dim); font-weight: 400; }
+.spec-section td.flagged { color: #ffb3ab; background: #392935; }
+.flagged .spec-delta { color: inherit; }
+.meter { display: block; height: 5px; border-radius: 4px; overflow: hidden; background: #31485e; }
+.meter i { display: block; height: 100%; border-radius: inherit; background: var(--slot, var(--ice)); }
+.spec-section .meter { width: 78%; margin: 5px auto 1px; }
+.spec-section td.is-leading { color: var(--slot); background: #1b3449; font-weight: 800; }
+.score-value { font-size: 12px; }
+.same-specs { padding: 14px; font-size: 13px; color: var(--dim); background: var(--panel); }
+.cg-actions-row th { border-bottom-left-radius: 12px; }
+.cg-actions-row td:last-child { border-bottom-right-radius: 12px; }
+.cg-actions-row .open-detail {
+  width: 100%; border: none; border-radius: 9px; padding: 9px 0; font-size: 12px; font-weight: 700;
+  color: var(--slot); background: #20394f;
+}
+.compare-notes { margin: 12px 0; }
+.shop-note { display: flex; align-items: flex-start; font-size: 12.5px; margin-top: 11px; line-height: 1.65; color: #d5e6f6; }
+.shop-note .slot-tag { margin: 1px 9px 0 0; }
+
+/* 反查先展示结论与各项差距，再列出板身规格及地形评分。 */
+.reverse-info > .size-pick {
+  padding: 13px 14px; justify-content: flex-start; background: #162d44; border: 1px solid var(--line);
+  margin-top: 10px; border-radius: 13px;
+}
+.size-label { font-size: 13px; color: var(--dim); margin-right: 14px; }
+.reverse-info .size-pick .fit-mark { margin-left: auto; font-size: 12.5px; }
+.rev-verdict { padding: 12px 14px; margin: 10px 0 12px; border-radius: 12px; font-size: 13px; line-height: 1.65; }
+.rev-switch { display: block; border: 0; background: none; font-size: 13px; font-weight: 700; color: var(--white); margin-top: 6px; padding: 5px 0; }
+.fit-checks { padding-bottom: 3px; }
+.fit-checks h3 { margin-bottom: 4px; }
+.fit-check { display: flex; align-items: center; padding: 11px 0; }
+.fit-check + .fit-check { border-top: 1px solid var(--line); }
+.fit-check > span:first-child { flex: none; color: var(--dim); width: 18%; font-size: 13px; }
+.fit-check > div { flex: 1; min-width: 0; margin-right: 6px; }
+.fit-check small { display: block; color: var(--dim); margin-top: 3px; font-size: 12px; }
+.fit-check .fit-mark { flex: none; }
+.reverse-info .open-detail { margin: 0 0 14px; }
+.rev-specs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); grid-gap: 12px; padding: 14px 0; }
+.rev-specs dt { color: var(--dim); font-size: 12px; }
+.rev-specs dd { font-weight: 600; margin-top: 2px; }
+.rev-score-row { display: flex; align-items: center; font-size: 12px; padding: 5px 0; }
+.rev-score-row > span:first-child { width: 62px; }
+.rev-score-row .meter { flex: 1; margin: 0 14px; }
+.rev-score-row b { width: 35px; text-align: right; }
+@media (max-width: 370px) {
+  .rider-line { font-size: 12px; }
+  .rider-line small { font-size: 11px; }
+  .board-column { border-radius: 12px; }
+  .board-column + .board-column { margin-left: 5px; }
+  .board-stage { height: 90px; }
+  .lineup .tool-board { height: 82px; }
+  .board-caption { padding: 1px 3px 8px; }
+  .board-caption small { font-size: 10px; }
+  .cg-name { font-size: 12px; }
+  .lineup .finder-icon { right: 10px; }
+  .board-stage .slot-tag { left: 6px; top: 6px; }
+  .size-pick strong { font-size: 18px; }
+  .pair-picks .slot-tag { margin-left: 4px; }
+  .pair-picks .down { margin-right: 7px; }
+  .delta-grid b { font-size: 14px; }
+  .spec-grid, .spec-section td { font-size: 12px; }
+  .board-highlight { font-size: 11px; }
+  .spec-section th, .spec-section td { padding: 8px 2px; }
+  .spec-section th { padding-left: 6px; font-size: 11px; }
+  .compare-keys th { font-size: 12px; }
+  .spec-delta { font-size: 10.5px; }
+  .compare-keys small { font-size: 10px; }
+  .spec-section-title span { font-size: 10.5px; }
+  .fit-checks { padding-bottom: 3px; }
+}
+@media (max-height: 520px) {
+  .compare-keys small { display: none; }
+  .compare-keys th { padding: 6px 2px; }
+  .board-stage { height: 78px; }
+  .lineup .tool-board { height: 72px; }
+}
