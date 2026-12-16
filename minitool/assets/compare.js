@@ -59,7 +59,7 @@
     const { node, button, image } = ui;
     let input, picks, pair, single, tab, content;
     let baseline = 0, differencesOnly = false;
-    let xray = false, depth = 59;
+    let xray = false, depth = 59, previewPlayed = false;
     const optics = root.JonesXray;
     function evaluate(entry) { return fit.sizeFor(byName(entry.name), input, entry.size); }
 
@@ -81,6 +81,7 @@
       baseline = 0;
       xray = false;
       depth = 59;
+      previewPlayed = false;
       differencesOnly = false;
       const model = origin ? origin.model : app.model();
       if (selected) {
@@ -92,14 +93,12 @@
         }
         return;
       }
+      // 双码及反查保留正在查看的板。型号 A/B/C 由问卷顺序决定，手选尺码不占位。
       setSingle(origin ? item(origin) : item(fit.sizeFor(model, input)));
-      if (origin && origin.shortlist && origin.shortlist.length) {
-        picks = origin.shortlist.map(item);
-        return;
-      }
-      const ranked = fit.rankModels(data, input, model.audience, model.isSplit, app.terrainFor(input.style), model);
-      const alternatives = ranked.filter(r => fit.eligible(r.best)).slice(0, 2);
-      picks = [Object.assign({}, single)].concat(alternatives.map(item));
+      const shortlist = (origin && origin.shortlist) || fit.recommendationList(
+        data, input, app.rankingAudience(model), model.isSplit, app.terrainFor(input.style)
+      ).shortlist;
+      picks = shortlist.map(item);
     }
 
     // 各入口仍以选择器的值和 change 事件为准，型号额外提供可搜索的列表。
@@ -128,7 +127,7 @@
         value: m.name,
         disabled: tab === 'models' && picks.some((p, i) => i !== index && p.name === m.name)
       }));
-      if (tab === 'models' && index > 0) options.unshift({ label: current ? '移除此型号' : '＋ 添加型号', value: '' });
+      if (tab === 'models' && (index > 0 || !current)) options.unshift({ label: current ? '移除此型号' : '＋ 添加型号', value: '' });
       const field = picker(box, `compareModel${index}`, `型号 ${letters[index]}`, options, current, name => {
         if (!name) {
           picks.splice(index, 1);
@@ -192,7 +191,7 @@
       button(box, label, 'open-detail', () => ui.openDetail(input, r.model, r.best.s.size));
     }
 
-    function scanLineup(box, results, state) {
+    function scanLineup(box, results, updatePreview) {
       const frame = node(box, 'div', 'xr-frame xr-comparison');
       const titles = node(frame, 'div', 'xr-columns');
       const models = results.map(r => r.model);
@@ -206,28 +205,43 @@
       });
       optics.scanner(node(frame, 'div', 'xr-stage'), models, depth, value => {
         depth = value;
-        state.textContent = `拖动扫描线 · ${Math.round(value)}%`;
+        updatePreview(value);
       }, true);
       const sizes = node(frame, 'div', 'xr-columns');
-      results.forEach((r, i) => sizePicker(node(sizes, 'div', slot(i)), r, i));
+      results.forEach((r, i) => { sizePicker(node(sizes, 'div', slot(i)), r, i); });
       if (models.some(m => optics.packages[m.name])) node(box, 'p', 'shop-muted', '套装展示对应单板构造');
     }
 
-    function scanToggle(box) {
-      const toggle = button(box, 'X 光透视对比', 'xr-toggle', () => {
+    function scanToggle(box, results) {
+      const title = results.length > 1 ? '结构透视对比' : '结构透视';
+      const toggle = button(box, '', 'xr-toggle', () => {
         xray = !xray;
         render(tab, content);
         content.querySelector('.xr-toggle').focus();
       });
       toggle.setAttribute('role', 'switch');
+      toggle.setAttribute('aria-label', title);
       toggle.setAttribute('aria-checked', String(xray));
-      return node(toggle, 'small', '', '同步看构造');
+      const sample = optics.preview(toggle, results.map(r => r.model));
+      const caption = node(toggle, 'span', 'xr-caption');
+      node(caption, 'strong', '', title);
+      const hint = results.length > 1 ? `${results.length} 款同步扫描 · 查看板芯` : '扫描查看板芯与层压';
+      const state = node(caption, 'small', '', hint);
+      node(toggle, 'span', 'xr-action', xray ? '收起' : '开启');
+      if (!xray && !previewPlayed) {
+        toggle.classList.add('xr-intro');
+        previewPlayed = true;
+      }
+      return value => {
+        sample.style.setProperty('--cut', `${value}%`);
+        state.textContent = `拖动扫描线 · ${Math.round(value)}%`;
+      };
     }
 
     function lineup(box, results) {
       const multi = tab === 'models';
-      const state = multi && scanToggle(box);
-      if (multi && xray) scanLineup(box, results, state);
+      const updatePreview = multi && scanToggle(box, results);
+      if (multi && xray) scanLineup(box, results, updatePreview);
       else standardLineup(box, results, multi);
       if (multi && results.length < 3) {
         const add = node(box, 'div', 'add-board', results.length === 1 ? '＋ 添加型号开始对比' : '＋ 添加第三款');
@@ -262,6 +276,10 @@
         const tile = node(grid, 'div');
         node(tile, 'small', '', name);
         node(tile, 'b', '', value);
+      }
+      if ((a.len - b.len) * (a.waist - b.waist) < 0 || a.len === b.len) {
+        const note = app.widthTradeoff(a, b);
+        if (note) node(panel, 'div', 'pair-tradeoff', `${note}。`);
       }
     }
 
@@ -521,6 +539,11 @@
       const min = fit.minWaistForEU(input.EU);
       if (min) node(tools, 'span', '', `建议板腰至少 ${min} cm`);
       const results = (tab === 'models' ? picks : pair).map(evaluate);
+      if (!results.length) {
+        node(box, 'p', 'shop-tip', '当前条件下没有符合要求的型号。可调整滑手信息，或手动添加雪板查看规格。');
+        modelPicker(node(box, 'div', 'add-board', '＋ 手动添加型号'), 0, '');
+        return;
+      }
       tableFor(results);
       const notes = node(box, 'section', 'library-card compare-notes');
       node(notes, 'h3', '', '选码依据');

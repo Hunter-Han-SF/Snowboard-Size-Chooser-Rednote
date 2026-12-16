@@ -152,17 +152,80 @@
 .xr-profile .xr-ground { stroke: #5c849c; stroke-width: 1; stroke-dasharray: 3 4; }
 #xrSpot { fill: #e6fcff; stroke: #5be5ff; stroke-width: 1.5; filter: drop-shadow(0 0 3px #33d6ff); }
 
-/* 型号对比保持原有列标和尺码选择器。 */
+/* 名称、真实板图预览和操作提示共用整个点击区域。 */
 .xr-toggle {
-  color: #c5eafb; font-size: 13px; line-height: 1.35; background: #10263b; border: 1px solid #29465e;
-  width: 100%; min-height: 44px; border-radius: 13px; display: flex; align-items: center;
-  font-weight: 600; padding: 8px 12px; margin: 0 0 9px;
+  position: relative; overflow: hidden; display: flex; align-items: center; width: 100%;
+  min-height: 72px; margin: 0 0 12px; padding: 0 14px 0 0; border-radius: 15px;
+  background: radial-gradient(ellipse at 12% 50%, #176186, transparent 48%), linear-gradient(112deg, #0c2a4b, #103955 54%, #102a43);
+  border: 1px solid #64d5ee; box-shadow: inset 0 1px rgba(213,252,255,.16), 0 3px 15px rgba(44,193,242,.15);
+  text-align: left; color: #f3fcff; line-height: 1.35;
 }
-.xr-toggle[aria-checked=true] { background: #10374d; color: #c2f6ff; border-color: #39738a; }
-.xr-toggle::before { content: ''; width: 15px; height: 15px; margin-right: 8px; border: 1.5px solid #84def8; border-radius: 4px; background: linear-gradient(transparent 42%, #87efff 43%, #87efff 56%, transparent 57%); }
-.xr-toggle::after { content: ''; width: 36px; height: 21px; background: radial-gradient(circle at 11px 50%, #eef7ff 7px, transparent 8px), #40566b; border-radius: 16px; }
-.xr-toggle[aria-checked=true]::after { background: radial-gradient(circle at 25px 50%, #10273b 7px, transparent 8px), #85eaff; }
-.xr-toggle small { margin-left: auto; font-weight: 400; font-size: 11.5px; color: #b2cde0; margin-right: 10px; }
+.xr-toggle::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none;
+  background-image: linear-gradient(90deg, transparent, #103752 48%, #102a43),
+    linear-gradient(rgba(153,243,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(153,243,255,.12) 1px, transparent 1px);
+  background-size: 100% 100%, 13px 13px, 13px 13px;
+}
+.xr-caption, .xr-action { position: relative; pointer-events: none; }
+.xr-caption { flex: 1; min-width: 0; margin: 10px 6px 10px 9px; }
+.xr-caption strong { font-size: 16px; letter-spacing: .4px; font-weight: 750; display: block; }
+.xr-caption small { display: block; margin-top: 4px; font-weight: 500; font-size: 12px; color: #baebff; }
+.xr-action {
+  flex: none; display: inline-flex; justify-content: center; align-items: center; padding: 0 13px; height: 34px;
+  border-radius: 18px; color: #062d42; background: linear-gradient(115deg, #e4fcff, #8feaff);
+  font-size: 13px; font-weight: 750; box-shadow: 0 0 15px rgba(101,221,255,.2);
+}
+.xr-action::after {
+  content: ''; display: block; width: 6px; height: 6px; margin-left: 6px; border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg);
+}
+.xr-toggle[aria-checked=true] { border-color: #39738a; box-shadow: none; }
+.xr-toggle[aria-checked=true] .xr-action { background: #10344d; color: #b9f0ff; border: 1px solid #64c5de; box-shadow: none; }
+.xr-toggle[aria-checked=true] .xr-action::after { transform: translateY(2px) rotate(225deg); }
+.xr-sample {
+  --cut: 58%; align-self: stretch; position: relative; flex: none; width: 99px;
+  pointer-events: none; overflow: hidden;
+}
+.xr-sample-layer, .xr-beam { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.xr-sample-layer { display: flex; justify-content: center; }
+.xr-sample-board { position: relative; width: 26%; height: 104px; margin-top: 12px; transform: rotate(13deg); transform-origin: 50% 32%; }
+.xr-sample-board:nth-child(2), .xr-sample-board:only-child { margin-top: 4px; }
+.xr-sample-image {
+  position: absolute; left: 50%; top: 0; max-width: none; height: 100%; width: auto; transform: translateX(-25%);
+  -webkit-clip-path: inset(0 50% 0 0); clip-path: inset(0 50% 0 0);
+}
+.xr-sample-core { -webkit-clip-path: inset(0 0 calc(100% - var(--cut)) 0); clip-path: inset(0 0 calc(100% - var(--cut)) 0); }
+.xr-sample-core img { transform: translateX(-75%); -webkit-clip-path: inset(0 0 0 50%); clip-path: inset(0 0 0 50%); }
+.xr-beam { transform: translateY(var(--cut)); }
+.xr-beam::before {
+  content: ''; position: absolute; left: 1%; right: 1%; top: -1px; height: 2px;
+  background: linear-gradient(90deg, transparent, #8bfaff 12%, white 48%, #87faff 88%, transparent);
+  box-shadow: 0 0 5px #7af0ff, 0 0 14px #13c5ff;
+}
+/* 每次进入对比只演示两次，换码和切换基准时不重播。 */
+.xr-intro .xr-sample-core { animation: xr-reveal 2.3s ease-in-out 2; }
+.xr-intro .xr-beam { animation: xr-beam 2.3s ease-in-out 2; }
+@keyframes xr-reveal {
+  0%, 93%, 100% { clip-path: inset(0 0 42% 0); }
+  24% { clip-path: inset(0 0 84% 0); }
+  67% { clip-path: inset(0 0 9% 0); }
+}
+@keyframes xr-beam {
+  0%, 93%, 100% { transform: translateY(58%); }
+  24% { transform: translateY(16%); }
+  67% { transform: translateY(91%); }
+}
+@media (max-width: 366px), (max-height: 540px) {
+  .xr-toggle { min-height: 61px; margin-bottom: 9px; padding-right: 10px; }
+  .xr-sample { width: 82px; }
+  .xr-sample-board { height: 86px; margin-top: 9px; }
+  .xr-caption { margin: 8px 5px 8px 7px; }
+  .xr-caption strong { font-size: 14.5px; }
+  .xr-caption small { font-size: 11px; }
+  .xr-action { padding: 0 10px; height: 31px; font-size: 12px; }
+}
+
+/* 型号对比保持原有列标和尺码选择器。 */
 .xr-comparison { display: block; }
 .xr-columns { display: flex; }
 .xr-columns > div { flex: 1; min-width: 0; }
@@ -236,6 +299,7 @@
   .xr-label b { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .xr-intro .xr-sample-core, .xr-intro .xr-beam { animation: none; }
   .xr-glint { animation: none; opacity: .55; }
   .xr-label { transition: none; }
 }

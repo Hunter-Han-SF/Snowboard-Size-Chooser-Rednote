@@ -70,9 +70,28 @@
     return ['板尾轮廓', model.shape, '观察板尾的收边和起翘。配合下方侧视线，可以对照板头、板尾的形状。'];
   }
 
+  // 入口和透视舞台共用同一张双帧图，切换当前对比型号时同步换图。
+  function deckSource(model) { return `./assets/xray/${key(model)}.webp`; }
+
+  function preview(parent, models) {
+    const sample = element(parent, 'span', 'xr-sample');
+    sample.setAttribute('aria-hidden', 'true');
+    for (const side of ['face', 'core']) {
+      const layer = element(sample, 'span', `xr-sample-layer xr-sample-${side}`);
+      for (const model of models) {
+        const img = element(element(layer, 'span', 'xr-sample-board'), 'img', 'xr-sample-image');
+        img.alt = '';
+        img.draggable = false;
+        img.src = deckSource(model);
+      }
+    }
+    element(sample, 'span', 'xr-beam');
+    return sample;
+  }
+
   function addDeck(parent, model) {
     const deck = element(parent, 'div', 'xr-deck');
-    const source = `./assets/xray/${key(model)}.webp`;
+    const source = deckSource(model);
     for (const side of ['surface', 'blue']) {
       const img = element(deck, 'img', `xr-${side}`);
       img.alt = '';
@@ -175,7 +194,7 @@
 
   function showModel(model, m, s) {
     $('xrName').textContent = m.displayName;
-    $('xrPage').textContent = `${model !== m ? '套装内单板 · ' : ''}手册 P${s.page}`;
+    $('xrPage').textContent = `${model === m ? '' : '套装内单板 · '}手册 P${s.page}`;
     $('xrProfile').textContent = m.profile.replace(/^指向型?\s*/, '指向 ').replace(/\s*\/\s*/, ' / ');
     $('xrCurve').setAttribute('d', s.profile.map((y, i) => `${i ? 'L' : 'M'}${360 * i / (s.profile.length - 1)} ${y}`).join(''));
   }
@@ -207,7 +226,7 @@
     function select(index) {
       if (selected === index) return;
       selected = index;
-      labels.forEach((label, i) => label.setAttribute('aria-pressed', String(index === i)));
+      labels.forEach((label, i) => { label.setAttribute('aria-pressed', String(index === i)); });
       const [title, value, note] = parts[index] || ['原始板面', m.audience, '从板头向下拖动，查看板面下方的手册构造图。也可以直接点按两侧的标注。'];
       $('xrPart').textContent = `${title} · ${value}`;
       $('xrExplain').textContent = note;
@@ -217,7 +236,7 @@
       progress = value;
       $('xrState').textContent = `已透视 ${Math.round(value)}%`;
       profilePoint(s.profile, value);
-      labels.forEach((label, i) => label.classList.toggle('lit', value >= positions[i]));
+      labels.forEach((label, i) => { label.classList.toggle('lit', value >= positions[i]); });
       if (labels.length) select(positions.filter(p => p <= value).length - 1);
     }
     const control = scanner(stage, [m], progress, update, false);
@@ -280,5 +299,5 @@
       (e.shiftKey ? last : first).focus();
     }
   });
-  root.JonesXray = { open, spec, contour, scanner, packages };
+  root.JonesXray = { open, spec, contour, scanner, preview, packages };
 })(window);

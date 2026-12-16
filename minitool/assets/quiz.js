@@ -26,7 +26,7 @@
           ["male", rider.guest() ? "男款" : "我自己（男）", "男款和通用款"], ["female", rider.guest() ? "女款" : "我自己（女）", "女款和通用款"], ["kid", "给孩子挑", "单独填写，不记入个人历史", "儿童及青少年"]
         ] },
         { key: "H", title: kid ? "孩子现在多高？" : "你的身高是多少？", unit: "cm", min: 75, max: 205, step: 1,
-          hint: kid ? "儿童按当前体重选码，身高仅作记录。" : "身高只用于微调部分板型的长度。" },
+          hint: "请填写不穿鞋时的身高，单位为厘米。" },
         { key: "W", title: kid ? "孩子现在多重？" : "你的体重是多少？", unit: "kg", min: 10, max: 150, step: 0.1,
           hint: "按实际体重选码，支持一位小数。" },
         { key: "EU", title: "雪鞋穿多大码？", hint: "按雪鞋标签选欧码，支持半码。不确定时可以跳过。" },
@@ -143,7 +143,7 @@
       if (q.hint) element(body, "p", "qq-sub", q.hint);
       if (q.unit) return numeric(q);
       if (q.key === "EU") return boots();
-      const box = element(body, "div", "quiz-opts quiz-" + q.key);
+      const box = element(body, 'div', `quiz-opts quiz-${q.key}`);
       if (q.key === "terrain" && answers.split === "yes") box.classList.add("is-split");
       for (const [id, label, description, note] of q.choices) {
         const selected = answers[q.key] === id;

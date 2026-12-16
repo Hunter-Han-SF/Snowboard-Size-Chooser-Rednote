@@ -1,4 +1,4 @@
-"""从本地 Jones 品牌包提取首页素材，不将品牌手册或原始设计文件打进 ZIP。"""
+"""从本地 Jones 品牌包提取首页和记录页素材，不将品牌手册或原始设计文件打进 ZIP。"""
 import io
 from pathlib import Path
 
@@ -30,6 +30,8 @@ def build():
 
     # Jonestopia 山脊局部反相双色印刷效果，原画题头和图框在裁切范围之外。
     with Image.open(SOURCE / 'Jonestopia.png') as poster:
+        # 收藏和历史共用完整海报，保留图名、雪道和右下角的指北针。
+        poster.convert('RGB').save(OUT / 'jonestopia-map.webp', quality=81, method=6)
         ridge = poster.crop((24, 146, 841, 451)).convert('L')
         art = ImageOps.colorize(ridge, black='#a6d7ea', white='#0c283e')
         art.save(OUT / 'jonestopia.webp', quality=81, method=6)

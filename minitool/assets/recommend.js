@@ -56,9 +56,10 @@
     return Math.abs((s.wMax + s.wMin) / 2 - W);
   }
 
-  // V2.4 的权重为本工具的排序规则。分数仅在同一型号的候选之间比较。
-  const basic = { weight: 60, height: 10, width: 0, level: 10, preference: 10, shape: 10 };
-  const detailed = { weight: 40, height: 5, width: 15, level: 5, preference: 10, shape: 10 };
+  // 同型号候选的排序系数。体重、鞋码和板腰的规格筛选先于评分。
+  const basic = { weight: 60, height: 15, width: 0, level: 10, preference: 10, shape: 10 };
+  const detailed = { weight: 40, height: 10, width: 15, level: 5, preference: 10, shape: 10 };
+  const lengthOffset = 20;
   const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
   const square = x => x * x;
 
@@ -148,13 +149,17 @@
     const policy = boardPolicy(model);
     const base = EU == null ? basic : detailed;
     const weights = Object.assign({}, base);
+    const center = referenceLength(pool, rows, EU);
     if (policy === 'junior' || policy === 'compact' || !H) weights.height = 0;
+    const heightRef = weights.height ? H - lengthOffset : null;
+    // 将辅助参数限制在当前候选范围附近，只用于内部排序。
+    const heightTarget = heightRef == null ? center : clamp(heightRef, center - 2.5, center + 2.5);
     const usable = pool.every(usableStance);
     weights.setup = 0;
     if (usable) weights.setup = pool[0].overhang.measured ? 15 : 4;
     const total = Object.keys(weights).reduce((sum, key) => sum + weights[key], 0);
     const carving = policy === 'carve' || style === 'carve';
-    return { policy, weights, total, carving, H, EU, center: referenceLength(pool, rows, EU) };
+    return { policy, weights, total, carving, heightRef, heightTarget, EU, center };
   }
 
   function candidateScore(b, ctx, shift) {
@@ -170,23 +175,50 @@
     // 短宽板、儿童板只看本系列长度分布。刻滑板还比较有效刃长度。
     cost += weights.shape * square(distance / (policy === 'compact' ? 4 : 5));
     if (policy === 'carve') cost -= shift * (s.effEdge - center * 0.8) * 0.25;
-    if (weights.height) cost += weights.height * Math.min(1, Math.abs(s.len - (ctx.H - 20)) / 12);
+    if (weights.height) cost += weights.height * Math.abs(s.len - ctx.heightTarget) / 12;
     if (weights.width) cost += weights.width * widthCost(s, ctx.EU, carving);
     if (weights.setup) cost += weights.setup * setupCost(overhang, carving);
     // 等分时按长度和板腰排序，避免浮点尾差导致等价尺码来回切换。
     return Math.round(100000 * (1 - cost / ctx.total)) / 1000;
   }
 
-  function rankPool(pool, ctx, shift) {
-    let base = pool[0];
-    for (const b of pool) {
-      b.balanced = candidateScore(b, ctx, 0);
-      if (b.balanced > base.balanced) base = b;
+  function scorePool(pool, ctx, shift) {
+    const scores = pool.map(b => candidateScore(b, ctx, shift));
+    let top = 0;
+    for (let i = 1; i < scores.length; i++) {
+      if (scores[i] > scores[top]) top = i;
     }
+    return { best: pool[top], scores };
+  }
+
+  // 只复核相邻合格长度，保留载重下限余量，且不增加估算出界。
+  function checkLongerSize(pool, ctx, initial) {
+    const base = initial.best;
+    if (!eligible(base) || pool.length < 2 || base.s.len >= ctx.heightRef) return initial;
+    const lift = Math.min(1.3, ctx.heightTarget - ctx.center);
+    if (lift <= 0) return initial;
+    const revised = scorePool(pool, ctx, lift);
+    const next = revised.best;
+    const delta = next.s.len - base.s.len;
+    if (!eligible(next) || next.position < 0.2 || delta <= 0 || delta > 4) return initial;
+    if (pool.some(b => b.s.len > base.s.len && b.s.len < next.s.len)) return initial;
+    if (Math.abs(next.s.len - ctx.heightRef) >= ctx.heightRef - base.s.len) return initial;
+    if (ctx.weights.setup && next.overhang.max > base.overhang.max) return initial;
+    return revised;
+  }
+
+  function rankPool(pool, ctx, shift, pref) {
+    const initial = scorePool(pool, ctx, 0);
+    const balanced = ctx.heightRef == null ? initial : checkLongerSize(pool, ctx, initial);
+    const base = balanced.best;
     // 只因偏好或水平改变时，不跨越 4 cm 以上的断档，也不向相反方向跳码。
-    for (const b of pool) {
+    for (let i = 0; i < pool.length; i++) {
+      const b = pool[i];
+      b.balanced = balanced.scores[i];
       const delta = b.s.len - base.s.len;
-      b.allowed = !shift || (delta * shift >= 0 && Math.abs(delta) <= 4);
+      // 灵活优先时，不能为了缩短板长而牺牲板腰的换刃杠杆。基准已考虑鞋码和装靴空间。
+      const wider = pref === 'short' && b.s.waist > base.s.waist;
+      b.allowed = !shift || (!wider && delta * shift >= 0 && Math.abs(delta) <= 4);
       b.score = shift ? candidateScore(b, ctx, shift) : b.balanced;
     }
     pool.sort((a, b) => Number(b.allowed) - Number(a.allowed) || b.score - a.score || byLength(a, b));
@@ -219,7 +251,7 @@
         if (!regular(b) && eligible(b) && usableStance(b) && b.overhang.max < limit) pool.push(b);
       }
     }
-    return rankPool(pool, ctx, shift);
+    return rankPool(pool, ctx, shift, pref);
   }
 
   function resultLabel(best, manual, review, close, count) {
@@ -229,17 +261,6 @@
     if (review) return '建议复核';
     if (close) return '两码接近';
     return count === 1 ? '单一候选' : '首选明确';
-  }
-
-  function inputDetails(input, overhang, uncertainSpan) {
-    const setup = input.setup || {};
-    const details = [input.EU == null ? '基础资料' : '已填鞋码'];
-    if (uncertainSpan) details.push('站距需复核');
-    else if (overhang) details.push(overhang.measured ? '实测外底' : '外底估算');
-    else if (setup.length || setup.span || setup.offset || setup.fa != null || setup.ba != null) {
-      details.push(setup.fa == null || setup.ba == null ? '角度未填全' : '缺外底长度');
-    }
-    return details.join(' · ');
   }
 
   function assessment(best, ranked, input, manual) {
@@ -254,8 +275,7 @@
     const uncertainSpan = !!best.overhang && !usableStance(best);
     const review = !!(edge || unusual || risk || uncertainSpan);
     const label = resultLabel(best, manual, review, close, ranked.length);
-    const details = inputDetails(input, best.overhang, uncertainSpan);
-    return { label, details, edge, unusual, risk, close, review, uncertainSpan };
+    return { label, edge, unusual, risk, close, review, uncertainSpan };
   }
 
   function sizeFor(model, input, manualSize) {
@@ -311,6 +331,29 @@
     return score - Math.min(2, centerDistance(s, r.W) / 10);
   }
 
+  // 问卷和默认型号对比只重排合格型号，示例滑手的尺码不参与查表。
+  function quizOrder(results, input, audience, split, terrain) {
+    const pref = audience === '儿童' ? 'none' : input.pref || 'none';
+    const key = [audience, split ? 'split' : 'solid', terrain, input.level, pref].join('/');
+    const names = root.JONES_QUIZ_PRIORITIES && root.JONES_QUIZ_PRIORITIES[key];
+    if (!names) return results;
+    const front = [], rest = [];
+    let beginnerLast;
+    for (const r of results) {
+      const name = r.model.name;
+      const index = eligible(r.best) ? names.indexOf(name) : -1;
+      if (index >= 0) front[index] = r;
+      // 入门场景优先考虑常规价位产品，缺位时也避免优先补入 Project X。
+      else if (input.level === 'new' && name === 'Men’s Ultralight Project X' && eligible(r.best)) beginnerLast = r;
+      else rest.push(r);
+    }
+    if (beginnerLast) {
+      const end = rest.findIndex(r => !eligible(r.best));
+      rest.splice(end < 0 ? rest.length : end, 0, beginnerLast);
+    }
+    return front.filter(Boolean).concat(rest);
+  }
+
   function rankModels(data, input, audience, split, terrain, source) {
     var results = data.filter(function (m) {
       if (m.isSplit !== split || m === source) return false;
@@ -327,7 +370,23 @@
       return tier[x.fit] - tier[y.fit] || x.wGap - y.wGap || x.widthGap - y.widthGap ||
         x.euGap - y.euGap || b.styleScore - a.styleScore || a.model.name.localeCompare(b.model.name);
     });
-    return results;
+    // 只有指定来源型号的「其他符合条件的型号」沿用同系列加分。
+    return source ? results : quizOrder(results, input, audience, split, terrain);
+  }
+
+  // 首页比问卷多几种风格。归入相应的问卷场景，选码仍使用当前滑手的实际输入。
+  function recommendationList(data, input, audience, split, terrain) {
+    if (split) {
+      if (terrain === 'surf') terrain = 'freeride';
+      if (terrain !== 'freeride' && terrain !== 'carve') terrain = 'all';
+    } else if (audience === '儿童') {
+      terrain = terrain === 'freeride' || terrain === 'surf' ? 'freeride' : 'piste';
+    } else if (terrain === 'piste') {
+      terrain = 'all';
+    }
+    const ranked = rankModels(data, input, audience, split, terrain);
+    const shortlist = ranked.filter(r => eligible(r.best)).slice(0, 3);
+    return { first: ranked[0], shortlist };
   }
 
   function stance(size, EU, setup) {
@@ -351,5 +410,5 @@
   }
 
   root.JonesFit = { minWaistForEU: minWaistForEU, scoreSizes: scoreSizes, pickBest: pickBest,
-    sizeFor: sizeFor, eligible: eligible, rankModels: rankModels, terrainRating: terrainRating, stance: stance };
+    sizeFor: sizeFor, eligible: eligible, rankModels: rankModels, recommendationList, terrainRating: terrainRating, stance: stance };
 })(window);

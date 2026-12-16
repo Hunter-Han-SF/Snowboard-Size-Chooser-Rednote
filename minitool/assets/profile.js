@@ -164,7 +164,8 @@
 
     function startGuest() {
       if (guest()) return;
-      personal = { input: app.input(true), model: app.model() };
+      const model = app.model();
+      personal = { input: app.input(true), model, audience: app.rankingAudience(model) };
       touched = true;
       checkbox.checked = false;
       app.resetRider();
@@ -176,7 +177,7 @@
       personal = null;
       const mine = profile() || previous.input;
       if (!mine) app.resetRider();
-      app.home(mine || app.input(true), previous.model);
+      app.home(mine || app.input(true), previous.model, previous.audience);
     }
     function restore() {
       if (profile()) app.home(profile(), app.current() && app.current().model);

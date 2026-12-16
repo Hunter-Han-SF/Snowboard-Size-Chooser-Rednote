@@ -3,6 +3,11 @@ import json
 import re
 from pathlib import Path
 
+if __package__:
+    from .import_quiz_review import validate as validate_priorities
+else:
+    from import_quiz_review import validate as validate_priorities
+
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'minitool/assets'
 CATEGORIES = ['全山野雪', '全山', '全山自由式', '自由刻滑', '冲浪系列']
@@ -32,6 +37,8 @@ def display_name(name):
 def build():
     models = source('jones-specs.json')
     descriptions = source('jones-copy.json')
+    priorities = source('quiz-priorities.json')
+    validate_priorities(priorities, models)
     models.sort(key=lambda m: (CATEGORIES.index(m['category']), AUDIENCES.index(m['audience']), m['name']))
     out = []
     for m in models:
@@ -52,7 +59,9 @@ def build():
         })
     return ('// 26-27 Jones 产品手册，使用 tools/build_data.py 生成\n'
             'window.JONES_DATA = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
-            'window.JONES_CATEGORIES = ' + json.dumps(CATEGORIES, ensure_ascii=False) + ';\n')
+            'window.JONES_CATEGORIES = ' + json.dumps(CATEGORIES, ensure_ascii=False) + ';\n'
+            '// 30 秒速查选板的人工校对顺序，仅含型号键\n'
+            'window.JONES_QUIZ_PRIORITIES = ' + json.dumps(priorities, ensure_ascii=False, separators=(',', ':')) + ';\n')
 
 
 if __name__ == '__main__':

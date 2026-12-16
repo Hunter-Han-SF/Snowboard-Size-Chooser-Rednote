@@ -29,9 +29,12 @@ function checkChoices(model, input, best, valid) {
   const long = fit.sizeFor(model, { ...input, pref: 'long' }).best.s;
   if (best.len - short.len > 4 || long.len - best.len > 4) counts.largePreference++;
   assert.ok(short.len <= best.len && best.len <= long.len, key);
+  assert.ok(short.waist <= best.waist, `${key} 灵活偏好额外加宽`);
   const setup = { fa: 15, ba: -9, span: 54, length: Math.round(input.EU * 20 / 3) + 21, offset: 0 };
   const measured = fit.sizeFor(model, { ...input, setup });
-  for (const candidate of [short, long, measured.best.s]) {
+  const flexible = fit.sizeFor(model, { ...input, setup, pref: 'short' }).best.s;
+  assert.ok(flexible.waist <= measured.best.s.waist, `${key} 填写站姿后灵活偏好额外加宽`);
+  for (const candidate of [short, long, measured.best.s, flexible]) {
     assert.ok(valid.some(s => s.size === candidate.size), `${key} ${candidate.size}`);
   }
   if (measured.best.s !== best) {

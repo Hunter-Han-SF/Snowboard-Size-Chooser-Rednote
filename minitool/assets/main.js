@@ -11,6 +11,7 @@
 
   var state = {
     audience: "全部",
+    adultAudience: '男款', // 通用板沿用本次选板的成人组别，不写入滑手档案。
     model: null,          // 当前选中型号对象
     level: "mid",
     pref: "none",
@@ -91,7 +92,7 @@
   }
 
   /* ---------- 第 1 步：型号列表 ---------- */
-  function renderModelSelect() {
+  function renderModelSelect(model) {
     var sel = $("modelSelect");
     sel.innerHTML = "";
     var cats = window.JONES_CATEGORIES || [];
@@ -132,7 +133,7 @@
     // 默认选中：全部 / 男款默认男款 Howler，女款默认女款 Howler，其余选第一个
     if (sel.options.length) {
       sel.selectedIndex = 0;
-      var preferred = { "全部": "Men’s Howler", "男款": "Men’s Howler", "女款": "Women’s Howler" }[state.audience];
+      const preferred = model ? model.name : { '全部': 'Men’s Howler', '男款': 'Men’s Howler', '女款': 'Women’s Howler' }[state.audience];
       if (preferred) {
         for (var i = 0; i < sel.options.length; i++) {
           if (sel.options[i].value === preferred) { sel.selectedIndex = i; break; }
@@ -161,10 +162,19 @@
     return null;
   }
 
+  function rememberAdultGroup(audience) {
+    if (audience === '男款' || audience === '女款') state.adultAudience = audience;
+  }
+
+  function rankingAudience(model) {
+    return model.audience === '通用' ? state.adultAudience : model.audience;
+  }
+
   function renderModelMeta() {
     var el = $("modelMeta");
     if (!state.model) { el.textContent = ""; return; }
     var m = state.model;
+    rememberAdultGroup(m.audience);
     $("selectedModel").textContent = m.displayName;
     var sizes = m.sizes.map(function (s) { return s.size; });
     el.textContent = "可选尺码";
@@ -187,7 +197,7 @@
       img.style.display = "none";
     }
     $("bpName").textContent = m.displayName;
-    $("xrayOpen").setAttribute("aria-label", m.displayName + "，查看 X 光透视");
+    $('xrayOpen').setAttribute('aria-label', `${m.displayName}，查看结构透视`);
 
     // 官方标语（短）与一句话定位（长）分行展示
     var tl = $("bpTagline");
@@ -507,38 +517,105 @@
     return r;
   }
 
-  function sizeReason(r) {
-    var b = r.best, s = b.s, why = [];
-    if (!b.wIn) why.push("体重" + (r.W < s.wMin ? "低于下限 " : "高于上限 ") + fmt(b.wGap) + " kg");
-    if (!b.widthIn) why.push("板腰比指南建议窄 " + Math.round(b.widthGap * 10) + " mm");
-    if (!b.euIn) why.push("鞋码与手册最佳范围相差 " + fmt(b.euGap) + " 码");
-    if (why.length) return why.join("，") + "。" + (b.fit === "border" ? "请带雪鞋确认宽度与换刃感受。" : "建议换尺码或型号。");
-    const a = r.assessment;
-    if (r.manual) why.push(`手动查看 ${s.size}，自动首选为 ${r.autoSize}`);
-    else if (a.close && !a.risk) why.push(compareFeel(s, r.alts[0].s));
+  function widthIssue(b) {
+    return `板腰 ${fmt(b.s.waist)} cm，比建议窄 ${Math.round(b.widthGap * 10)} mm`;
+  }
+
+  function mismatchReason(r, inPanel) {
+    const b = r.best, issues = [];
+    if (!inPanel) {
+      if (!b.wIn) issues.push(`体重${r.W < b.s.wMin ? '低于下限' : '高于上限'} ${fmt(b.wGap)} kg`);
+      if (!b.euIn) issues.push(`鞋码与手册最佳范围相差 ${fmt(b.euGap)} 码`);
+      if (!b.widthIn) issues.push(widthIssue(b));
+    }
+    if (r.manual && fit.eligible(r.auto)) {
+      issues.push(r.EU ? `建议对比同款 ${r.autoSize}，体重、鞋码与板腰均符合要求` : `可对照同款 ${r.autoSize}，请补填雪鞋欧码`);
+    } else if (b.fit === 'border') issues.push('鞋码接近手册范围，建议带雪鞋试装后再决定');
+    else issues.push('当前型号没有完全合适的尺码，建议核对输入或换款');
+    return issues.join('。') + '。';
+  }
+
+  function sizeLimitReason(r) {
+    const s = r.best.s;
+    if (r.policy === 'junior') return '儿童板按孩子现在的体重选，不用为长高预留板长';
+    if (r.compact) return '这款采用短宽设计，较宽的板面能提供浮力，选码时优先核对体重和雪鞋尺码';
+    if (r.adjustment || r.alts.length) return '';
+    const longer = r.rows.filter(b => b.s.len > s.len && b.s.variant === s.variant).sort((a, b) => a.s.len - b.s.len);
+    if (!longer.length || longer.some(fit.eligible)) return '';
+    const next = longer[0], t = next.s;
+    if (r.W < t.wMin) return `${t.size} 的体重下限是 ${t.wMin} kg。你比下限轻 ${fmt(next.wGap)} kg，建议选 ${s.size}`;
+    if (!next.euIn) return `${t.size} 的最佳鞋码为 ${euRangeText(t)}，与当前鞋码相差 ${fmt(next.euGap)} 码`;
+    return '';
+  }
+
+  function selectionReason(r) {
+    const s = r.best.s;
+    if (r.manual) return compareFeel(s, r.auto.s, r.EU ? '首选' : '初选');
+    if (r.pref === 'short' && !r.adjustment) {
+      const shorter = r.alts.find(b => b.s.len < s.len && b.s.waist > s.waist);
+      if (shorter) return compareFeel(shorter.s, s);
+    }
+    const limit = sizeLimitReason(r);
+    if (limit) return limit;
+    if (r.assessment.close && !r.assessment.risk) {
+      const match = r.EU ? '体重和鞋码' : '体重';
+      const [short, long] = [s, r.alts[0].s].sort((a, b) => a.len - b.len);
+      return `两码都符合你的${match}要求。${compareFeel(short, long)}`;
+    }
+    return '';
+  }
+
+  function stanceReason(r) {
+    if (r.assessment.uncertainSpan) return '站距超出估算范围，请核对实板孔位';
+    if (r.assessment.risk) return `单侧估计出界 ${fmt(r.stanceInfo.max)} cm，请带鞋试装`;
+    if (!r.setupWeight || r.manual) return '';
+    const source = r.stanceInfo.measured ? '实测外底' : '鞋码推算的外底';
+    return `按${source}和站姿，单侧出界估计最多 ${fmt(r.stanceInfo.max)} cm`;
+  }
+
+  function sizeReason(r, inPanel) {
+    if (!fit.eligible(r.best)) return mismatchReason(r, inPanel);
+    const s = r.best.s, a = r.assessment;
+    const why = [selectionReason(r)].filter(Boolean);
     if (a.edge) why.push(edgeText(s, r.W));
-    if (a.unusual) why.push(`相对身高，这个尺码偏${s.len > r.H - 12 ? '长' : '短'}，建议对比其他型号`);
+    if (a.unusual) why.push('建议试滑确认转向和控板是否轻松');
     if (!r.EU) why.push('请补填雪鞋欧码确认宽度');
     if (r.adjustment) {
       const goal = r.pref === 'none' ? `${LEVELS[r.level]}水平` : PREF_NAME[r.pref];
       const change = r.adjustment > 0 ? '长' : '短';
-      why.push(`按${goal}，比均衡基准 ${r.base.s.size} ${change} ${Math.abs(r.adjustment)} cm`);
+      why.push(`按${goal}，比均衡基准 ${r.base.s.size} ${change} ${Math.abs(r.adjustment)} cm，${waistDifference(s, r.base.s)}`);
     }
     if (!why.length) why.push(preferenceReason(r));
     if (r.border && !r.manual && s.len - r.border.s.len >= 5) {
       why.push(`较短的 ${r.border.s.size} 与最佳鞋码差半码，需试装`);
     }
-    if (a.uncertainSpan) why.push('站距超出估算范围，请核对实板孔位');
-    else if (a.risk) why.push(`单侧估计出界 ${fmt(r.stanceInfo.max)} cm，请带鞋试装`);
-    else if (r.setupWeight && !r.manual) why.push(`已参考站姿，单侧出界估计最多 ${fmt(r.stanceInfo.max)} cm`);
+    const stance = stanceReason(r);
+    if (stance) why.push(stance);
     return `${why.join('。')}。`;
   }
 
-  function compareFeel(s, other) {
-    if (s.len === other.len) return `${s.size} 与 ${other.size} 长度相同，可按板宽和装靴余量取舍`;
-    const short = s.len < other.len ? s : other;
-    const long = short === s ? other : s;
-    return `${short.size} 短 ${long.len - short.len} cm，更易转向。${long.size} 更偏重稳定`;
+  function waistDifference(s, other) {
+    const mm = Math.round((s.waist - other.waist) * 10);
+    return mm ? `板腰${mm > 0 ? '宽' : '窄'} ${Math.abs(mm)} mm` : '板腰相同';
+  }
+
+  // 板长与板腰可能指向不同的操控取舍。只比较同款的实际尺寸，不根据后缀推断。
+  function widthTradeoff(a, b) {
+    if (a.waist === b.waist) return '';
+    const [narrow, wide] = a.waist < b.waist ? [a, b] : [b, a];
+    if (wide.len <= narrow.len) {
+      return `同样装备下，${wide.size} 装靴余量更大，换刃可能更费力`;
+    }
+    if (narrow.effEdge < wide.effEdge) return `${narrow.size} 通常更容易换刃，${wide.size} 的有效刃更长`;
+    return `${wide.size} 留给雪鞋的横向空间更大`;
+  }
+
+  function compareFeel(s, other, reference = '') {
+    const delta = s.len - other.len;
+    const length = delta ? `比${reference} ${other.size} ${delta > 0 ? '长' : '短'} ${Math.abs(delta)} cm` : `与${reference} ${other.size} 等长`;
+    const detail = `${s.size} ${length}，${waistDifference(s, other)}`;
+    const note = widthTradeoff(s, other);
+    return note ? `${detail}。${note}` : detail;
   }
 
   function edgeText(s, weight, near = true) {
@@ -566,52 +643,116 @@
     return `综合体重位置与板宽，优先考虑 ${s.size}`;
   }
 
-  // 刻度表示实际体重在手册闭区间中的位置，不表示推荐概率。
+  function evidencePart(parent, tag, text, cls) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    el.textContent = text;
+    parent.appendChild(el);
+    return el;
+  }
+
+  function rangeHint(value, low, high, unit) {
+    if (value == null) return '补填后核对';
+    if (low != null && value < low) return `低于下限 ${fmt(low - value)} ${unit}`;
+    if (high != null && value > high) return `高于上限 ${fmt(value - high)} ${unit}`;
+    if (value === low) return '正好在下限';
+    if (value === high) return '正好在上限';
+    if (high != null && low != null && value * 2 === low + high) return '区间正中';
+    const lower = high == null || (low != null && value - low < high - value);
+    return lower ? `距下限 ${fmt(value - low)} ${unit}` : `距上限 ${fmt(high - value)} ${unit}`;
+  }
+
+  function markRange(track, rail, value, start, end) {
+    if (value == null) return;
+    const outside = value < start || value > end;
+    if (outside) track.classList.add(value < start ? 'below' : 'above');
+    const marker = evidencePart(outside ? track : rail, 'i', '');
+    marker.style.left = `${100 * Math.max(0, Math.min(1, (value - start) / (end - start)))}%`;
+  }
+
+  // 闭区间按真实比例定位。开放体重保留印刷数字的刻度并向右延伸，单端鞋码借用表单边界作画幅。
+  function drawRange(meter, value, low, high, printed) {
+    const track = evidencePart(meter, 'div', '', 'fit-track');
+    track.setAttribute('aria-hidden', 'true');
+    const rail = evidencePart(track, 'div', '', 'fit-rail');
+    const start = low == null ? 24 : low;
+    let end = high == null ? 50 : high;
+    if (printed != null) end = Math.max(printed, value) + (printed - start) / 4;
+    if (low == null) rail.classList.add('open-left');
+    if (high == null) rail.classList.add('open-right');
+    const labels = evidencePart(meter, 'div', '', 'fit-ruler');
+    evidencePart(labels, 'span', low == null ? '不限' : fmt(low));
+    const right = evidencePart(labels, 'span', high == null ? '不限' : fmt(high));
+    if (printed != null) {
+      const tick = evidencePart(rail, 'span', '', 'fit-extension');
+      tick.style.left = `${100 * (printed - start) / (end - start)}%`;
+      right.textContent = `${fmt(printed)}+`;
+      right.className = 'fit-open-label';
+      right.style.left = tick.style.left;
+    }
+    markRange(track, rail, value, start, end);
+  }
+
+  function fitMeter(parent, kind, spec) {
+    const { label, current, value, low, high, printed, range, gap, unit } = spec;
+    const hint = printed != null && value >= printed ? '体重上限开放' : rangeHint(value, low, high, unit);
+    const meter = evidencePart(parent, 'div', '', `fit-meter fit-${kind}`);
+    if (gap) meter.classList.add(kind === 'boot' && gap === 0.5 ? 'border' : 'reject');
+    if (value == null) meter.classList.add('missing');
+    meter.setAttribute('role', 'img');
+    meter.setAttribute('aria-label', `${label} ${current}，手册范围 ${range}，${hint}`);
+    const head = evidencePart(meter, 'div', label, 'fit-reading');
+    evidencePart(head, 'strong', current);
+    drawRange(meter, value, low, high, printed);
+    evidencePart(meter, 'div', hint, 'fit-hint');
+  }
+
+  function evidenceRanges(box, r) {
+    const b = r.best, s = b.s;
+    const ranges = evidencePart(box, 'div', '', 'fit-ranges');
+    fitMeter(ranges, 'weight', {
+      label: '体重', current: `${fmt(r.W)} kg`, unit: 'kg', value: r.W, gap: b.wGap,
+      low: s.wMin, high: s.wOpen ? null : s.wMax, printed: s.wOpen ? s.wMax : null, range: wRangeText(s)
+    });
+    fitMeter(ranges, 'boot', {
+      label: '雪鞋', current: r.EU == null ? '未填写' : `EU ${fmt(r.EU)}`, unit: '码', value: r.EU,
+      low: s.euMin || null, high: s.euMax, gap: b.euGap, range: euRangeText(s)
+    });
+  }
+
   function renderEvidence(box, r) {
-    const a = r.assessment, b = r.best, s = b.s;
+    const a = r.assessment, b = r.best;
     box.textContent = '';
-    box.classList.toggle('watch', a.review || !fit.eligible(b));
-    box.classList.toggle('neutral', !a.review && fit.eligible(b) && (r.manual || !r.EU || a.close));
-    function part(parent, tag, text, cls) {
-      const node = document.createElement(tag);
-      node.textContent = text;
-      if (cls) node.className = cls;
-      parent.appendChild(node);
-      return node;
-    }
-    const header = part(box, 'div', '', 'fit-overview');
-    part(header, 'b', a.label);
-    part(header, 'span', a.details);
-    if (b.wIn && !s.wOpen) {
-      const rail = part(box, 'div', '', 'fit-rail');
-      rail.setAttribute('aria-hidden', 'true');
-      part(rail, 'i', '').style.left = `${b.position * 100}%`;
-    }
-    const labels = part(box, 'div', '', 'fit-ruler');
-    if (!b.wIn || s.wOpen) {
-      part(labels, 'span', wRangeText(s));
-      part(labels, 'strong', `体重 ${fmt(r.W)} kg`);
-      return;
-    }
-    part(labels, 'span', `${s.wMin} kg`);
-    part(labels, 'strong', `体重 ${fmt(r.W)} kg`);
-    part(labels, 'span', `${s.wMax} kg`);
+    box.dataset.fit = b.fit;
+    const header = evidencePart(box, 'div', '', 'fit-overview');
+    const verdict = { match: '规格匹配', unknown: '待补鞋码', border: '临界 · 需试装', reject: '不建议' };
+    let title = '仅供对照';
+    if (r.manual) title = '手动对照';
+    else if (b.fit === 'match') title = a.label;
+    else if (b.fit === 'unknown') title = '按体重初选';
+    evidencePart(header, 'b', title);
+    evidencePart(header, 'span', verdict[b.fit]);
+    if (a.review && b.fit === 'match') header.classList.add('watch');
+    evidenceRanges(box, r);
+    if (!b.widthIn) evidencePart(box, 'p', `${widthIssue(b)}（建议至少 ${fmt(r.widthMin)} cm）`, 'fit-width');
   }
 
   function alternativeDetail(r, b) {
-    const s = b.s;
-    let note = '';
-    if (r.setupWeight && b.overhang) note = `单侧估算 ${fmt(b.overhang.max)} cm`;
-    else if (b.position <= 0.1 || (!s.wOpen && b.position >= 0.9)) note = edgeText(s, r.W);
-    else if (s.len !== r.best.s.len) note = `比当前${s.len > r.best.s.len ? '长' : '短'} ${Math.abs(s.len - r.best.s.len)} cm`;
-    const specs = `${wRangeText(s)} · 板腰 ${fmt(s.waist)} cm`;
-    return note ? `${specs}\n${note}` : specs;
+    const s = b.s, current = r.best.s;
+    const delta = s.len - current.len;
+    const length = delta ? `比当前${delta > 0 ? '长' : '短'} ${Math.abs(delta)} cm` : '与当前等长';
+    const notes = [length];
+    if (b === r.auto) notes.push(waistDifference(s, current));
+    if (r.setupWeight && b.overhang) notes.push(`单侧估算 ${fmt(b.overhang.max)} cm`);
+    else if (b.position <= 0.1 || (!s.wOpen && b.position >= 0.9)) notes.push(edgeText(s, r.W));
+    return `${wRangeText(s)} · 板腰 ${fmt(s.waist)} cm\n${notes.join(' · ')}`;
   }
 
   function fillMatchRows(box, r) {
     var b = r.best, s = b.s;
     box.innerHTML = "";
-    addMatchRow(box, "滑手体重", fmt(r.W) + " kg", null);
+    const boot = r.EU == null ? '未填鞋码' : `EU ${fmt(r.EU)}`;
+    addMatchRow(box, '体重 / 雪鞋', `${fmt(r.W)} kg / ${boot}`, null);
     addMatchRow(box, "手册体重区间", wRangeText(s), b.wIn);
     addMatchRow(box, "最佳鞋码", euRangeText(s), r.EU ? b.euIn : null);
     if (r.widthMin != null) addMatchRow(box, "板腰 / 指南下限", fmt(s.waist) + " / " + fmt(r.widthMin) + " cm", b.widthIn);
@@ -696,12 +837,8 @@
         } else if (isAuto) {
           badgeText = "★ 当前推荐";
           tone = "is-rec";
-        } else if (s.len < r.best.s.len) {
-          badgeText = "偏短 · 更灵活";
-        } else if (s.len > r.best.s.len) {
-          badgeText = "偏长 · 更稳定";
         } else {
-          badgeText = variantLabel(s.variant) || "标准板宽";
+          badgeText = waistDifference(s, r.best.s);
         }
         const btn = alternativeCard(r.model, s.size, {
           badge: badgeText, tone,
@@ -722,8 +859,7 @@
       box.appendChild(list);
     }
 
-    var note = r.compact ? "这款板采用短宽设计，选码按本型号规格，不套用普通板身高比例。" : "";
-    if (r.model.audience === "儿童") note = "按孩子目前的体重选码，避免为了预留成长空间而过度加长。";
+    var note = '';
     if (r.best.fit === "reject" && !r.altModels.length && !fit.eligible(r.auto)) note = "当前系列没有找到完整匹配，请先核对输入，再考虑其他系列或实地试装。";
     $("rHeightNote").textContent = note;
     $("rHeightNote").classList.toggle("is-show", !!note);
@@ -755,10 +891,10 @@
 
   function initQuiz() {
     window.JonesQuiz(function (input, audience, split, terrain) {
-      var ranked = fit.rankModels(DATA, input, audience, split, terrain);
-      var shortlist = ranked.filter(function (a) { return fit.eligible(a.best); }).slice(0, 3);
+      const { first, shortlist } = fit.recommendationList(DATA, input, audience, split, terrain);
+      rememberAdultGroup(audience);
       shop.clearNav();
-      chooseQuizResult(ranked[0], terrain, shortlist);
+      chooseQuizResult(first, terrain, shortlist);
     }, shop.rider);
     $("quizToHome").addEventListener("click", function () {
       applyQuizToHome(state.lastResult);
@@ -781,6 +917,7 @@
 
     var numEl = $("rSizeNum");
     numEl.innerHTML = "";
+    numEl.classList.toggle('with-width', !!s.variant);
     numEl.appendChild(document.createTextNode(s.len));
     if (s.variant) {                     // 加宽 W / 超宽 UW 随大号数字显示
       var wEl = document.createElement("span");
@@ -792,14 +929,13 @@
     var badges = $("rBadges");
     badges.innerHTML = "";
     var vl = variantLabel(s.variant);
-    if (vl) addBadge(badges, vl, false);
+    if (vl) addBadge(badges, vl);
     $("rHornInfo").hidden = true;
     if (s.bigHorn) addHornBadge(badges, s);
-    if (m.updateType && (!m.newSizes || m.newSizes.includes(s.size))) addBadge(badges, m.updateType, false);
-    if (r.manual) addBadge(badges, "手动选择", true);
-    addBadge(badges, STATUS[r.best.fit], !fit.eligible(r.best));
+    if (m.updateType && (!m.newSizes || m.newSizes.includes(s.size))) addBadge(badges, m.updateType);
     renderEvidence($(r.quiz ? 'qrEvidence' : 'rEvidence'), r);
-    $("rWhy").textContent = sizeReason(r);
+    const why = sizeReason(r, true);
+    $("rWhy").textContent = why;
     $(r.quiz ? "qrSource" : "rSource").textContent = "规格取自 Jones 26–27 手册第 " + m.page + " 页 · 推荐仅供参考";
 
 
@@ -810,20 +946,24 @@
     lbl.className = "rsp-label";
     lbl.textContent = "调整尺码";
     pick.appendChild(lbl);
-    m.sizes.forEach(function (sz) {
-      var c = document.createElement("button");
-      c.type = "button";
-      c.className = "rsp-chip" + (sz.size === s.size ? " is-on" : "") + (sz.size === r.autoSize ? " is-rec" : "");
-      var grade = r.rows.find(function (b) { return b.s === sz; }).fit;
-      c.classList.add("fit-" + grade);
-      c.setAttribute("aria-label", sz.size + " " + STATUS[grade]);
-      c.textContent = (sz.size === r.autoSize && sz.size !== s.size && fit.eligible(r.auto) ? "★" : "") + sz.size;
-      c.addEventListener("click", function () {
-        state.manualSize = (sz.size === r.autoSize) ? null : sz.size;
+    for (const row of r.rows) {
+      const sz = row.s;
+      const selected = sz === s;
+      const recommended = row === r.auto && fit.eligible(row);
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = `rsp-chip fit-${row.fit}`;
+      c.classList.toggle('is-on', selected);
+      c.classList.toggle('is-rec', recommended);
+      c.setAttribute('aria-pressed', String(selected));
+      c.setAttribute('aria-label', `${sz.size} ${STATUS[row.fit]}`);
+      c.textContent = recommended && !selected ? `★${sz.size}` : sz.size;
+      c.addEventListener('click', () => {
+        state.manualSize = row === r.auto ? null : sz.size;
         rerunMatch();
       });
       pick.appendChild(c);
-    });
+    }
 
     // 匹配依据行（普通模式与问卷模式共用，容器不同）
     fillMatchRows(r.quiz ? $("qrMatchRows") : $("rMatchRows"), r);
@@ -872,8 +1012,8 @@
     if (isQuiz) {
       var rating = fit.terrainRating(m, r.terrain);
       $("qrStatus").textContent = r.best.fit === "reject" ? "没有合适尺码 · 以下仅供对照" : STATUS[r.best.fit];
-      $("rqwText").textContent = sizeReason(r) + "\n" + m.displayName + " · " + m.tag +
-        (rating ? "\n手册地形评分　" + rating.l + " " + rating.v + "/10" : "");
+      const terrain = rating ? `\n手册地形评分　${rating.l} ${rating.v}/10` : '';
+      $('rqwText').textContent = `${why}\n${m.displayName} · ${m.tag}${terrain}`;
       renderQuizCard(r);
     }
     shop.result(r, skipRecord);
@@ -896,9 +1036,9 @@
     box.appendChild(button);
   }
 
-  function addBadge(box, text, gold) {
+  function addBadge(box, text) {
     var b = document.createElement("span");
-    b.className = "badge" + (gold ? " bh" : "");
+    b.className = "badge";
     b.textContent = text;
     box.appendChild(b);
   }
@@ -1555,8 +1695,8 @@
     meta.className = "rc-sv-meta";
     var parts = [
       isGoofy ? "右脚前" : "左脚前",
-      "站距 " + fmt(info.span) + " cm",
-      "外底" + (info.measured ? "实测 " : "估算 ") + Math.round(info.length * 10) + " mm"
+      `站距 ${fmt(info.span)} cm`,
+      `${info.measured ? '外底实测' : `按 EU ${fmt(r.EU)} 估计外底长`} ${Math.round(info.length * 10)} mm`
     ];
     if (info.offset) {
       var mm = Math.round(Math.abs(info.offset) * 10);
@@ -1822,21 +1962,7 @@
 
 
   function applyQuizToHome(r) {
-    state.audience = "全部";
-    var chips = $("audienceChips").querySelectorAll(".chip");
-    for (var i = 0; i < chips.length; i++) {
-      chips[i].classList.toggle("is-on", chips[i].getAttribute("data-aud") === "全部");
-    }
-    renderModelSelect();
-    if (r.model) {
-      var sel = $("modelSelect");
-      for (var k = 0; k < sel.options.length; k++) {
-        if (sel.options[k].value === r.model.name) { sel.selectedIndex = k; break; }
-      }
-      state.model = findModel(sel.value) || r.model;
-    }
-    state.manualSize = null;
-    renderModelMeta();
+    restoreAudienceAndModel('全部', r.model);
     applyRider(r);
   }
 
@@ -1879,15 +2005,7 @@
     for (var i = 0; i < chips.length; i++) {
       chips[i].classList.toggle("is-on", chips[i].getAttribute("data-aud") === state.audience);
     }
-    renderModelSelect();
-    if (model) {
-      var sel = $("modelSelect");
-      for (var k = 0; k < sel.options.length; k++) {
-        if (sel.options[k].value === model.name) { sel.selectedIndex = k; break; }
-      }
-      state.model = findModel(sel.value) || model;
-    }
-    renderModelMeta();
+    renderModelSelect(model);
   }
 
   function snapshotPage() {
@@ -1897,6 +2015,7 @@
       manualSize: state.manualSize,
       returnTab: state.returnTab,
       audience: state.audience,
+      adultAudience: state.adultAudience,
       model: state.model,
       prefManual: state.prefManual,
       bodyTouched: state.bodyTouched,
@@ -1908,6 +2027,7 @@
 
   function restorePage(snap) {
     if (!snap) return;
+    rememberAdultGroup(snap.adultAudience);
     if (!snap.inResult || !snap.lastResult) {
       document.body.classList.remove("in-result");
       $("resultView").classList.remove("is-show");
@@ -2097,11 +2217,12 @@
     window.JonesPlatform.layout(host);
     shop = window.JonesShop({
       host: host,
-      input: formInput, model: function () { return state.model; },
+      input: formInput, model: function () { return state.model; }, rankingAudience,
       current: function () { return document.body.classList.contains("in-result") ? state.lastResult : null; },
       snapshotPage: snapshotPage, restorePage: restorePage,
       apply: applyRider,
-      home: function (r, model) {
+      home: function (r, model, audience) {
+        rememberAdultGroup(audience);
         if (model) applyQuizToHome(Object.assign({ model: model }, r));
         else applyRider(r);
         $('backBtn').click();
@@ -2118,7 +2239,7 @@
         state.returnTab = fromTab || null;
         rerunMatch();
       },
-      terrainFor: terrainFor, wRange: wRangeText, euRange: euRangeText, reason: sizeReason,
+      terrainFor: terrainFor, wRange: wRangeText, euRange: euRangeText, reason: sizeReason, widthTradeoff,
       status: STATUS, levels: LEVELS, styles: STYLES, prefs: PREF_NAME, toast: toast
     });
     shop.bindFinder($("modelSelect"), $("modelTrigger"), {

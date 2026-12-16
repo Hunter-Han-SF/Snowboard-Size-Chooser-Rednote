@@ -106,7 +106,7 @@
               <span class="bp-glow"></span>
               <img id="bpImg" alt="雪板产品图" />
               <span class="xr-glint" aria-hidden="true"></span>
-              <span class="xr-badge"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4M1 10h18"/></svg>X 光透视</span>
+              <span class="xr-badge"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4M1 10h18"/></svg>结构透视</span>
             </button>
             <div class="bp-info">
               <div class="bp-name" id="bpName"></div>
@@ -206,16 +206,16 @@
           <button class="chip is-on" data-level="mid">进阶</button>
           <button class="chip" data-level="pro">高阶</button>
         </div>
-        <p class="field-hint level-hint">先核对手册规格，再按操控偏好微调板长。选均衡时参考滑行水平，不会为追求长短强行跳码。</p>
+        <p class="field-hint level-hint">先核对体重、鞋码和板腰，再按操控偏好微调。均衡模式会参考滑行水平。</p>
         <div class="pref-grid" id="prefGrid">
           <button class="pref is-on" data-pref="none">
             <b>均衡</b><span>结合水平选码</span>
           </button>
           <button class="pref" data-pref="short">
-            <b>灵活优先</b><span>偏短，易转向</span>
+            <b>灵活优先</b><span>重视快速换刃</span>
           </button>
           <button class="pref" data-pref="long">
-            <b>稳定优先</b><span>偏长，重支撑</span>
+            <b>稳定优先</b><span>重视高速支撑</span>
           </button>
         </div>
 
@@ -280,7 +280,7 @@
               <div class="rc-badges" id="rBadges"></div>
             </div>
             <p class="rc-horn-info" id="rHornInfo" hidden></p>
-            <div class="fit-evidence" id="rEvidence"></div>
+            <div class="fit-evidence" id="rEvidence" role="status" aria-atomic="true"></div>
             <p class="rc-why" id="rWhy" aria-live="polite"></p>
           </div>
 
@@ -324,7 +324,7 @@
 
           <div class="r-quiz-why" id="rQuizWhy">
             <div class="rqw-title">选板依据</div>
-            <div class="fit-evidence" id="qrEvidence"></div>
+            <div class="fit-evidence" id="qrEvidence" role="status" aria-atomic="true"></div>
             <p class="rqw-text" id="rqwText"></p>
           </div>
 
@@ -381,8 +381,8 @@
   <section id="xrayView" class="shop" role="dialog" aria-modal="true" aria-labelledby="xrName" hidden>
     <div class="shop-sheet">
       <header class="shop-header">
-        <div><small>JONES　/　X-RAY　构造透视</small><h2 id="xrName"></h2></div>
-        <button type="button" id="xrClose" aria-label="关闭构造透视"><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+        <div><small>JONES　/　结构透视</small><h2 id="xrName"></h2></div>
+        <button type="button" id="xrClose" aria-label="关闭结构透视"><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
       </header>
       <div class="xr-body">
         <div class="shop-tabs" id="xrModes" role="group" aria-label="透视方式">

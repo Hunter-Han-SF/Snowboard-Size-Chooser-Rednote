@@ -136,6 +136,69 @@ test('单侧出界分开计算，包含居中偏移和真实外底，不能倒�
   assert.equal(shifted.front.toe - shifted.front.heel, 1);
 });
 
+test('相邻尺码的取舍服从体重、板腰、鞋码和灵活偏好', () => {
+  const howler = find('Men’s Howler');
+  const initial = fit.sizeFor(howler, input(78, 42, 175));
+  assert.equal(initial.autoSize, '155');
+  assert.equal(initial.best.fit, 'match');
+  for (const EU of [null, 41.5, 42, 42.5, 43, 43.5]) {
+    const rider = input(78, EU, 177);
+    const r = fit.sizeFor(howler, rider);
+    assert.equal(r.best.fit, EU == null ? 'unknown' : 'match');
+    assert.ok(!('heightRef' in r) && !('heightFrom' in r));
+    assert.equal(r.alts[0].s.size, '155');
+    assert.equal(r.autoSize, '158');
+    assert.equal(fit.sizeFor(howler, { ...rider, pref: 'short' }).autoSize, '155');
+    const manual = fit.sizeFor(howler, rider, '155');
+    assert.equal(manual.autoSize, '158');
+    assert.ok(manual.manual && manual.best.wIn);
+  }
+  const wide = fit.sizeFor(howler, input(78, 44, 177));
+  assert.equal(wide.autoSize, '157W');
+  assert.equal(wide.rows.find(b => b.s.size === '158').fit, 'reject');
+  const light = fit.sizeFor(find('Men’s Mountain Twin'), input(65, 42, 185));
+  assert.equal(light.autoSize, '157');
+  assert.equal(light.rows.find(b => b.s.size === '160').wGap, 2);
+  for (const H of [177, 190, 205]) {
+    const rejected = fit.sizeFor(howler, input(72.9, 42, H), '158');
+    assert.equal(rejected.best.fit, 'reject');
+    assert.notEqual(rejected.autoSize, '158');
+    assert.ok(rejected.alts.every(b => b.wIn));
+    const noMatch = fit.sizeFor(howler, input(45, 42, H));
+    assert.ok(!fit.eligible(noMatch.best) && !noMatch.alts.length);
+  }
+});
+
+test('灵活偏好不能仅因板长缩短而换到更宽的板腰，保留实际装靴需求', () => {
+  const model = find('Men’s Howler');
+  const r = fit.sizeFor(model, { ...input(82, 44), pref: 'short' });
+  assert.equal(r.base.s.size, '161');
+  assert.equal(r.autoSize, '161');
+  const wide = r.rows.find(b => b.s.size === '157W');
+  assert.ok(fit.eligible(wide) && wide.s.len < r.base.s.len && wide.s.waist > r.base.s.waist);
+  assert.equal(wide.allowed, false);
+  assert.equal(fit.sizeFor(model, { ...input(78, 44, 177), pref: 'short' }).autoSize, '157W');
+  const manual = fit.sizeFor(model, input(78, 42.5, 177), '157W');
+  assert.equal(manual.autoSize, '158');
+  assert.equal(manual.best.fit, 'match');
+  assert.equal(Math.round((manual.best.s.waist - manual.auto.s.waist) * 10), 7);
+  assert.equal(manual.best.s.effEdge - manual.auto.s.effEdge, -1);
+});
+
+test('连续输入下选码保持稳定，复核不得跨过合格的宽版', () => {
+  const pro = find('Men’s Mountain Twin Pro');
+  for (const H of [180, 185, 190, 195]) assert.equal(fit.sizeFor(pro, input(75, 42, H)).autoSize, '160');
+  for (const [name, H, W] of [['Men’s Frontier 2.0', 184, 82], ['Men’s Howler', 183, 88]]) {
+    const sizes = [W, W + 1].map(w => fit.sizeFor(find(name), input(w, 44.5, H)).best.s.len);
+    assert.ok(sizes[0] <= sizes[1], `${name} ${sizes}`);
+  }
+  for (const name of ['Storm Chaser', 'TwinCraft', 'Hovercraft 2.0', 'Youth Prodigy']) {
+    const model = find(name);
+    const r = fit.sizeFor(model, input(65, 41, 193));
+    assert.equal(r.autoSize, fit.sizeFor(model, input(65, 41, 152)).autoSize);
+  }
+});
+
 test('V2.4 权衡体重位置和实际长度，稳定偏好不强制跨过 8 cm', () => {
   const frontier = find('Men’s Frontier 2.0');
   const settings = input(76, 44);
@@ -209,6 +272,46 @@ test('逐板校验所有规格边界，不能漏掉可用尺码', () => {
       }
     }
   }
+});
+
+test('问卷采用确认的前三型号，按当前输入重算尺码，缺位只补合格项', () => {
+  const quiz = (W, EU, level = 'mid', terrain = 'freeride') => {
+    const r = { ...input(W, EU, 177), level, style: terrain };
+    return fit.recommendationList(data, r, '男款', false, terrain).shortlist;
+  };
+  const picks = items => items.map(r => `${r.model.name} ${r.autoSize}`);
+  assert.deepEqual(picks(quiz(78, 42.5)), ['Men’s Howler 158', 'Men’s Stratos 159', 'Men’s Flagship 164']);
+  assert.deepEqual(picks(quiz(65, 42)), ['Men’s Howler 152', 'Men’s Stratos 156', 'Men’s Flagship 161']);
+  assert.deepEqual(picks(quiz(70, 45)), ['Men’s Stratos 158W', 'Men’s Flagship 159W', 'Hovercraft 2.0 156']);
+  assert.deepEqual(picks(quiz(50, 37)), ['Hovercraft 2.0 144']);
+  assert.deepEqual(quiz(20, 29), []);
+  const skipped = quiz(78, null);
+  assert.deepEqual(picks(skipped), ['Men’s Howler 158', 'Men’s Stratos 159', 'Men’s Flagship 161']);
+  assert.ok(skipped.every(r => r.best.fit === 'unknown'));
+  assert.deepEqual(picks(quiz(78, 42.5, 'new', 'all')), ['Men’s Rally Cat 158', 'Men’s Mountain Twin 157', 'Men’s Frontier 2.0 159']);
+  assert.ok(!quiz(68, 44, 'new', 'all').some(r => r.model.name === 'Men’s Ultralight Project X'));
+});
+
+test('型号对比使用问卷场景，儿童固定均衡，成人道内、分离板和儿童玩法均有对应分组', () => {
+  function names(who, split, terrain, args) {
+    return fit.recommendationList(data, args, who, split, terrain).shortlist.map(r => r.model.name);
+  }
+  const adult = input(78, 42.5, 177);
+  const child = { ...input(48, 38, 148), pref: 'short' };
+  assert.deepEqual(names('男款', false, 'piste', adult), ['Men’s Howler', 'Men’s Aviator 2.0', 'Men’s Stratos']);
+  assert.deepEqual(names('男款', true, 'surf', adult), ['Men’s Howler Split', 'Men’s Solution', 'Hovercraft 2.0 Split']);
+  assert.deepEqual(names('男款', true, 'park', adult), names('男款', true, 'all', adult));
+  assert.deepEqual(names('儿童', false, 'all', child), ['Mountain Twin Junior', 'Twin Sister Junior', 'Youth Prodigy']);
+  assert.deepEqual(names('儿童', false, 'surf', child), ['Flagship Junior', 'Mountain Twin Junior', 'Twin Sister Junior']);
+  assert.deepEqual(names('儿童', true, 'all', child), ['Solution Junior']);
+});
+
+test('精确选码的其他符合条件型号仍排除来源型号并保留原评分顺序', () => {
+  const source = find('Men’s Mountain Twin');
+  const ranked = fit.rankModels(data, input(78, 42.5, 177), '男款', false, 'freeride', source);
+  assert.ok(!ranked.some(r => r.model === source));
+  const scores = ranked.filter(r => fit.eligible(r.best)).map(r => r.styleScore);
+  assert.deepEqual(scores, scores.slice().sort((a, b) => b - a));
 });
 
 test('问卷排序尊重人群和分离板限制，体重或宽度冲突不能被玩法加分覆盖', () => {

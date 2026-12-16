@@ -28,7 +28,11 @@ async function slide(page, selector, percent) {
 async function single(page) {
   await page.fill('#weightVal', '72.5');
   await switchTo(page, 'Men’s Stratos');
+  assert.equal(await page.textContent('.xr-badge'), '结构透视');
+  assert.equal(await page.getAttribute('#xrayOpen', 'aria-label'), 'Men’s Stratos，查看结构透视');
   await page.tap('#bpImg');
+  assert.match(await page.innerText('#xrayView .shop-header small'), /结构透视/);
+  assert.equal(await page.getAttribute('#xrClose', 'aria-label'), '关闭结构透视');
   const scroll = await page.evaluate(() => window.scrollY);
   assert.equal(await page.textContent('#xrName'), 'Men’s Stratos');
   assert.match(await page.textContent('#xrPage'), /P58/);
@@ -96,11 +100,23 @@ async function compare(page) {
   await switchTo(page, 'Men’s Stratos');
   await page.tap('.shop-nav [data-tool=models]');
   const choose = (i, name) => page.selectOption(`#compareModel${i}`, name);
-  if (await page.locator('#compareModel2').count() && await page.inputValue('#compareModel2')) await choose(2, '');
-  await choose(1, 'Men’s Flagship');
+  // 首页选中 Stratos 也仍按全山进阶均衡生成前三。随后手动设定透视测试阵容。
+  assert.deepEqual(await page.locator('.lineup select[id^=compareModel]').evaluateAll(els => els.map(el => el.value)),
+    ['Men’s Howler', 'Men’s Aviator 2.0', 'Men’s Stratos']);
   await choose(2, 'Hovercraft 2.0');
+  await choose(1, 'Men’s Flagship');
+  await choose(0, 'Men’s Stratos');
   assert.equal(await page.locator('.xr-track').count(), 0);
+  assert.equal(await page.getAttribute('.xr-toggle', 'aria-checked'), 'false');
+  assert.match(await page.innerText('.xr-toggle'), /结构透视对比.*3 款同步扫描.*开启/s);
+  const sources = await page.locator('.xr-sample-core img').evaluateAll(async images => {
+    await Promise.all(images.map(img => img.decode()));
+    return images.map(img => img.src.split('/').pop());
+  });
+  assert.deepEqual(sources, ['mens-stratos.webp', 'mens-flagship.webp', 'hovercraft-2-0.webp']);
   await page.tap('.xr-toggle');
+  assert.equal(await page.getAttribute('.xr-toggle', 'aria-checked'), 'true');
+  assert.equal(await page.innerText('.xr-action'), '收起');
   const stage = '.xr-comparison .xr-stage';
   assert.equal(await page.locator('.xr-deck').count(), 3);
   assert.match(await page.textContent('.xr-section'), /动力板芯.*控制型板芯.*Speed Hull/);
@@ -109,12 +125,14 @@ async function compare(page) {
   assert.equal(new Set(cuts).size, 1);
   assert.notEqual(cuts[0], 'none');
   const before = await value(page, stage);
+  assert.equal(await page.locator('.xr-sample').evaluate(el => Math.round(parseFloat(el.style.getPropertyValue('--cut')))), Number(before));
   await page.selectOption('#compareSize0', '159');
   await page.selectOption('#compareBase', '1');
   await page.click('.diff-toggle');
   assert.equal(await page.locator('.xr-section .is-equal:visible').count(), 0);
   await choose(2, '');
   assert.equal(await page.locator('.xr-deck').count(), 2);
+  assert.equal(await page.locator('.xr-sample-core img').count(), 2);
   assert.equal(await value(page, stage), before);
   await slide(page, stage, 75);
   const pairDepth = await value(page, stage);
@@ -122,6 +140,7 @@ async function compare(page) {
   await page.fill('#finderQuery', 'Kids Happy Mountain Package');
   await page.locator('.finder-row:enabled').first().tap();
   assert.match(await page.locator('.xr-blue').last().getAttribute('src'), /kids-happy-mountain\.webp/);
+  assert.match(await page.locator('.xr-sample-core img').last().getAttribute('src'), /kids-happy-mountain\.webp/);
   assert.equal(await value(page, stage), pairDepth);
   await page.tap('.xr-toggle');
   assert.equal(await page.locator('.xr-deck').count(), 0);
@@ -156,6 +175,48 @@ async function layout(page) {
     assert.deepEqual(issues, [], `${width}x${height} ${issues}`);
   }
   await page.tap('#xrClose');
+}
+
+async function comparePreview(page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.tap('.shop-nav [data-tool=models]');
+  const banner = page.locator('.xr-toggle');
+  assert.equal(await banner.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+  for (const [width, height] of [[320, 568], [390, 844], [430, 932], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(await banner.evaluate(el => {
+      const caption = el.querySelector('.xr-caption');
+      const action = el.querySelector('.xr-action').getBoundingClientRect();
+      return caption.scrollWidth <= caption.clientWidth && caption.getBoundingClientRect().right <= action.left &&
+        action.right <= el.getBoundingClientRect().right && el.clientHeight >= 58;
+    }), `结构透视入口 ${width}px`);
+  }
+  await page.tap('#shopClose');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.tap('.shop-nav [data-tool=models]');
+  const cuts = await banner.evaluate(el => {
+    const effects = el.getAnimations({ subtree: true });
+    const layer = el.querySelector('.xr-sample-core');
+    const beam = el.querySelector('.xr-beam');
+    if (effects.length !== 2 || effects.some(e => e.effect.getTiming().iterations !== 2)) return [];
+    return [.24, .67].map(t => {
+      for (const effect of effects) {
+        effect.pause();
+        effect.currentTime = effect.effect.getTiming().duration * t;
+      }
+      return [getComputedStyle(layer).clipPath, beam.getBoundingClientRect().y];
+    });
+  });
+  assert.equal(cuts.length, 2);
+  assert.notEqual(cuts[0][0], cuts[1][0]);
+  assert.ok(cuts[1][1] > cuts[0][1] + 35);
+  await banner.tap({ position: { x: 35, y: 32 } });
+  assert.equal(await value(page, '.xr-comparison'), '59');
+  await banner.press('Space');
+  assert.equal(await banner.getAttribute('aria-checked'), 'false');
+  assert.equal(await banner.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+  await page.tap('#shopClose');
 }
 
 async function previewMotion(page) {
@@ -200,7 +261,7 @@ async function motion(page) {
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', req => { if (/^https?:/.test(req.url())) errors.push(req.url()); });
     page.setDefaultTimeout(6000);
-    for (const run of [single, catalog, compare, layout, previewMotion, motion]) {
+    for (const run of [single, catalog, compare, layout, previewMotion, motion, comparePreview]) {
       await page.goto(url);
       await run(page);
       assert.deepEqual(errors, []);

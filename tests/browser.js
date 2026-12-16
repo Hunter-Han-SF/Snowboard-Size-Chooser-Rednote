@@ -46,7 +46,7 @@ async function homeLayout(page) {
     assert.deepEqual(layout.overflow, []);
     assert.ok(layout.separate && layout.titleHeight <= 32, `首页标题在 ${width}px 需保持一行`);
     assert.ok(layout.height <= 125 && layout.start < 330 && layout.search < 440, `首页首屏过高 ${width}px`);
-    if (width === 390) assert.ok(layout.badge <= height, '常规竖屏可直接点按 X 光透视');
+    if (width === 390) assert.ok(layout.badge <= height, '常规竖屏可直接点按结构透视');
   }
   for (const audience of ['女款', '儿童', '通用', '男款', '全部']) {
     await page.click(`[data-aud="${audience}"]`);
@@ -65,15 +65,20 @@ async function catalogLabels(page) {
   await page.click('#matchBtn');
   assert.equal(await page.textContent('#rSizeNum'), '164W');
   assert.match(await page.innerText('#rMatchRows'), /73–95\+ kg ✓/);
-  assert.equal(await page.locator('#rEvidence .fit-rail').count(), 0);
-  assert.match(await page.innerText('#rEvidence'), /73–95\+ kg/);
-  assert.match(await page.innerText('#rBadges'), /规格匹配/);
+  assert.equal(await page.locator('#rEvidence .fit-rail i').count(), 2);
+  assert.match(await page.getAttribute('#rEvidence .fit-weight', 'aria-label'), /73–95\+ kg.*上限开放/);
+  assert.ok(await page.locator('.fit-weight .fit-extension').evaluate(tick =>
+    tick.getBoundingClientRect().left < tick.parentElement.querySelector('i').getBoundingClientRect().left + 5.5));
+  assert.match(await page.innerText('#rEvidence'), /规格匹配/);
   await page.click('#backBtn');
   await page.selectOption('#modelSelect', 'Men’s Rally Cat');
   await page.fill('#weightVal', '70');
   await page.click('#matchBtn');
   await pick('155W');
-  assert.match(await page.innerText('#rBadges'), /BIG HORN.*不建议/s);
+  assert.match(await page.innerText('#rBadges'), /BIG HORN/);
+  assert.doesNotMatch(await page.innerText('#rBadges'), /手动|不建议|对照/);
+  assert.match(await page.innerText('#rEvidence'), /手动对照.*不建议.*高于上限 0.5 码.*建议窄 5 mm/s);
+  assert.equal(await page.locator('#rEvidence .fit-weight .fit-rail i').count(), 1);
   await page.click('#rBadges .horn-badge');
   assert.match(await page.innerText('#rHornInfo'), /25\.8 cm.*EU 42\.5–44\.5/);
   await pick('154');
@@ -90,6 +95,71 @@ async function catalogLabels(page) {
   await page.click('#backBtn');
 }
 
+async function heightAndRanges(page) {
+  const pick = size => page.click(`#rSizePick [aria-label^="${size} "]`);
+  const panel = page.locator('#rEvidence');
+  const position = kind => panel.locator(`.fit-${kind} .fit-rail i`).evaluate(dot => {
+    const rail = dot.parentElement.getBoundingClientRect(), box = dot.getBoundingClientRect();
+    return (box.left + box.width / 2 - rail.left) / rail.width;
+  });
+  await page.selectOption('#modelSelect', 'Men’s Howler');
+  await page.fill('#heightVal', '177');
+  await page.fill('#weightVal', '78');
+  await page.selectOption('#bootSelect', '42.5');
+  await page.click('#matchBtn');
+  assert.equal(await page.innerText('#rSizeNum'), '158');
+  assert.match(await panel.innerText(), /两码接近.*规格匹配.*距下限 5 kg.*距下限 1 码/s);
+  assert.match(await page.innerText('#rWhy'), /体重和鞋码.*155 比 158 短 3 cm，板腰窄 3 mm.*换刃.*有效刃/);
+  assert.doesNotMatch(await page.innerText('#resultCard'), /身高|参考值|比参考/);
+  assert.ok(Math.abs(await position('boot') - 1 / 3) < 0.01);
+  await pick('155');
+  assert.ok(Math.abs(await position('weight') - 14 / 22) < 0.01);
+  assert.match(await panel.innerText(), /手动对照.*距上限 8 kg/s);
+  assert.match(await page.innerText('#rWhy'), /155 比首选 158 短 3 cm，板腰窄 3 mm/);
+  assert.doesNotMatch(await page.innerText('#resultCard'), /身高|参考值|比参考/);
+  await pick('157W');
+  assert.match(await page.innerText('#rWhy'), /157W 比首选 158 短 1 cm，板腰宽 7 mm.*换刃可能更费力/);
+  assert.doesNotMatch(await page.innerText('#rWhy'), /更灵活|更容易换刃/);
+  assert.match(await page.innerText('#rAlt [data-alt-size="158"]'), /比当前长 1 cm · 板腰窄 7 mm/);
+  await page.click('#compareSizes');
+  assert.match(await page.innerText('.pair-summary'), /长 1 cm.*窄 7 mm.*157W.*换刃可能更费力/s);
+  await page.click('#shopClose');
+  await pick('160W');
+  assert.match(await panel.innerText(), /手动对照.*不建议.*距下限 5 kg.*低于下限 2 码/s);
+  assert.match(await page.innerText('#rBadges'), /BIG HORN/);
+  assert.doesNotMatch(await page.innerText('#rBadges'), /手动|不建议/);
+  assert.equal(await panel.locator('.fit-weight .fit-rail i').count(), 1);
+  assert.equal(await panel.locator('.fit-boot .below > i').count(), 1);
+  await pick('158');
+  assert.doesNotMatch(await panel.innerText(), /手动|不建议|外底估算|已填鞋码/);
+  await page.click('#backBtn');
+  await page.fill('#weightVal', '70');
+  await page.click('#matchBtn');
+  await pick('158');
+  assert.match(await panel.innerText(), /不建议.*低于下限 3 kg/s);
+  assert.ok(Math.abs(await position('boot') - 1 / 3) < 0.01);
+  await page.click('#backBtn');
+  await page.selectOption('#modelSelect', 'Men’s Mountain Twin');
+  await page.fill('#heightVal', '185');
+  await page.fill('#weightVal', '65');
+  await page.selectOption('#bootSelect', '42');
+  await page.click('#matchBtn');
+  assert.equal(await page.innerText('#rSizeNum'), '157');
+  assert.match(await page.innerText('#rWhy'), /160.*67 kg.*轻 2 kg/);
+  await page.click('#backBtn');
+  await page.selectOption('#modelSelect', 'Hovercraft 2.0');
+  await page.fill('#weightVal', '52');
+  await page.selectOption('#bootSelect', '39.5');
+  await page.click('#matchBtn');
+  assert.match(await page.innerText('#rWhy'), /短宽设计/);
+  assert.doesNotMatch(await page.innerText('#resultCard'), /身高|参考值|比参考/);
+  await pick('144');
+  assert.equal(await panel.locator('.fit-boot .open-left').count(), 1);
+  assert.match(await panel.innerText(), /区间正中.*正好在上限/s);
+  assert.match(await page.innerText('#rWhy'), /144 比首选 148 短 4 cm/);
+  assert.doesNotMatch(await page.innerText('#resultCard'), /身高|参考值|比参考/);
+}
+
 async function sizing(page) {
   const choose = value => page.selectOption('#bootSelect', value);
   await page.selectOption('#modelSelect', 'Men’s Frontier 2.0');
@@ -99,7 +169,7 @@ async function sizing(page) {
   assert.equal(await page.textContent('#rSizeNum'), '158W');
   assert.match(await page.innerText('#rWhy'), /155W.*上限 1 kg/);
   assert.match(await page.innerText('#rEvidence'), /首选明确/);
-  assert.equal(await page.locator('#rEvidence .fit-rail').count(), 1);
+  assert.equal(await page.locator('#rEvidence .fit-rail').count(), 2);
   await page.click('#backBtn');
   await page.click('[data-pref=short]');
   await page.click('#matchBtn');
@@ -129,8 +199,8 @@ async function sizing(page) {
   await page.fill('#stanceSpan', '54');
   await page.click('#matchBtn');
   assert.equal(await page.textContent('#rSizeNum'), '158W');
-  assert.match(await page.innerText('#rEvidence'), /实测外底/);
-  assert.match(await page.innerText('#rWhy'), /1\.8 cm/);
+  assert.doesNotMatch(await page.innerText('#rEvidence'), /已填鞋码|外底估算|实测外底/);
+  assert.match(await page.innerText('#rWhy'), /实测外底.*1\.8 cm/);
   await page.click('#compareSizes');
   assert.equal(await page.inputValue('#compareSize0'), '158W');
   assert.equal(await page.inputValue('#compareSize1'), '159');
@@ -139,7 +209,9 @@ async function sizing(page) {
   await choose('');
   await page.click('#matchBtn');
   assert.match(await page.innerText('#rEvidence'), /待补鞋码/);
-  assert.match(await page.innerText('#rBadges'), /待确认鞋码/);
+  assert.equal(await page.locator('#rEvidence .fit-boot i').count(), 0);
+  assert.equal(await page.locator('#rEvidence .fit-weight i').count(), 1);
+  assert.doesNotMatch(await page.innerText('#rBadges'), /鞋码/);
 }
 
 async function exercise(page) {
@@ -162,6 +234,8 @@ async function exercise(page) {
     items.map(item => item.dataset.optId)), ['female']);
   await quiz(page, 'male', 175, 75.5, 44.5, false, 'all');
   assert.match(await page.innerText('#qrMatchRows'), /75\.5 kg/);
+  assert.equal(await page.locator('#qrEvidence .fit-track i').count(), 2);
+  assert.doesNotMatch(await page.innerText('#rQuizWhy'), /已填鞋码|外底估算|身高|参考值|比参考/);
   const ranked = await page.locator('#rqaList .rqa-name').allTextContents();
   assert.equal(new Set(ranked).size, 3);
   await page.click('#rqaList button:nth-child(2)');
@@ -235,7 +309,7 @@ async function exercise(page) {
   await page.selectOption('#bootSelect', '44');
   await page.click('#matchBtn');
   assert.equal(await page.innerText('#rSizeNum'), '159W');
-  assert.match(await page.innerText('#rBadges'), /临界/);
+  assert.match(await page.innerText('#rEvidence'), /临界.*低于下限 0.5 码/s);
   await page.click('#backBtn');
   await page.fill('#weightVal', '73');
   await page.click('#matchBtn');
@@ -270,7 +344,8 @@ async function exercise(page) {
   }));
   assert.equal(await page.isVisible('#rAlt'), false);
   await page.click('[aria-label^="158 "]');
-  assert.match(await page.innerText('#rWhy'), /建议窄 14 mm/);
+  assert.match(await page.innerText('#rEvidence'), /建议窄 14 mm/);
+  assert.match(await page.innerText('#rWhy'), /同款 159W/);
   await page.evaluate(() => {
     window.draft = null;
     window.cardText = [];
@@ -293,7 +368,8 @@ async function exercise(page) {
   await page.click('#backBtn');
   await page.selectOption('#bootSelect', '46');
   await page.click('#matchBtn');
-  assert.match(await page.innerText('#rBadges'), /不建议/);
+  assert.match(await page.innerText('#rEvidence'), /不建议/);
+  assert.equal(await page.locator('#rSizePick .is-rec').count(), 0);
   const alternatives = await page.locator('#crossList button').evaluateAll(cards => cards.map(card => {
     const name = card.querySelector('.rc-alt-name').textContent;
     const art = card.querySelector('.rc-alt-board');
@@ -306,7 +382,7 @@ async function exercise(page) {
   await page.click('#crossList button:first-child');
   assert.equal(await page.inputValue('#modelSelect'), alternatives[0].name);
   assert.equal(await page.innerText('#rSizeNum'), alternatives[0].size);
-  assert.match(await page.innerText('#rBadges'), /规格匹配/);
+  assert.match(await page.innerText('#rEvidence'), /规格匹配/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
@@ -336,6 +412,8 @@ async function main() {
     await page.goto(pathToFileURL(path.resolve(process.argv[2] || 'minitool/index.html')).href);
     await homeLayout(page);
     await catalogLabels(page);
+    await page.reload();
+    await heightAndRanges(page);
     await page.reload();
     await sizing(page);
     await page.reload();

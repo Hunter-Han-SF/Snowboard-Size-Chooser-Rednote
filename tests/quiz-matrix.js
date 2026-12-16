@@ -1,24 +1,49 @@
-/* node tests/quiz-matrix.js
- * 固定输入网格检验是否遗漏匹配型号。各输入等权，不代表真实滑手分布。
+/* node tests/quiz-matrix.js [解压目录]
+ * 独立检查前三名的规格、顺序和补位。各输入等权，不代表真实滑手分布。
  */
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const models = require('../data/jones-specs.json');
-const fit = require('../tmp/gen_extract.js');
-const data = globalThis.JONES_DATA;
+const priorities = require('../data/quiz-priorities.json');
+const assets = path.resolve(process.argv[2] || 'minitool', 'assets');
+globalThis.window = globalThis;
+require(path.join(assets, 'data.js'));
+require(path.join(assets, 'recommend.js'));
+const { JONES_DATA: data, JonesFit: fit } = globalThis;
+assert.deepEqual(globalThis.JONES_QUIZ_PRIORITIES, priorities);
+assert.equal(Object.keys(priorities).length, 159);
+assert.equal(Object.values(priorities).flat().length, 459);
 
 function candidates(who, split, W, EU) {
   const minWidth = fit.minWaistForEU(EU) || 0;
-  const found = new Set();
+  const found = new Map();
   for (const m of models) {
     if (m.is_split !== split) continue;
     if (m.audience !== who && !(m.audience === '通用' && who !== '儿童')) continue;
     for (const s of m.sizes) {
       if (W < s.weight_kg_min || (!s.weight_kg_open && W > s.weight_kg_max)) continue;
       if (EU !== null && (EU < s.boot_eu_min || (!s.boot_eu_open && EU > s.boot_eu_max))) continue;
-      if (s.waist_cm >= minWidth) found.add(`${m.name} ${s.size}`);
+      if (s.waist_cm >= minWidth) {
+        if (!found.has(m.name)) found.set(m.name, new Set());
+        found.get(m.name).add(s.size);
+      }
     }
   }
   return found;
+}
+
+function checkTop({ first, shortlist: top }, allowed, scene, eu) {
+  const names = top.map(r => r.model.name);
+  assert.equal(top.length, Math.min(3, allowed.size), scene);
+  assert.equal(new Set(names).size, top.length, scene);
+  for (const r of top) {
+    assert.ok(allowed.get(r.model.name).has(r.autoSize), `${scene} ${r.model.name} ${r.autoSize}`);
+    assert.equal(r.best.fit, eu === null ? 'unknown' : 'match');
+  }
+  const expected = priorities[scene].filter(name => allowed.has(name));
+  assert.deepEqual(names.slice(0, expected.length), expected, scene);
+  assert.equal(fit.eligible(first.best), allowed.size > 0, scene);
+  if (top.length) assert.equal(first, top[0]);
 }
 
 function check(group) {
@@ -29,13 +54,13 @@ function check(group) {
       const allowed = candidates(who, split, W, EU);
       for (const H of group.height) for (const level of ['new', 'mid', 'pro']) {
         for (const pref of group.prefs) for (const terrain of terrains) {
-          const input = { W, EU, H, level, pref };
-          const first = fit.rankModels(data, input, who, split, terrain)[0];
-          const key = `${first.model.name} ${first.best.s.size}`;
-          assert.equal(allowed.has(key), allowed.size > 0, `${who} ${terrain} ${JSON.stringify(input)} → ${key}`);
-          assert.equal(fit.eligible(first.best), allowed.size > 0, key);
-          if (allowed.size) assert.equal(first.best.fit, EU === null ? 'unknown' : 'match', key);
-          totals[first.best.fit]++;
+          const style = split && terrain === 'carve' ? 'steep' : terrain;
+          const input = { W, EU, H, level, pref, style };
+          const result = fit.recommendationList(data, input, who, split, terrain);
+          const route = split && ({ park: 'all', surf: 'freeride' })[terrain] || terrain;
+          const scene = [who, split ? 'split' : 'solid', route, level, pref].join('/');
+          checkTop(result, allowed, scene, EU);
+          totals[result.first.best.fit]++;
           totals.tested++;
         }
       }

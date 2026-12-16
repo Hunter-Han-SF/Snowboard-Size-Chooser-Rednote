@@ -15,6 +15,7 @@ files = [
     SRC / "assets" / "home" / "jones.png",
     SRC / "assets" / "home" / "summit.webp",
     SRC / "assets" / "home" / "jonestopia.webp",
+    SRC / "assets" / "home" / "jonestopia-map.webp",
     SRC / "assets" / "data.js",
     SRC / "assets" / "recommend.js",
     SRC / "assets" / "quiz.js",
