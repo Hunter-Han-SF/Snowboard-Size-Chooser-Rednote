@@ -1,31 +1,76 @@
-# Snowboard-Size-Chooser-Rednote
+<div align="center">
 
-**26–27 Jones 雪板尺码选择助手 V2.5.1** 是在小红书内运行的离线 H5 小工具。可以直接选码、从问卷找候选型号，或输入商店里的型号和尺码反查适配度。各入口使用同一套手册规格和推荐逻辑。
+<img src="docs/assets/jones-wordmark-dark.png" width="180" alt="Jones Snowboards" />
 
-[小红书上传包](dist/jones-26-27-size-helper.zip) · [V2.4 选码与验证](#v24-如何给候选尺码排序) · [V2.3 验收表](docs/Jones-V2.3-QA.xlsx) · [48 款雪板尺码总览](data/jones-specs.md) · [逐尺码规格](data/jones-specs.json)
+# 26–27 Jones 雪板尺码选择助手
 
-## 版本线与版本历史
+**在小红书内离线运行的选板 · 选码 · 站姿估算 H5 小工具。**
+48 款 Jones 雪板逐码核对体重、鞋码与板腰，告诉你为什么是这一码。
 
-仓库同时维护两条互不相关的产品线，在 `96aafcf`（`v2.5.1`）分叉后各自演进。功能、修复和发版都不跨线同步：`main` 不会合并 `jones-next-astra` 的改动，反之亦然。
+[![Version](https://img.shields.io/badge/version-V2.5.1-0b3d91?style=flat-square)](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.5.1)
+[![License](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](LICENSE)
+[![Platform](https://img.shields.io/badge/%E5%B0%8F%E7%BA%A2%E4%B9%A6-%E5%B0%8F%E5%B7%A5%E5%85%B7-ff2442?style=flat-square)](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/)
+[![Runtime](https://img.shields.io/badge/runtime-offline%20H5%20%C2%B7%20ES2017-1f6feb?style=flat-square)](#-本地运行和验证)
+[![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen?style=flat-square)](#-本地运行和验证)
+[![Catalog](https://img.shields.io/badge/catalog-48%20boards%20%C2%B7%20276%20sizes-8b949e?style=flat-square)](data/jones-specs.md)
 
-| 产品线 | 分支 | 版本前缀 | 当前版本 | Release 标签 | 说明 |
-| --- | --- | --- | --- | --- | --- |
-| **Jones 26–27 雪板尺码选择助手** | `main` | **V** | **V2.5.1** | `v2.x.y` | 本文档 |
-| Jones Next Astra | `jones-next-astra` | R | R8 | `jones-next-astra-ui-02-rN` | [分支 README](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/blob/jones-next-astra/README.md) · [R8 Release](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/jones-next-astra-ui-02-r8) |
+[⬇️ 下载小红书上传包](dist/jones-26-27-size-helper.zip) · [📦 GitHub Releases](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases) · [🚀 快速开始](#-快速开始) · [✨ 功能一览](#-功能一览) · **[English](README.en.md)**
 
-本分支的版本号一律以 V 开头。下文「V2.2 分享和隐私」「V2.3 滑手档案」「V2.4 如何给候选尺码排序」等章节标题沿用功能首次发布的版本号，当前发布版本以上表为准。
+<br/>
 
-| 版本 | Release | 主要内容 |
-| --- | --- | --- |
-| V2.3.0 | [`v2.3.0`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.3.0) | 型号搜索与筛选、成人 8 题 / 儿童 7 题问卷、型号对比、同款双码、反查、站姿估算、滑手档案、收藏与历史、分享与评论回流 |
-| V2.3.1 | [`v2.3.1`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.3.1) | 雪板 X 光构造透视、多板同步扫描对比、首页改版 |
-| V2.4.0 | [`v2.4.0`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.4.0) | 选码算法升级：按体重位置比较候选尺码、偏好与水平微调、站姿复核；Big Horn 专表校正 |
-| V2.5.0 | [`v2.5.0`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.5.0) | 159 组人工校对统一速查、型号对比与精确选码的共同排名；尺码适配说明；结构透视入口与 Jonestopia 地图彩蛋 |
-| **V2.5.1** | [`v2.5.1`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.5.1) | 分享卡保留主题背景；备选型号采用人工校对 Top 3；速查选板地形顺序调整。上传包首页页脚沿用 V2.4 字样 |
+<img src="docs/screenshots/home.webp" width="200" alt="首页" />
+<img src="docs/screenshots/quiz.webp" width="200" alt="30 秒速查选板" />
+<img src="docs/screenshots/result.webp" width="200" alt="精确选码结果" />
+<img src="docs/screenshots/xray.webp" width="200" alt="结构透视" />
 
-`rollback-main-10a7f5c` 是 V2.3 开发前的 `main` 回滚备份，不属于版本序列。
+<img src="docs/screenshots/compare.webp" width="200" alt="型号对比" />
+<img src="docs/screenshots/finder.webp" width="200" alt="型号搜索" />
+<img src="docs/screenshots/share-card.webp" width="280" alt="分享选板卡" />
 
-## 使用方法
+</div>
+
+> **两条产品线，并行且互不影响**　`main` 是 **V 系列**（当前 **V2.5.1**）的唯一开发线；[`jones-next-astra`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/tree/jones-next-astra) 是独立产品线 **Jones Next Astra**（R 系列，当前 R8）。两线自 `v2.5.1` 分叉后各自演进，功能、修复和发版都不跨线同步。详见[版本线与版本历史](#-版本线与版本历史)。
+
+## 目录
+
+<table>
+<tr><td>✨ <a href="#-功能一览">功能一览</a></td><td>🚀 <a href="#-快速开始">快速开始</a></td><td>🧭 <a href="#-使用方法">使用方法</a></td></tr>
+<tr><td>📊 <a href="#-如何解读结果">如何解读结果</a></td><td>📐 <a href="#-v24-如何给候选尺码排序">V2.4 候选尺码排序</a></td><td>🔒 <a href="#-v22-分享和隐私">V2.2 分享和隐私</a></td></tr>
+<tr><td>👤 <a href="#-v23-滑手档案">V2.3 滑手档案</a></td><td>⭐ <a href="#-收藏和历史">收藏和历史</a></td><td>🧾 <a href="#-数据来源与取舍">数据来源与取舍</a></td></tr>
+<tr><td>🔧 <a href="#-本地运行和验证">本地运行和验证</a></td><td>🧩 <a href="#-项目结构">项目结构</a></td><td>🧬 <a href="#-用官方手册重新生成数据">用手册重新生成数据</a></td></tr>
+<tr><td>📌 <a href="#-版本线与版本历史">版本线与版本历史</a></td><td>📜 <a href="#-声明与许可">声明与许可</a></td><td></td></tr>
+</table>
+
+## ✨ 功能一览
+
+<div align="center">
+<table>
+<tr>
+<td align="center"><img src="docs/screenshots/quiz.webp" width="240" alt="30 秒速查选板" /><br/><b>30 秒速查选板</b><br/><sub>成人 8 题、儿童 7 题，按体重、鞋码和玩法推荐最多 3 款</sub></td>
+<td align="center"><img src="docs/screenshots/result.webp" width="240" alt="精确选码" /><br/><b>精确选码</b><br/><sub>逐码核对体重、鞋码和板腰，两条刻度标出你在手册区间的位置</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/xray.webp" width="240" alt="结构透视" /><br/><b>结构透视</b><br/><sub>拖动扫描线查看板面、构造与侧视轮廓，支持中缝半剖和多板同步扫描</sub></td>
+<td align="center"><img src="docs/screenshots/compare.webp" width="240" alt="型号对比" /><br/><b>型号对比</b><br/><sub>A / B / C 最多三款并排，切换基准看差值，只看差异，地形评分自动高亮</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/finder.webp" width="240" alt="型号搜索" /><br/><b>型号搜索</b><br/><sub>支持缩写、中文别名和尺码，如 <code>MT</code>、<code>女款 旗舰</code>、<code>159W</code></sub></td>
+<td align="center"><img src="docs/screenshots/share.webp" width="240" alt="保存与分享" /><br/><b>保存与分享</b><br/><sub>1500 × 2360 选板卡，可存相册、写笔记、原生分享和评论回流，默认可开隐私模式</sub></td>
+</tr>
+</table>
+</div>
+
+## 🚀 快速开始
+
+| 场景 | 做法 |
+| --- | --- |
+| **小红书上传** | 从 [Releases](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases) 下载 `jones-26-27-size-helper.zip`，直接上传小红书创服平台。包内根目录即 `index.html`，无需构建，离线运行。 |
+| **本地预览** | 直接打开 `minitool/index.html`，或运行 `python tools/dev_server.py` 后访问 <http://127.0.0.1:8734/>。普通浏览器可预览全部选码功能，保存与分享由小红书容器提供。 |
+| **参与开发** | 回归与打包只需 Python 3.10+ 和 Node.js 18+，见[本地运行和验证](#-本地运行和验证)。 |
+
+<p align="center"><img src="docs/screenshots/share-card.webp" width="260" alt="分享选板卡示例：Men's Howler 157W" /></p>
+
+## 🧭 使用方法
 
 - **查找型号**　首页点型号浏览，点「搜索」直接输入。型号对比、同款双码和反查页点板图也能查找。列表按系列名称首字母分组，可点右侧字母跳转，或按人群、板型和玩法筛选。支持名称片段、缩写、部分中文别名和尺码，如 `MT`、`女款 旗舰`、`159W`。尺码只用来筛选有该规格的型号，个人适配仍按滑手数据计算。在「最近与收藏」优先展示最多三款，帮别人选板时隐藏。搜索词不会写入档案或历史。
 - **结构透视**　点首页板图或「结构透视」，拖动扫描线或点两侧标注，查看板面、构造和侧视轮廓。也可以切换到中缝半剖和全板透视。在「雪板对比 → 型号对比」点「结构透视对比」横幅，可同步扫描当前选中的雪板，点列头换型号。入口使用所选型号的真实板面和构造图，每次进入对比最多演示两次，启用减少动态效果后显示静态预览。键盘可用方向键微调、Home 和 End 查看两端。
@@ -37,47 +82,7 @@
 - **看站姿**　填写前后脚角度和鞋码或实测鞋底长度。可补充站距和固定器居中偏移，查看前后脚的脚尖、脚跟各自超出板边多少。偏移量向脚尖为正，向脚跟为负。
 - **保存与分享**　从问卷或精确选码的结果页打开独立预览，点按卡片可放大。选中不同的推荐或手动尺码后，预览使用当前查看的结果。只有无需复核的自动匹配显示「我的本命板」。其他状态保留主题背景，标题显示复核、待确认、临界、不建议或手动对照提示。普通浏览器可以本地预览。
 
-## V2.2 分享和隐私
-
-**分享预览默认关闭隐私模式。** 默认卡片会包含身高、体重、鞋码、偏好及已填写的站姿角度。开启隐私模式后，卡片显示型号、尺码、板腰、有效边刃、侧切半径、手册页和适配结论，保留临界、待确认、手动对照和不建议提示。隐私开关只作用于本工具「保存与分享」中的预览和导出，原结果页仍显示本人数据。自行截屏或使用其他入口分享前请留意当前画面。
-
-| 预览操作 | 行为与平台条件 |
-| --- | --- |
-| 存相册 | 用户单独点击 [保存图片](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-image)，需要 9.42+。拒绝权限时提示检查权限，保存后停留在预览。 |
-| 写笔记 | 单独打开[笔记编辑页](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note)，带入当前卡片及简短说明。文字不带身体数据，用户可编辑或取消。 |
-| 分享选板卡 | [原生分享](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share)需要 9.53+ 全屏容器。站内私信用预览图片，站外由宿主截取页面生成海报。调用时隐藏结果页及预览按钮，只保留本次卡片。 |
-| 分享小工具 | 同一分享接口使用 `type: card`，截图期间展示工具介绍。回到预览时恢复隐私模式。原生分享由平台限制每人每工具每天最多 10 次，回调不表示送达。 |
-| 去评论区 | [评论接口](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-interaction)需要 9.49+。预览草稿后选择「仅带文字」或「带图继续」，宿主会关闭工具并打开评论区。设置 `saveToAlbum: false`，图片句柄无效时留在预览中。 |
-
-评论快照只保存格式版本、型号和尺码。如果宿主从评论返回时在 `launchOptions.miniToolSnapshotInfo` 提供有效字符串，首页会显示反查入口。校验型号和尺码后，用户点击可按自己当前的表单重新核对。快照不会覆盖档案或表单。返回字段位置与实际截图时机需在小红书真机上核对。
-
-1500 × 2360 的 Canvas 导出为 JPEG。V2.2.1 仅在「存相册」按钮的可信 `click` 事件内直接调用 `saveImageToPhotosAlbum`，同步传入小于 1 MiB 的当前预览图片数据 URI。程序生成的点击、打开预览、切换隐私模式及其他分享操作均不会写入相册。拒绝或取消授权后不会自动重试。
-
-笔记、站内图片分享和带图评论使用 [writeTempFile](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-write-temp-file) 生成临时文件，不保存句柄。笔记和站内图片分享可回退到本地数据 URI，带图评论必须取得有效句柄。用户取消后立即结束本次操作。未确认版本或方法缺失时隐藏依赖该能力的操作。
-
-窗口布局优先使用启动快照。9.49+ 调用 [getWindowInfo](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-window-info) 实测，尺寸变化和页面恢复可见后重新读取。9.55+ 优先避让整个胶囊，否则使用返回、作者和分享按钮的实际矩形。顶部取遮挡下缘与安全区上沿的较大值，同时避开底部、左右安全区及左侧手势区域。无法测量时使用 CSS 安全区和常规留白。
-
-## V2.3 滑手档案
-
-首次打开可以直接选板。只保留一份个人档案，沿用之前版本的加密存储格式。档案不包含雪板型号、手动尺码、分离板选择、推荐结果或分享隐私开关。旧版收藏与历史仍按原型号和尺码打开，同时用当前算法核对适配。
-
-| 操作 | 结果 |
-| --- | --- |
-| 首页精确选码 | 「记住我的滑手信息」默认关闭。勾选后点击「找到我的尺码」，通过输入校验并得出结果时才创建档案。 |
-| 首次完成成人问卷 | 结果页可以「保存到本机」或「暂不保存」。选过的型号与尺码不会写进档案。 |
-| 再次打开 | 自动填入身体数据、水平、风格、偏好和站姿。读取期间如果已经开始填写，保留本次输入。成人问卷自动预填可用字段，仍可逐题修改。 |
-| 临时调整 | 首页和结果页会显示与档案的差异。「恢复档案」撤销临时修改，「更新档案」才会保存新值。问卷更新时保留未询问的站姿与测量值。 |
-| 编辑档案 | 在档案页直接修改数值并「保存并应用」。有档案时从原档案开始编辑。取消或关闭不提交。确认删除后清除自动填入状态，收藏和历史单独管理。 |
-| 帮别人选板 | 先在首页切换模式，单独填写对方的数据。此时隐藏个人档案、收藏与历史，不记入本次或设备历史。点击「返回我的选板」恢复本人档案，没有档案则恢复进入前的有效输入。 |
-| 给孩子挑 | 儿童问卷始终单独填写，完成时进入帮别人选板模式。仅在首页切换雪板型号仍沿用当前滑手。直接替孩子查尺码时请先点「帮别人选板」。 |
-
-## 收藏和历史
-- **收藏**　只记录型号和尺码。打开时使用当前输入重新核对。勾选同款两个尺码进入双码对比，选择不同型号进入型号对比。
-- **历史**　保留最近 20 次不同的选码结果和当时的输入。重复查看会移至最前。默认仅在本次打开期间保留。用户在「历史」中主动开启设备留存后，才会写入本机。关闭留存会移除设备副本，点击「清空历史」可同时清除本次记录。档案、收藏和历史可以分别管理。
-
-持久化使用小红书 9.46.0 起支持的 [Storage API](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-storage)，对 `jones.2627.library.v1` 使用 `encrypt: true`。数据只在本机，不提供云同步。浏览器、版本未知、接口缺失或版本过低时使用页面内存，不写浏览器存储。读取或校验失败时暂停写入，设备没有确认写入时保留当前更改并提示重试。卸载或清理缓存可能丢失数据。
-
-## 如何解读结果
+## 📊 如何解读结果
 
 | 状态 | 条件 | 建议 |
 | --- | --- | --- |
@@ -88,7 +93,7 @@
 
 结果框里的两条刻度分别表示体重与雪鞋欧码在当前尺码手册区间的位置。切换到手动对照时两项独立更新。超出范围的圆点放到对应端点外侧，文字给出实际差距。鞋码未填时只显示手册范围。箭头表示该端开放，`77–100+ kg` 的 100 kg 仍有参考刻度，超过该数字也可能满足体重要求。板腰不足时另列差值。尺码旁只保留板宽版本、Big Horn 和新品标记。
 
-## V2.4 如何给候选尺码排序
+## 📐 V2.4 如何给候选尺码排序
 
 同款先筛体重，再核对通用板腰下限和手册最佳 EU 区间。跳过鞋码时优先无后缀尺码，结果保留待确认。EU 44 以下优先常规宽度。所有手动尺码也要单独核对，临界、超范围和宽度不足都不能靠排序加分变为匹配。
 
@@ -128,7 +133,48 @@
 
 脚本只在本地统计首选、两项备选、其他合格尺码、缺少鞋码及超出规格的条数。网页不采集反馈，也不会自动修改权重。用独立的试滑样本评估调参结果，避免将调参用的记录重复当成验证数据。
 
-## 数据来源与取舍
+## 🔒 V2.2 分享和隐私
+
+**分享预览默认关闭隐私模式。** 默认卡片会包含身高、体重、鞋码、偏好及已填写的站姿角度。开启隐私模式后，卡片显示型号、尺码、板腰、有效边刃、侧切半径、手册页和适配结论，保留临界、待确认、手动对照和不建议提示。隐私开关只作用于本工具「保存与分享」中的预览和导出，原结果页仍显示本人数据。自行截屏或使用其他入口分享前请留意当前画面。
+
+| 预览操作 | 行为与平台条件 |
+| --- | --- |
+| 存相册 | 用户单独点击 [保存图片](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-save-image)，需要 9.42+。拒绝权限时提示检查权限，保存后停留在预览。 |
+| 写笔记 | 单独打开[笔记编辑页](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-post-note)，带入当前卡片及简短说明。文字不带身体数据，用户可编辑或取消。 |
+| 分享选板卡 | [原生分享](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-share)需要 9.53+ 全屏容器。站内私信用预览图片，站外由宿主截取页面生成海报。调用时隐藏结果页及预览按钮，只保留本次卡片。 |
+| 分享小工具 | 同一分享接口使用 `type: card`，截图期间展示工具介绍。回到预览时恢复隐私模式。原生分享由平台限制每人每工具每天最多 10 次，回调不表示送达。 |
+| 去评论区 | [评论接口](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-interaction)需要 9.49+。预览草稿后选择「仅带文字」或「带图继续」，宿主会关闭工具并打开评论区。设置 `saveToAlbum: false`，图片句柄无效时留在预览中。 |
+
+评论快照只保存格式版本、型号和尺码。如果宿主从评论返回时在 `launchOptions.miniToolSnapshotInfo` 提供有效字符串，首页会显示反查入口。校验型号和尺码后，用户点击可按自己当前的表单重新核对。快照不会覆盖档案或表单。返回字段位置与实际截图时机需在小红书真机上核对。
+
+1500 × 2360 的 Canvas 导出为 JPEG。V2.2.1 仅在「存相册」按钮的可信 `click` 事件内直接调用 `saveImageToPhotosAlbum`，同步传入小于 1 MiB 的当前预览图片数据 URI。程序生成的点击、打开预览、切换隐私模式及其他分享操作均不会写入相册。拒绝或取消授权后不会自动重试。
+
+笔记、站内图片分享和带图评论使用 [writeTempFile](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-write-temp-file) 生成临时文件，不保存句柄。笔记和站内图片分享可回退到本地数据 URI，带图评论必须取得有效句柄。用户取消后立即结束本次操作。未确认版本或方法缺失时隐藏依赖该能力的操作。
+
+窗口布局优先使用启动快照。9.49+ 调用 [getWindowInfo](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-window-info) 实测，尺寸变化和页面恢复可见后重新读取。9.55+ 优先避让整个胶囊，否则使用返回、作者和分享按钮的实际矩形。顶部取遮挡下缘与安全区上沿的较大值，同时避开底部、左右安全区及左侧手势区域。无法测量时使用 CSS 安全区和常规留白。
+
+## 👤 V2.3 滑手档案
+
+首次打开可以直接选板。只保留一份个人档案，沿用之前版本的加密存储格式。档案不包含雪板型号、手动尺码、分离板选择、推荐结果或分享隐私开关。旧版收藏与历史仍按原型号和尺码打开，同时用当前算法核对适配。
+
+| 操作 | 结果 |
+| --- | --- |
+| 首页精确选码 | 「记住我的滑手信息」默认关闭。勾选后点击「找到我的尺码」，通过输入校验并得出结果时才创建档案。 |
+| 首次完成成人问卷 | 结果页可以「保存到本机」或「暂不保存」。选过的型号与尺码不会写进档案。 |
+| 再次打开 | 自动填入身体数据、水平、风格、偏好和站姿。读取期间如果已经开始填写，保留本次输入。成人问卷自动预填可用字段，仍可逐题修改。 |
+| 临时调整 | 首页和结果页会显示与档案的差异。「恢复档案」撤销临时修改，「更新档案」才会保存新值。问卷更新时保留未询问的站姿与测量值。 |
+| 编辑档案 | 在档案页直接修改数值并「保存并应用」。有档案时从原档案开始编辑。取消或关闭不提交。确认删除后清除自动填入状态，收藏和历史单独管理。 |
+| 帮别人选板 | 先在首页切换模式，单独填写对方的数据。此时隐藏个人档案、收藏与历史，不记入本次或设备历史。点击「返回我的选板」恢复本人档案，没有档案则恢复进入前的有效输入。 |
+| 给孩子挑 | 儿童问卷始终单独填写，完成时进入帮别人选板模式。仅在首页切换雪板型号仍沿用当前滑手。直接替孩子查尺码时请先点「帮别人选板」。 |
+
+## ⭐ 收藏和历史
+
+- **收藏**　只记录型号和尺码。打开时使用当前输入重新核对。勾选同款两个尺码进入双码对比，选择不同型号进入型号对比。
+- **历史**　保留最近 20 次不同的选码结果和当时的输入。重复查看会移至最前。默认仅在本次打开期间保留。用户在「历史」中主动开启设备留存后，才会写入本机。关闭留存会移除设备副本，点击「清空历史」可同时清除本次记录。档案、收藏和历史可以分别管理。
+
+持久化使用小红书 9.46.0 起支持的 [Storage API](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-storage)，对 `jones.2627.library.v1` 使用 `encrypt: true`。数据只在本机，不提供云同步。浏览器、版本未知、接口缺失或版本过低时使用页面内存，不写浏览器存储。读取或校验失败时暂停写入，设备没有确认写入时保留当前更改并提示重试。卸载或清理缓存可能丢失数据。
+
+## 🧾 数据来源与取舍
 
 - 仓库根目录的 `2627 Jones Catlog.pdf` 是本版产品数据来源。第 134–138 页共 **48 款、276 个尺码**，含 40 个开放体重上限。男款 Stratos 164W 的 `73–95 kg. +` 按 `73–95+ kg` 处理，最佳鞋码 US 11+、EU 44.5+。英磅与公斤换算有差异时保留印刷公斤值。第 49–88 页提供产品介绍、地形评分和板图。两款儿童套装没有独立的地形评分。
 - 第 133 页 Big Horn 专表列出 74 个尺码。仅在专表和规格页勾选冲突的三行按 W 后缀裁决，纳入 Men’s Ultralight Project X 161W 及 Men’s Rally Cat 155W，排除 Men’s Rally Cat 154。工具共标记 **75 个尺码**。`big_horn_listed` 和 `big_horn_mark` 在冲突行分别保留专表收录和规格页勾选，`big_horn` 为最终标记。其他 W 尺码沿用手册名单。
@@ -139,27 +185,9 @@
 - 透视蓝图使用手册第 49–88 页的 46 款单板图，侧视线采样自同页，材料和技术说明结合第 38–45 页。两款儿童套装分别参考 Youth Prodigy 和 Kids Happy Mountain。多板图按相同高度展示，标注说明对应区域，位置与比例仅供参考。具体尺寸和孔位以实板为准。
 - 临界定义、候选排序与站姿估算均为本项目规则，手册提供逐码规格。
 
-## 本地运行和验证
+## 🔧 本地运行和验证
 
 前端零运行时依赖，兼容目标为 ES2017 / Chrome 61。可直接打开 `minitool/index.html`，也可以运行 `python tools/dev_server.py` 后访问 <http://127.0.0.1:8734/>。
-
-| 文件 | 用途 |
-| --- | --- |
-| `minitool/assets/recommend.js` | 尺码判断、型号排序、站姿估算 |
-| `minitool/assets/quiz.js` | 问卷分支、数值与半码输入 |
-| `minitool/assets/shop.js`、`shop.css` | 前三款、个人记录、对比与反查的界面 |
-| `minitool/assets/finder.js`、`finder.css` | 首页、对比与反查共用的型号搜索、筛选和首字母索引 |
-| `minitool/assets/xray.js`、`xray.css`、`xray-data.js`、`xray/` | 扫描交互、构造资料、侧视线及按需加载的双帧 WebP |
-| `minitool/assets/compare.js`、`compare.css` | 型号对比、同款双码与反查 |
-| `minitool/assets/profile.js`、`profile.css` | 档案编辑、自动加载、临时调整和帮别人选板 |
-| `minitool/assets/library.js` | 档案、收藏、历史和加密缓存 |
-| `minitool/assets/platform.js` | 启动参数、客户端版本、能力判断和窗口安全区 |
-| `minitool/assets/social.js`、`social.css` | 隐私预览、分享、笔记、评论草稿与相册保存 |
-| `minitool/assets/main.js` | 表单、结果、站姿和卡片绘制 |
-| `minitool/assets/data.js` | 从手册规格、产品文案和 `data/quiz-priorities.json` 生成的前端数据 |
-| `minitool/assets/home/` | 首页字标、雪峰摄影、Jonestopia 山脊插画及收藏与历史空状态的完整雪场地图 |
-| `minitool/assets/boards/` | 48 张本地 WebP 产品图 |
-| `minitool/assets/quiz/` | 从手册裁剪的问卷选项配图，供滑行水平、板型和地形题使用 |
 
 已有数据和图片时，运行回归与打包只需要 Python 3.10+ 和 Node.js 18+。
 
@@ -188,9 +216,49 @@ node tests/profile-browser.js tmp/v2-package/index.html
 node tests/social-browser.js tmp/v2-package/index.html
 ```
 
+README 使用的产品截图位于 `docs/screenshots/`，以 390 × 844 逻辑像素、2 倍像素密度在 Edge 中截取，分享卡为 1500 × 2360 的 Canvas 原图。截图使用虚构的身体数据。
+
 发布前建议用同一个 ZIP 在创服模拟器及 iOS、Android 真机检查全屏和半屏入口、胶囊避让、相册拒绝授权、笔记取消、私信图片、站外实际截图、评论编辑器与评论回流。测试数据可使用虚构的身高、体重及雪鞋尺码。
 
-## 用官方手册重新生成数据
+## 🧩 项目结构
+
+```
+minitool/              小工具源码，入口 index.html
+├─ assets/
+│  ├─ main.js          表单、结果、站姿和卡片绘制
+│  ├─ recommend.js     尺码判断、型号排序、站姿估算
+│  ├─ quiz.js          问卷分支、数值与半码输入
+│  ├─ shop.js · compare.js · finder.js   工具面板、对比、搜索
+│  ├─ xray.js · xray-data.js · xray/     结构透视
+│  ├─ profile.js · library.js · platform.js · social.js
+│  ├─ data.js          由 data/ 生成的前端数据
+│  └─ home/ · boards/ · quiz/            首页、产品图、问卷配图
+data/                  手册规格、校对表与生成的 JSON / Markdown
+dist/                  小红书上传包
+docs/                  验收表、截图与说明
+tests/                 单元测试、矩阵测试与 Edge 浏览器回归
+tools/                 数据提取、打包与校验
+```
+
+| 文件 | 用途 |
+| --- | --- |
+| `minitool/assets/recommend.js` | 尺码判断、型号排序、站姿估算 |
+| `minitool/assets/quiz.js` | 问卷分支、数值与半码输入 |
+| `minitool/assets/shop.js`、`shop.css` | 前三款、个人记录、对比与反查的界面 |
+| `minitool/assets/finder.js`、`finder.css` | 首页、对比与反查共用的型号搜索、筛选和首字母索引 |
+| `minitool/assets/xray.js`、`xray.css`、`xray-data.js`、`xray/` | 扫描交互、构造资料、侧视线及按需加载的双帧 WebP |
+| `minitool/assets/compare.js`、`compare.css` | 型号对比、同款双码与反查 |
+| `minitool/assets/profile.js`、`profile.css` | 档案编辑、自动加载、临时调整和帮别人选板 |
+| `minitool/assets/library.js` | 档案、收藏、历史和加密缓存 |
+| `minitool/assets/platform.js` | 启动参数、客户端版本、能力判断和窗口安全区 |
+| `minitool/assets/social.js`、`social.css` | 隐私预览、分享、笔记、评论草稿与相册保存 |
+| `minitool/assets/main.js` | 表单、结果、站姿和卡片绘制 |
+| `minitool/assets/data.js` | 从手册规格、产品文案和 `data/quiz-priorities.json` 生成的前端数据 |
+| `minitool/assets/home/` | 首页字标、雪峰摄影、Jonestopia 山脊插画及收藏与历史空状态的完整雪场地图 |
+| `minitool/assets/boards/` | 48 张本地 WebP 产品图 |
+| `minitool/assets/quiz/` | 从手册裁剪的问卷选项配图，供滑行水平、板型和地形题使用 |
+
+## 🧬 用官方手册重新生成数据
 
 将 `2627 Jones Catlog.pdf` 放到仓库根目录。在 Python 虚拟环境中安装 PyMuPDF 和 Pillow。下列命令重新生成数据，按标题和透明蒙版补齐缺少的产品图，再将源数据、前端数据和 PDF 逐页核对。
 
@@ -220,7 +288,28 @@ python tools/check_xray.py
 
 上传包只包含根目录 `index.html`、本地脚本、样式和图片。品牌原文件、手册、开发工具、测试和 `minitool/card_test.html` 都留在包外。
 
-## 声明与许可
+## 📌 版本线与版本历史
+
+仓库同时维护两条互不相关的产品线，在 `96aafcf`（`v2.5.1`）分叉后各自演进。功能、修复和发版都不跨线同步：`main` 不会合并 `jones-next-astra` 的改动，反之亦然。
+
+| 产品线 | 分支 | 版本前缀 | 当前版本 | Release 标签 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| **Jones 26–27 雪板尺码选择助手** | `main` | **V** | **V2.5.1** | `v2.x.y` | 本文档 |
+| Jones Next Astra | `jones-next-astra` | R | R8 | `jones-next-astra-ui-02-rN` | [分支 README](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/blob/jones-next-astra/README.md) · [R8 Release](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/jones-next-astra-ui-02-r8) |
+
+本分支的版本号一律以 V 开头。上文「V2.2 分享和隐私」「V2.3 滑手档案」「V2.4 如何给候选尺码排序」等章节标题沿用功能首次发布的版本号，当前发布版本以上表为准。
+
+| 版本 | Release | 主要内容 |
+| --- | --- | --- |
+| V2.3.0 | [`v2.3.0`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.3.0) | 型号搜索与筛选、成人 8 题 / 儿童 7 题问卷、型号对比、同款双码、反查、站姿估算、滑手档案、收藏与历史、分享与评论回流 |
+| V2.3.1 | [`v2.3.1`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.3.1) | 雪板 X 光构造透视、多板同步扫描对比、首页改版 |
+| V2.4.0 | [`v2.4.0`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.4.0) | 选码算法升级：按体重位置比较候选尺码、偏好与水平微调、站姿复核；Big Horn 专表校正 |
+| V2.5.0 | [`v2.5.0`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.5.0) | 159 组人工校对统一速查、型号对比与精确选码的共同排名；尺码适配说明；结构透视入口与 Jonestopia 地图彩蛋 |
+| **V2.5.1** | [`v2.5.1`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.5.1) | 分享卡保留主题背景；备选型号采用人工校对 Top 3；速查选板地形顺序调整。上传包首页页脚沿用 V2.4 字样 |
+
+`rollback-main-10a7f5c` 是 V2.3 开发前的 `main` 回滚备份，不属于版本序列。
+
+## 📜 声明与许可
 
 本项目为非官方粉丝作品，与 Jones Snowboards 无隶属关系。选码仅供参考，购买前请核对官方规格并实际试装。
 
