@@ -1,0 +1,247 @@
+[
+  {
+    "deliverable": "Jones-Next-Astra-UI-02-R5-Brand-Review-Lite.pdf",
+    "location": "docs/jones-next-astra/archive/Jones-Next-Astra-UI-02-R5-Brand-Review-Lite.pdf",
+    "sha256": "ead6a4a3b79875af0ff922a3dde44a007134c499a0f3c921428f6267a3887a30"
+  },
+  {
+    "deliverable": "Jones-Next-Astra-UI-02-R5-Brand-Review.pdf",
+    "location": "docs/jones-next-astra/archive/Jones-Next-Astra-UI-02-R5-Brand-Review.pdf",
+    "sha256": "9916217cf0680c2cc61b4e38c3912978a581899c161497f0c9954c15c94a2cf1"
+  },
+  {
+    "deliverable": "Jones-Next-Astra-UI-02-R7-Design-Guide-Lite.pdf",
+    "location": "docs/jones-next-astra/archive/Jones-Next-Astra-UI-02-R7-Design-Guide-Lite.pdf",
+    "sha256": "37533aee73390008bd6b3edae562914acc9205cb1d79c86c7baae68f392f6b35"
+  },
+  {
+    "deliverable": "Jones-Next-Astra-UI-02-R7-Design-Guide.pdf",
+    "location": "docs/jones-next-astra/archive/Jones-Next-Astra-UI-02-R7-Design-Guide.pdf",
+    "sha256": "6d20badf22b48070efaaa3ddb0ca83a7f362f7e7f8e24b9a902168cd8d63a552"
+  },
+  {
+    "deliverable": "Jones-Next-Astra-UI-02-R8-Design-Guide-Lite.pdf",
+    "location": "docs/jones-next-astra/Jones-Next-Astra-UI-02-R8-Design-Guide-Lite.pdf",
+    "sha256": "6269ff1abe69c0d5894e37490926c44b8b1aff4ca5b1739d345cc11ca6e2a7ce"
+  },
+  {
+    "deliverable": "Jones-Next-Astra-UI-02-R8-Design-Guide.pdf",
+    "location": "docs/jones-next-astra/Jones-Next-Astra-UI-02-R8-Design-Guide.pdf",
+    "sha256": "50e0f4701e4c2cb9daa483492fe6350b101d2e24026b8f519de3c37013077ac4"
+  },
+  {
+    "deliverable": "Jones-Next-Astra-UI-02.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-Next-Astra-UI-02.zip#Jones-Next-Astra-UI-02/overview.jpg",
+    "sha256": "d4dcd589382671785ff78f7e99dbe058164d9540fba0d4145dbd17bf331d1f5f"
+  },
+  {
+    "deliverable": "Jones-Next-Astra-UI-02.pdf",
+    "location": "docs/jones-next-astra/archive/Jones-Next-Astra-UI-02.zip#Jones-Next-Astra-UI-02/Jones-UI-02.pdf",
+    "sha256": "7f09d7f14b9ab67d00d5b2ef66d79669954f80b166b06a810160305274cf7b6c"
+  },
+  {
+    "deliverable": "Jones-Next-Astra-UI-02.zip",
+    "location": "docs/jones-next-astra/archive/Jones-Next-Astra-UI-02.zip",
+    "sha256": "e9b23bec6a0a4585604995eb6cad1fbaceee6cd5896462d88a1b1bbaf29616be"
+  },
+  {
+    "deliverable": "Jones-R4-Compare.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-R4-Poster-Art.zip#总览-型号对比.jpg",
+    "sha256": "1404e1f28a80a0542fa996cab8c172a502e801e0f3cac2c5e724c7f3414189e4"
+  },
+  {
+    "deliverable": "Jones-R4-Poster-Art.zip",
+    "location": "docs/jones-next-astra/archive/Jones-R4-Poster-Art.zip",
+    "sha256": "a4185c64e4a01ca596abc095d6a7314301c7e98701a52a15dc99abfcf1e73cce"
+  },
+  {
+    "deliverable": "Jones-R4-Selection.pdf",
+    "location": "docs/jones-next-astra/archive/Jones-R4-Selection.pdf",
+    "sha256": "6792849491a618f263c1439d800ee4076c328c5e94d8e7dc889b24f424eeaacc"
+  },
+  {
+    "deliverable": "Jones-R4-Single.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-R4-Poster-Art.zip#总览-单板选码.jpg",
+    "sha256": "b1ba8de456d4bded9be0dd7e8635fe8b517e6db642148f1301f167394d8417a8"
+  },
+  {
+    "deliverable": "Jones-R5-Art/01-凌空-板底随选款变化.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-R5-Art/01-凌空-板底随选款变化.jpg",
+    "sha256": "15bfc61dcfcbaf087c39a9d7cb49bb2dd7d23cb7759908b17b13e77c4f57b6b4"
+  },
+  {
+    "deliverable": "Jones-R5-Art/02-凌空-对比使用第一款板底.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-R5-Art/02-凌空-对比使用第一款板底.jpg",
+    "sha256": "261d0d536acfd22ea716859cac6075fc4b87ff6b8f04228727ab58c2acaa7353"
+  },
+  {
+    "deliverable": "Jones-R5-Art/03-长型号.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-R5-Art/03-长型号.jpg",
+    "sha256": "b6f1bfdd29508e46e90a375e52d48bc500771597c44afa0242da276f1ee1a291"
+  },
+  {
+    "deliverable": "Jones-R5-Art/04-长型号对比.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-R5-Art/04-长型号对比.jpg",
+    "sha256": "e1e3f7458361d117994f7fccc71cbb2d9c1e1c5f0b0b78004c448ed980727b28"
+  },
+  {
+    "deliverable": "Jones-R5-Art/05-宽板.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-R5-Art/05-宽板.jpg",
+    "sha256": "4255e2dbd806cb384c04b98b54dd85dcd5fddf4cb413f86fb1fe781af45c2f2b"
+  },
+  {
+    "deliverable": "Jones-R5-Art/06-儿童套装.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-R5-Art/06-儿童套装.jpg",
+    "sha256": "92db67c923bfa18850995bb964ea386cf2359aa019189b314762e958b0e1c6a5"
+  },
+  {
+    "deliverable": "Jones-R5-Art/prompt.txt",
+    "location": "docs/jones-next-astra/archive/Jones-R5-Art/prompt.txt",
+    "sha256": "3827f66987e443ba906f8b7cf46f86b2a03ddc1c7b17ab714a2d6f0c668cd07f"
+  },
+  {
+    "deliverable": "Jones-R5-Art/凌空-滑手底图.png",
+    "location": "docs/jones-next-astra/archive/Jones-R5-Art/凌空-滑手底图.png",
+    "sha256": "a3c98c9e32f815a6629cd58eb6c0d4c8f8e8fe233081662c1ad67adc51aeb17c"
+  },
+  {
+    "deliverable": "Jones-R5-Compare.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-R5-Compare.jpg",
+    "sha256": "9d95a654059a4872ec7805da327c03129fa7df64d5178daad6e7bebc8241f867"
+  },
+  {
+    "deliverable": "Jones-R5-LongNames.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-R5-LongNames.jpg",
+    "sha256": "69b0e7a6aaa3292934cff7c720fd748462bf448fda0d2d8ac18357d905e75370"
+  },
+  {
+    "deliverable": "Jones-R5-Single.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-R5-Single.jpg",
+    "sha256": "73d8fd93042e20edc89345ed99cbac4e20732425e0acc35de45edd366ad4bf02"
+  },
+  {
+    "deliverable": "Jones-R6-Lineup-Poster.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-R6-Lineup-Poster.jpg",
+    "sha256": "8c7698dd40d900d6641797b42ff5d8e00ad428b01e31863810ea30796e187501"
+  },
+  {
+    "deliverable": "Jones-Snowline.html",
+    "location": "docs/jones-next-astra/archive/Jones-Snowline.zip#Snowline/Jones-Snowline.html",
+    "sha256": "b3683526a6a50292e1d41fa72e2540e9b89802bdfe7587410957e9557006ff81"
+  },
+  {
+    "deliverable": "Jones-Snowline.pdf",
+    "location": "docs/jones-next-astra/archive/Jones-Snowline.zip#Snowline/Jones-Snowline.pdf",
+    "sha256": "ff928da0bdecef3ff17e91524477ee9013e19f5c7a63796820c3c636feab9201"
+  },
+  {
+    "deliverable": "Jones-Snowline.zip",
+    "location": "docs/jones-next-astra/archive/Jones-Snowline.zip",
+    "sha256": "6522322ffd172ebf6112c95bf305b1bb9e0b900209f93949c5e210021f632253"
+  },
+  {
+    "deliverable": "Jones-UI-02-compare.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-compare.jpg",
+    "sha256": "f66afd93a3063adf923884822ebdf1bc391114646b97491d8d80f3dcafa4499d"
+  },
+  {
+    "deliverable": "Jones-UI-02-Minitool.zip",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-Minitool.zip",
+    "sha256": "4b4c968cfe531b2f19a1d73c2505e2c3bae8dd655e7caa33645b86de8efb9c42"
+  },
+  {
+    "deliverable": "Jones-UI-02-Preview.png",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-Preview.png",
+    "sha256": "d7bc82a4563a66715c9ea2f11fb7d22428305530e00e6635128ba52bbd7bbf46"
+  },
+  {
+    "deliverable": "Jones-UI-02-R2-Minitool.zip",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-R2-Minitool.zip",
+    "sha256": "6db43cb5fec3cc9d30e8df18f3974c0af80c160ce2e7db47686d57221357895f"
+  },
+  {
+    "deliverable": "Jones-UI-02-R3-Art/07-赤峰.png",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-R3-Art/07-赤峰.png",
+    "sha256": "b810fbdd9e0034584425aaca055469ffc90938b2f139371557ed7eb884cbd07a"
+  },
+  {
+    "deliverable": "Jones-UI-02-R3-Art/08-镜中焰.png",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-R3-Art/08-镜中焰.png",
+    "sha256": "7ee4ecec3b312c47fea778bdb99fc1f10f29a9205470bd8d899728c1dae3efe7"
+  },
+  {
+    "deliverable": "Jones-UI-02-R3-Art/09-月下狼影.png",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-R3-Art/09-月下狼影.png",
+    "sha256": "604765606804a9b3facf49aa5236d3abddfea020c2c137af9a3f3e44dca1fdca"
+  },
+  {
+    "deliverable": "Jones-UI-02-R3-Art/prompts.txt",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-R3-Art/prompts.txt",
+    "sha256": "ceede86190942fc4f69e5cb9827928a9f7f6869a89617317e34fa5dca6a90699"
+  },
+  {
+    "deliverable": "Jones-UI-02-R3-Minitool.zip",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-R3-Minitool.zip",
+    "sha256": "fde641a236399a7904ae165b5b1c526659ab959a00bdd605fbc26502cd4edcc5"
+  },
+  {
+    "deliverable": "Jones-UI-02-R3-Preview.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-R3-Preview.jpg",
+    "sha256": "7c27c8e6d0f6b2fb23e8689e73ac363bf9c0598b4c6c527167527d2048ab9d4c"
+  },
+  {
+    "deliverable": "Jones-UI-02-R5-Minitool.zip",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-R5-Minitool.zip",
+    "sha256": "6f0ea9ab0e6eb3f926c8346e159334de17703742f8db694154cf0e2222a6833e"
+  },
+  {
+    "deliverable": "Jones-UI-02-R6-Lineup.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-R6-Lineup.jpg",
+    "sha256": "9c4c8624af7fbb9b31d9ba170c7a65c2c967487ff02a8470d60eba529624f97f"
+  },
+  {
+    "deliverable": "Jones-UI-02-R6-Minitool.zip",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-R6-Minitool.zip",
+    "sha256": "d4506ce3f40ec843e6700b8846181b5814cf4ff771c405768b6b7d20a7c9c5dc"
+  },
+  {
+    "deliverable": "Jones-UI-02-R7-Minitool.zip",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-R7-Minitool.zip",
+    "sha256": "f92c4244748f79fa79f00721b7e040d201c802bf25bfa51b69d8dff7a40cfaf2"
+  },
+  {
+    "deliverable": "Jones-UI-02-R7-Preview.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-R7-Preview.jpg",
+    "sha256": "fecb8495a348dccad897943f78a8d21d166fc14f6978d43d0d1e49e583c86830"
+  },
+  {
+    "deliverable": "Jones-UI-02-R8-Howler.png",
+    "location": "docs/jones-next-astra/Jones-UI-02-R8-Howler.png",
+    "sha256": "cee82cfe18ba1b5b90b533475382afef6fb65aa0dc4b7750b65803bf011cfb87"
+  },
+  {
+    "deliverable": "Jones-UI-02-R8-Minitool.zip",
+    "location": "dist/jones-26-27-size-helper.zip",
+    "sha256": "f783913354427d94993ae78a4928c85c4b6c047dc39b46e0d7310f141f9521d9"
+  },
+  {
+    "deliverable": "Jones-UI-02-Screens.png",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-Screens.png",
+    "sha256": "4cf6819d11a382b26002633d7aee6f3d4b4e163e07a9b5abafde399a53f3c7dd"
+  },
+  {
+    "deliverable": "Jones-UI-02-single.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-single.jpg",
+    "sha256": "dc5f6a55a8b5d55fd158c310dfe07cb9f8e788766491c9a4cb8a31d6c15c6583"
+  },
+  {
+    "deliverable": "Jones-UI-02-Update.jpg",
+    "location": "docs/jones-next-astra/archive/Jones-UI-02-Update.jpg",
+    "sha256": "a657bc8026889dc1988d9d6f3138156291c48cc6118bd094098de01066954779"
+  },
+  {
+    "deliverable": "Snowline.jpg",
+    "location": "docs/jones-next-astra/archive/Snowline.jpg",
+    "sha256": "4fcb29b5c1911427210ee0555e75c46ef40fe4646948dcbc4db130717bd2fc39"
+  }
+]
