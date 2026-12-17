@@ -1,8 +1,29 @@
 # Snowboard-Size-Chooser-Rednote
 
-**26–27 Jones 雪板尺码选择助手 V2.4** 是在小红书内运行的离线 H5 小工具。可以直接选码、从问卷找候选型号，或输入商店里的型号和尺码反查适配度。各入口使用同一套手册规格和推荐逻辑。
+**26–27 Jones 雪板尺码选择助手 V2.5.1** 是在小红书内运行的离线 H5 小工具。可以直接选码、从问卷找候选型号，或输入商店里的型号和尺码反查适配度。各入口使用同一套手册规格和推荐逻辑。
 
 [小红书上传包](dist/jones-26-27-size-helper.zip) · [V2.4 选码与验证](#v24-如何给候选尺码排序) · [V2.3 验收表](docs/Jones-V2.3-QA.xlsx) · [48 款雪板尺码总览](data/jones-specs.md) · [逐尺码规格](data/jones-specs.json)
+
+## 版本线与版本历史
+
+仓库同时维护两条互不相关的产品线，在 `96aafcf`（`v2.5.1`）分叉后各自演进。功能、修复和发版都不跨线同步：`main` 不会合并 `jones-next-astra` 的改动，反之亦然。
+
+| 产品线 | 分支 | 版本前缀 | 当前版本 | Release 标签 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| **Jones 26–27 雪板尺码选择助手** | `main` | **V** | **V2.5.1** | `v2.x.y` | 本文档 |
+| Jones Next Astra | `jones-next-astra` | R | R8 | `jones-next-astra-ui-02-rN` | [分支 README](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/blob/jones-next-astra/README.md) · [R8 Release](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/jones-next-astra-ui-02-r8) |
+
+本分支的版本号一律以 V 开头。下文「V2.2 分享和隐私」「V2.3 滑手档案」「V2.4 如何给候选尺码排序」等章节标题沿用功能首次发布的版本号，当前发布版本以上表为准。
+
+| 版本 | Release | 主要内容 |
+| --- | --- | --- |
+| V2.3.0 | [`v2.3.0`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.3.0) | 型号搜索与筛选、成人 8 题 / 儿童 7 题问卷、型号对比、同款双码、反查、站姿估算、滑手档案、收藏与历史、分享与评论回流 |
+| V2.3.1 | [`v2.3.1`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.3.1) | 雪板 X 光构造透视、多板同步扫描对比、首页改版 |
+| V2.4.0 | [`v2.4.0`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.4.0) | 选码算法升级：按体重位置比较候选尺码、偏好与水平微调、站姿复核；Big Horn 专表校正 |
+| V2.5.0 | [`v2.5.0`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.5.0) | 159 组人工校对统一速查、型号对比与精确选码的共同排名；尺码适配说明；结构透视入口与 Jonestopia 地图彩蛋 |
+| **V2.5.1** | [`v2.5.1`](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/v2.5.1) | 分享卡保留主题背景；备选型号采用人工校对 Top 3；速查选板地形顺序调整。上传包首页页脚沿用 V2.4 字样 |
+
+`rollback-main-10a7f5c` 是 V2.3 开发前的 `main` 回滚备份，不属于版本序列。
 
 ## 使用方法
 
