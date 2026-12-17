@@ -56,10 +56,12 @@
   }
 
   root.JonesCompare = function (ui, app) {
-    const { node, button, image } = ui;
+    const { node, button } = ui;
+    const { icon, pair: faces } = root.JonesUI;
+    const $ = id => document.getElementById(id);
     let input, picks, pair, single, tab, content;
-    let baseline = 0, differencesOnly = false;
-    let xray = false, depth = 59, previewPlayed = false;
+    let baseline = 0, differencesOnly = false, showSpecs = false;
+    let mode = 'scan', xray = false, depth = 59, previewPlayed = false;
     const optics = root.JonesXray;
     function evaluate(entry) { return fit.sizeFor(byName(entry.name), input, entry.size); }
 
@@ -76,27 +78,115 @@
       setPair(single);
     }
 
-    function reset(rider, origin, selected) {
+    const copy = rows => rows.map(entry => ({ name: entry.name, size: entry.size }));
+    let origin, initialTab, explicit, customPair, pairOrigin;
+    function recommended() {
+      const model = origin ? origin.model : app.model();
+      return ((origin && origin.shortlist) || app.modelShortlist(input, model)).map(item);
+    }
+    function initialBoard() {
+      return origin ? item(origin) : item(fit.sizeFor(app.model(), input));
+    }
+    function restoreChoices() {
+      const saved = ui.savedComparison();
+      picks = saved.models ? copy(saved.models) : recommended();
+      // 从评论打开某款，或从结果页明确要求对照当前款时，优先使用入口指定的板。
+      const requested = explicit || initialBoard();
+      const specific = initialTab === 'sizes' && origin && origin !== pairOrigin;
+      customPair = !!saved.sizes && !explicit && (!specific ||
+        (saved.sizes[0].name === requested.name && (!origin.manual || saved.sizes.some(p => p.size === requested.size))));
+      if (customPair) {
+        pair = copy(saved.sizes);
+        single = Object.assign({}, pair[0]);
+      } else setSingle(requested);
+    }
+    function reset(rider, result, selected, firstTab) {
       input = rider;
+      origin = result;
+      initialTab = firstTab;
+      explicit = selected && selected.length === 1 ? selected[0] : null;
       baseline = 0;
       xray = false;
+      mode = 'scan';
+      showSpecs = false;
       depth = 59;
       previewPlayed = false;
       differencesOnly = false;
-      const model = origin ? origin.model : app.model();
-      if (selected) {
-        picks = selected.map(entry => Object.assign({}, entry));
-        setSingle(selected[0]);
-        if (selected.length === 2 && selected[0].name === selected[1].name) {
-          pair = picks;
-          picks = [Object.assign({}, single)];
+      // 收藏中主动勾选的组合成为该组的新选择，评论回流的单款只用于本次反查。
+      if (selected && selected.length > 1) {
+        const sameBoard = selected[0].name === selected[1].name;
+        if (sameBoard) pairOrigin = null;
+        ui.saveComparison(sameBoard ? 'sizes' : 'models', selected);
+      }
+      restoreChoices();
+    }
+    function remember() {
+      if (tab === 'models') ui.saveComparison('models', picks);
+      else {
+        explicit = null;
+        pairOrigin = origin;
+        customPair = true;
+        ui.saveComparison('sizes', pair);
+      }
+    }
+    function loaded(rider) {
+      if (!content || !content.parentNode) return;
+      input = rider;
+      // 先恢复已存列。查找器还持有原选择器，等它提交本次改动或取消后再替换 DOM。
+      const modal = [$('shareView'), $('modelFinder')].find(el => !el.hidden);
+      if (modal) {
+        if (modal.id === 'modelFinder' && tab === 'models') {
+          restoreChoices();
+          baseline = 0;
         }
+        const observer = new MutationObserver(() => {
+          observer.disconnect();
+          loaded(input);
+        });
+        observer.observe(modal, { attributes: true, attributeFilter: ['hidden'] });
         return;
       }
-      // 双码及反查保留正在查看的板。型号 A/B/C 由问卷顺序决定，手选尺码不占位。
-      setSingle(origin ? item(origin) : item(fit.sizeFor(model, input)));
-      const shortlist = (origin && origin.shortlist) || app.modelShortlist(input, model);
-      picks = shortlist.map(item);
+      const focus = document.activeElement;
+      const box = focus && focus.closest('.model-pick, .add-board');
+      const field = box && box.querySelector('select');
+      const id = field && field.id;
+      restoreChoices();
+      baseline = 0;
+      render(tab, content.parentNode);
+      if (id) {
+        const target = $(id) && $(id).parentNode.querySelector('.model-target');
+        (target || $('shopBack')).focus();
+      }
+    }
+    function updateStatus() {
+      const label = $('comparisonStatus');
+      if (label) label.textContent = ui.comparisonStatus();
+    }
+    function memoryBar(box) {
+      const models = tab === 'models';
+      if (!(models ? ui.savedComparison().models : customPair)) return;
+      const bar = node(box, 'div', 'compare-memory');
+      const label = node(bar, 'span', '', ui.comparisonStatus());
+      label.id = 'comparisonStatus';
+      label.setAttribute('role', 'status');
+      const reset = button(bar, models ? '恢复推荐' : '恢复默认', '', () => {
+        ui.saveComparison(models ? 'models' : 'sizes', null);
+        if (models) picks = recommended();
+        else {
+          customPair = false;
+          pairOrigin = null;
+          setSingle(initialBoard());
+        }
+        baseline = 0;
+        differencesOnly = false;
+        xray = showSpecs = false;
+        render(tab, content.parentNode);
+        $('shopBody').scrollTop = 0;
+        const target = content.querySelector('.model-target');
+        if (target) target.focus();
+      });
+      reset.id = 'resetComparison';
+      reset.insertAdjacentHTML('afterbegin', icon('rotate-ccw', 15));
     }
 
     // 各入口仍以选择器的值和 change 事件为准，型号额外提供可搜索的列表。
@@ -112,7 +202,8 @@
       field.value = current;
       field.addEventListener('change', () => {
         change(field.value);
-        render(tab, content);
+        if (id !== 'compareBase') remember();
+        render(tab, content.parentNode);
         const active = document.getElementById(id);
         if (active) (active.parentNode.querySelector('.model-target') || active).focus();
       });
@@ -133,9 +224,18 @@
           else if (index < baseline) baseline--;
           return;
         }
+        if (tab === 'models') {
+          // 慢读取时，刚选的型号可能已在恢复的列表中。移动该列并保留原尺码，防止重复。
+          const existing = picks.findIndex(p => p.name === name);
+          if (existing >= 0) {
+            const previous = picks.splice(existing, 1)[0];
+            picks.splice(index, 0, previous);
+            return;
+          }
+        }
         const next = item(fit.sizeFor(byName(name), input));
-        if (tab === 'models') picks[index] = next;
-        setSingle(next);
+        if (tab === 'models') picks[Math.min(index, picks.length)] = next;
+        if (tab !== 'models' || !customPair) setSingle(next);
       });
       const trigger = node(box, 'button', 'model-target');
       trigger.type = 'button';
@@ -154,12 +254,12 @@
       if (tab === 'sizes') node(wrap, 'b', 'slot-tag', letters[index]);
       if (tab === 'reverse') node(wrap, 'span', 'size-label', '当前尺码');
       node(wrap, 'strong', '', r.best.s.size);
-      node(wrap, 'i', 'down');
+      wrap.insertAdjacentHTML('beforeend', icon('chevron-down', 14));
       node(wrap, 'span', `fit-mark mark-${r.best.fit}`, verdict(r));
-      picker(wrap, `compareSize${index}`, `尺码 ${letters[index]}`, options, r.best.s.size, size => {
+      return picker(wrap, `compareSize${index}`, `尺码 ${letters[index]}`, options, r.best.s.size, size => {
         if (tab === 'models') {
           picks[index].size = size;
-          setSingle(picks[index]);
+          if (!customPair) setSingle(picks[index]);
         } else if (tab === 'reverse') {
           single.size = size;
           setPair(single);
@@ -173,16 +273,25 @@
     function modelStage(box, model, index, highlight) {
       const wrap = node(box, 'div', 'model-pick');
       const stage = node(wrap, 'div', 'board-stage');
-      image(stage, model);
+      const decks = faces(model);
+      decks.classList.add('tool-board');
+      stage.appendChild(decks);
       if (tab === 'models') node(stage, 'b', 'slot-tag', letters[index]);
       const copy = node(wrap, 'div', 'board-caption');
-      node(copy, 'small', '', `${model.audience} · ${model.category}`);
-      const title = node(copy, 'h3', 'cg-name', tab === 'models' ? nameOf(model) : model.displayName);
-      if (tab === 'reverse') node(title, 'span', 'visually-hidden', ` ${single.size}`);
-      if (tab !== 'models' && model.tag) node(copy, 'p', 'board-tag', model.tag);
-      if (highlight) node(wrap, 'span', 'board-highlight', highlight);
-      node(wrap, 'i', 'finder-icon').setAttribute('aria-hidden', 'true');
+      node(copy, 'small', '', model.audience + '　/　' + model.category);
+      const name = nameOf(model);
+      const title = node(copy, 'h3', 'cg-name');
+      if (tab === 'reverse') node(title, 'span', 'visually-hidden', model.displayName.slice(0, -name.length));
+      node(title, 'span', '', name);
+      if (tab === 'reverse') node(title, 'span', 'visually-hidden', ' ' + single.size);
+      if (tab !== 'models') {
+        title.classList.toggle('long', name.length > 12);
+        title.insertAdjacentHTML('beforeend', icon('chevron-down', 18));
+        if (tab === 'reverse' && model.profile) node(copy, 'p', 'board-tag', model.profile);
+      }
+      if (highlight) node(wrap, 'span', 'board-highlight visually-hidden', highlight);
       modelPicker(wrap, index, model.name);
+      return wrap;
     }
 
     function detail(box, r, label) {
@@ -191,20 +300,33 @@
 
     function scanLineup(box, results, updatePreview) {
       const frame = node(box, 'div', 'xr-frame xr-comparison');
+      const stage = node(frame, 'div', 'xr-stage');
       const titles = node(frame, 'div', 'xr-columns');
       const models = results.map(r => r.model);
       models.forEach((model, i) => {
         const cell = node(titles, 'div', `model-pick ${slot(i)}`);
-        node(cell, 'b', 'slot-tag', letters[i]);
+        node(cell, 'b', 'visually-hidden', letters[i]);
         const shared = models.some(m => m !== model && nameOf(m) === nameOf(model));
         node(cell, 'h3', 'cg-name', shared ? `${model.audience} ${nameOf(model)}` : nameOf(model));
-        node(cell, 'i', 'finder-icon').setAttribute('aria-hidden', 'true');
+        cell.insertAdjacentHTML('beforeend', icon('chevron-down', 13));
         modelPicker(cell, i, model.name);
       });
-      optics.scanner(node(frame, 'div', 'xr-stage'), models, depth, value => {
+      const control = optics.scanner(stage, models, depth, value => {
         depth = value;
         updatePreview(value);
       }, true);
+      const modes = node(box, 'div', 'xr-tabs');
+      box.insertBefore(modes, frame);
+      const choose = value => {
+        mode = value;
+        stage.dataset.mode = mode;
+        control.slider.hidden = mode !== 'scan';
+        for (const tab of modes.children) tab.setAttribute('aria-pressed', String(tab.dataset.mode === mode));
+      };
+      for (const opt of [['scan', '上下扫描'], ['half', '中缝半剖'], ['full', '全板透视']]) {
+        button(modes, opt[1], '', () => choose(opt[0])).dataset.mode = opt[0];
+      }
+      choose(mode);
       const sizes = node(frame, 'div', 'xr-columns');
       results.forEach((r, i) => { sizePicker(node(sizes, 'div', slot(i)), r, i); });
       if (models.some(m => optics.packages[m.name])) node(box, 'p', 'shop-muted', '套装展示对应单板构造');
@@ -214,18 +336,22 @@
       const title = results.length > 1 ? '结构透视对比' : '结构透视';
       const toggle = button(box, '', 'xr-toggle', () => {
         xray = !xray;
-        render(tab, content);
+        render(tab, content.parentNode);
         content.querySelector('.xr-toggle').focus();
+        if (xray) $('shopBody').scrollTop = 0;
       });
       toggle.setAttribute('role', 'switch');
       toggle.setAttribute('aria-label', title);
       toggle.setAttribute('aria-checked', String(xray));
       const sample = optics.preview(toggle, results.map(r => r.model));
       const caption = node(toggle, 'span', 'xr-caption');
-      node(caption, 'strong', '', title);
+      if (!xray) caption.innerHTML = icon('scan-line', 20);
+      node(caption, 'strong', '', xray ? (results.length === 3 ? '三板同步扫描' : results.length === 2 ? '双板同步扫描' : '单板扫描') : title);
       const hint = results.length > 1 ? `${results.length} 款同步扫描 · 查看板芯` : '扫描查看板芯与层压';
-      const state = node(caption, 'small', '', hint);
-      node(toggle, 'span', 'xr-action', xray ? '收起' : '开启');
+      const state = node(caption, 'small', 'visually-hidden', hint);
+      if (xray && results.length > 1) node(toggle, 'span', 'xr-sync').innerHTML = icon('link', 15) + '已同步';
+      const action = node(toggle, 'span', 'xr-action', xray ? '收起' : '开启');
+      if (!xray) action.insertAdjacentHTML('beforeend', icon('arrow-right', 17));
       if (!xray && !previewPlayed) {
         toggle.classList.add('xr-intro');
         previewPlayed = true;
@@ -238,12 +364,17 @@
 
     function lineup(box, results) {
       const multi = tab === 'models';
-      const updatePreview = multi && scanToggle(box, results);
-      if (multi && xray) scanLineup(box, results, updatePreview);
+      if (multi && xray) scanLineup(box, results, scanToggle(box, results));
       else standardLineup(box, results, multi);
       if (multi && results.length < 3) {
         const add = node(box, 'div', 'add-board', results.length === 1 ? '＋ 添加型号开始对比' : '＋ 添加第三款');
         modelPicker(add, results.length, '');
+      }
+      memoryBar(box);
+      if (multi && results.length >= 2) {
+        const share = button(box, '', 'lineup-share', () => app.shareLineup(results, share));
+        share.id = 'shareLineup';
+        share.innerHTML = icon('share', 17) + '分享型号对比卡<span>自选排名与尺码</span>' + icon('chevron-right', 15);
       }
       if (!multi && results.length === 1) {
         node(box, 'p', 'shop-tip', '这款只有一个尺码，可换一个型号或在「型号对比」中比较其他雪板。');
@@ -251,12 +382,20 @@
     }
 
     function standardLineup(box, results, multi) {
-      if (!multi) modelStage(box, results[0].model, 0);
-      const group = node(box, 'div', multi ? 'lineup' : 'pair-picks');
+      const group = node(box, 'div', multi ? 'lineup' : 'dual-model');
+      const pairBox = multi ? null : modelStage(group, results[0].model, 0).querySelector('.board-caption');
+      const picks = multi ? group : node(pairBox, 'div', 'pair-picks');
+      if (multi && results.some(r => r.best.fit !== 'match')) group.classList.add('with-verdict');
       const highlightsBySlot = multi && results.length > 1 ? highlights(results) : [];
       results.forEach((r, i) => {
-        const column = node(group, 'div', `board-column ${slot(i)}`);
-        if (multi) modelStage(column, r.model, i, highlightsBySlot[i]);
+        const column = node(picks, 'div', `board-column ${slot(i)}`);
+        if (multi) {
+          column.classList.toggle('is-reference', baseline === i);
+          const wrap = modelStage(column, r.model, i, highlightsBySlot[i]);
+          if (results.some(other => other !== r && nameOf(other.model) === nameOf(r.model))) {
+            wrap.querySelector('.cg-name').insertAdjacentText('afterbegin', r.model.audience + ' ');
+          }
+        }
         sizePicker(column, r, i);
       });
     }
@@ -264,21 +403,12 @@
     function pairSummary(box, results) {
       const a = results[0].best.s, b = results[1].best.s;
       const panel = node(box, 'div', 'shop-tip pair-summary');
-      node(panel, 'p', '', `B ${b.size} 相比 A ${a.size}`);
-      const grid = node(panel, 'div', 'delta-grid');
-      for (const [name, value] of [
-        ['板长', difference(a.len, b.len, '长', '短', 'cm')],
-        ['板腰', difference(a.waist, b.waist, '宽', '窄', 'mm', 10)],
-        ['有效边刃', difference(a.effEdge, b.effEdge, '长', '短', 'cm')]
-      ]) {
-        const tile = node(grid, 'div');
-        node(tile, 'small', '', name);
-        node(tile, 'b', '', value);
-      }
-      if ((a.len - b.len) * (a.waist - b.waist) < 0 || a.len === b.len) {
-        const note = app.widthTradeoff(a, b);
-        if (note) node(panel, 'div', 'pair-tradeoff', `${note}。`);
-      }
+      const length = difference(a.len, b.len, '长', '短', 'cm');
+      const waist = difference(a.waist, b.waist, '宽', '窄', 'mm', 10);
+      node(panel, 'b', '', b.size + ' ' + (length === '相同' ? '板长相同' : length) + '，板腰' + waist);
+      const tradeoff = app.widthTradeoff(a, b);
+      const note = tradeoff || '两码板腰相同，可对照有效刃长和手册适配范围选择。';
+      node(panel, 'p', '', tradeoff ? note + '。' : note);
     }
 
     function meter(box, value, max) {
@@ -291,9 +421,9 @@
       const bar = node(box, 'div', 'compare-options');
       if (tab === 'models') {
         const source = node(bar, 'div', 'base-pick');
-        node(source, 'span', '', '对比基准');
-        node(source, 'b', `slot-tag ${slot(baseline)}`, letters[baseline]);
-        node(source, 'i', 'down');
+        node(source, 'span', '', '基准');
+        node(source, 'b', '', letters[baseline] + ' · ' + nameOf(results[baseline].model));
+        source.insertAdjacentHTML('beforeend', icon('chevron-down', 15));
         const options = results.map((r, i) => ({ value: i, label: `${letters[i]} · ${r.model.displayName} ${r.best.s.size}` }));
         picker(source, 'compareBase', '对比基准', options, baseline, value => { baseline = Number(value); });
       } else node(bar, 'b', '', '双码明细');
@@ -307,74 +437,113 @@
 
     function filterRows() {
       const filtering = differencesOnly && content.querySelector('.diff-toggle');
+      content.classList.toggle('differences', !!filtering);
       for (const section of content.querySelectorAll('.spec-section')) {
         for (const row of section.querySelectorAll('.is-equal')) row.hidden = !!filtering;
         section.hidden = !!filtering && !section.querySelector('tr.is-different');
       }
       const empty = content.querySelector('.same-specs');
-      empty.hidden = !filtering || !!content.querySelector('tr.is-different');
+      empty.hidden = !filtering || !!content.querySelector(showSpecs ? '.spec-section:not(.primary-specs) tr.is-different' : 'tr.is-different');
     }
 
+    function dual(results) { return tab === 'sizes' && results.length === 2; }
+    function colCount(results) { return results.length + 1 + Number(dual(results)); }
     function tableHead(table, results) {
       const multi = tab === 'models';
       const cols = node(table, 'colgroup');
       node(cols, 'col', 'spec-label');
       for (let i = 0; i < results.length; i++) node(cols, 'col');
+      if (dual(results)) node(cols, 'col', 'delta-column');
       const head = node(table, 'thead');
       const top = node(node(head, 'tr'), 'th', 'compare-top');
-      top.colSpan = results.length + 1;
+      top.colSpan = colCount(results);
       lineup(top, results);
-      if (!multi && results.length > 1) pairSummary(top, results);
-      if (results.length > 1) toolbar(top, results);
+      if (dual(results)) pairSummary(top, results);
+      if (results.length > 1 && multi && !xray) toolbar(top, results);
+      if (multi && !xray && showSpecs) {
+        const heading = node(top, 'div', 'compare-detail-title');
+        node(heading, 'b', '', '规格对照');
+        toggleSpecs(heading);
+      }
+      if (multi && xray) node(top, 'div', 'xr-table-heading').innerHTML = '<b>构造差异</b><small>同高示意</small>';
       const keys = node(head, 'tr', 'compare-keys');
-      node(keys, 'th', '', '项目').scope = 'col';
+      node(keys, 'th', '', xray && multi ? '构造' : '参数').scope = 'col';
       results.forEach((r, i) => {
         const th = node(keys, 'th', slot(i));
         th.scope = 'col';
-        const key = node(th, 'div', 'col-key');
-        node(key, 'b', 'slot-tag', letters[i]);
-        node(key, 'span', '', r.best.s.size);
         if (multi) {
           const name = nameOf(r.model);
           const shared = results.some(other => other !== r && nameOf(other.model) === name);
-          node(th, 'small', '', shared ? `${r.model.audience} ${name}` : name);
-        }
+          th.textContent = shared ? r.model.audience + ' ' + name : name;
+          th.classList.toggle('is-reference', !xray && i === baseline);
+        } else th.textContent = letters[i] + ' · ' + r.best.s.size;
       });
+      if (dual(results)) node(keys, 'th', '', 'B − A').scope = 'col';
     }
 
     function specValue(td, value, index, reference, delta) {
-      node(td, 'span', '', String(value));
+      node(td, 'span', 'absolute-value', String(value));
       if (!delta || reference == null || !Number.isFinite(+value) || !Number.isFinite(+reference)) return;
       if (index === baseline) {
-        node(td, 'small', 'spec-delta reference', '基准');
+        node(td, 'small', 'spec-delta reference visually-hidden', '基准');
         return;
       }
       const change = difference(reference, value, ...delta);
-      node(td, 'small', 'spec-delta', change === '相同' ? `同 ${letters[baseline]}` : change);
+      node(td, 'small', 'spec-delta visually-hidden', change === '相同' ? `同 ${letters[baseline]}` : change);
+    }
+
+    function signed(a, b, scale, decimal) {
+      if (a == null || b == null || !Number.isFinite(+a) || !Number.isFinite(+b)) return '—';
+      const delta = (Math.round(b * 100) - Math.round(a * 100)) * scale / 100;
+      const n = Math.abs(delta);
+      const text = decimal && delta && n === Math.floor(n) ? n.toFixed(1) : String(n);
+      return (delta > 0 ? '+' : delta < 0 ? '−' : '') + text;
     }
 
     function specRow(body, results, label, values, options) {
       const same = new Set(values).size === 1;
       const tr = node(body, 'tr', same ? 'is-equal' : 'is-different');
+      if (label === 'Koroyd') tr.classList.add('koroyd');
       const th = node(tr, 'th', '', label);
       th.scope = 'row';
-      if (options.unit) node(th, 'small', '', options.unit);
+      if (options.unit) node(th, 'small', 'absolute-unit', options.unit);
+      if (options.waist && tab === 'models') {
+        tr.classList.add('waist-row');
+        node(th, 'small', 'diff-unit', 'mm');
+      }
+      if (options.score) tr.classList.add('terrain');
+      if (options.range) tr.classList.add('range-row');
       const scores = options.score ? values.filter(Number.isFinite) : [];
       const leading = new Set(scores).size > 1 ? Math.max(...scores) : null;
-      const delta = tab === 'models' && !same && options.delta;
+      const multi = tab === 'models';
+      const delta = multi && !same && options.delta;
+      const numeric = values.map(v => options.flex ? Object.keys(flexScale).indexOf(v) + 1 : v);
+      const canCompare = multi && !same && (options.delta || options.score || options.flex) &&
+        values[baseline] != null && Number.isFinite(+numeric[baseline]);
       values.forEach((v, i) => {
         const td = node(tr, 'td', slot(i));
-        if (v == null) { td.textContent = '—'; return; }
+        if (multi && !xray && baseline === i) td.classList.add('is-reference');
+        if (v == null) { td.classList.add('absent'); td.textContent = '—'; return; }
         if (options.invalid && options.invalid(results[i].best)) td.classList.add('flagged');
         if (options.score) {
           if (v === leading) td.classList.add('is-leading');
-          node(td, 'span', 'score-value', `${v}/10`);
+          node(td, 'span', 'absolute-value', v);
           meter(td, v, 10);
         } else if (options.flex) {
-          node(td, 'span', '', flexScale[v] || v);
-          if (flexScale[v]) meter(td, Object.keys(flexScale).indexOf(v) + 1, 5);
+          const rating = node(td, 'span', 'absolute-value', numeric[i] || v);
+          rating.title = flexScale[v] || v;
         } else specValue(td, v, i, values[baseline], delta);
+        if (canCompare && Number.isFinite(+numeric[i])) {
+          const scale = options.waist ? 10 : 1;
+          const show = i === baseline ? Math.round(numeric[i] * scale * 100) / 100 : signed(numeric[baseline], numeric[i], scale, options.decimal);
+          td.classList.add('can-compare');
+          node(td, 'span', 'diff-value', show);
+        }
       });
+      if (dual(results)) {
+        const diff = options.delta ? signed(values[0], values[1], 1, options.decimal) : '—';
+        node(tr, 'td', diff !== '0' && diff !== '—' ? 'pair-delta' : 'pair-same', diff);
+      }
     }
 
     function structureRows(body, results) {
@@ -384,66 +553,118 @@
         const values = specs.map(read);
         if (values.some(Boolean)) specRow(body, results, label, values, {});
       }
-      add('板头', optics.contour);
+
       add('板芯', s => s.core);
+      add('Koroyd', s => s.koroyd ? '有' : null);
+      add('板底', s => s.base);
+      add('齿状刃', s => s.traction);
+      add('板头', optics.contour);
       add('层压', s => s.fiber);
       add('弦梁', s => s.stringer ? '碳纤 / 亚麻' : null);
-      add('插片', s => s.koroyd ? 'Koroyd' : null);
-      add('齿状刃', s => s.traction);
+
       add('锥度', s => s.taper);
       add('桥接', s => s.bridge ? '无螺栓' : null);
       add('粉雪孔', s => s.floatPack ? 'Float' : null);
       add('导流槽', s => s.hull ? 'Speed Hull' : null);
-      add('底材', s => s.base);
+
+    }
+
+    function toggleSpecs(parent) {
+      const toggle = button(parent, showSpecs ? '返回参数' : '详细规格', 'compare-switch', () => {
+        showSpecs = !showSpecs;
+        render(tab, content.parentNode);
+        if (showSpecs) content.querySelector('.compare-switch').focus();
+        else content.querySelector('.diff-toggle').focus();
+        $('shopBody').scrollTop = 0;
+      });
+      toggle.insertAdjacentHTML('beforeend', icon('chevron-right', 14));
     }
 
     function specSections(table, results) {
       const multi = tab === 'models';
       let body;
-      function section(title, note) {
+      function section(title) {
         body = node(table, 'tbody', 'spec-section');
+        if (!title) return;
         const th = node(node(body, 'tr'), 'th', 'spec-section-title');
-        th.colSpan = results.length + 1;
+        th.colSpan = colCount(results);
         th.scope = 'rowgroup';
         node(th, 'b', '', title);
-        if (note) node(th, 'span', '', note);
       }
       // 以显示值判定差异，保留带 + 的开放区间和双侧切半径原文。
       function row(label, read, options = {}) {
         specRow(body, results, label, results.map(r => read(r, r.best.s)), options);
       }
 
-      function checks() {
-        section('适配范围', input.EU ? `体重 ${input.W} kg · EU ${input.EU}` : '未填鞋码，板宽待确认');
-        row('体重', (_, s) => app.wRange(s).replace(' kg', ''), { unit: 'kg', invalid: b => !b.wIn });
-        row('雪鞋', (_, s) => app.euRange(s).replace('EU ', ''), { unit: 'EU', invalid: b => !b.euIn });
+      function banner() {
+        const section = node(table, 'tbody', 'compare-entry');
+        const wrap = node(node(section, 'tr'), 'td');
+        wrap.colSpan = colCount(results);
+        if (multi && results.length > 1) {
+          const legend = node(wrap, 'div', 'compare-hint');
+          node(legend, 'span', 'normal-hint', '橙色表示该项地形评分最高');
+          const ref = letters[baseline];
+          const hint = node(legend, 'span', 'diff-hint');
+          hint.innerHTML = icon('info', 14);
+          node(hint, 'span', '', ref + ' 列为手册规格，其余列显示相对差值。');
+          if (!xray) toggleSpecs(legend);
+        }
+        if (xray && multi) toolbar(wrap, results);
+        if (multi && !xray) scanToggle(wrap, results);
+        if (!multi) {
+          const link = button(wrap, '', 'xr-toggle', () => {
+            optics.open(results[0].model, link);
+          });
+          optics.preview(link, [results[0].model]);
+          node(link, 'span', 'xr-caption').innerHTML = icon('scan-line', 20) + '<strong>结构透视</strong>';
+          node(link, 'span', 'xr-action').innerHTML = icon('arrow-right', 18);
+          if (dual(results)) toolbar(wrap, results);
+        }
       }
       if (multi && xray) {
-        section('构造差异速览', '示意图等高 · 尺码见下表');
+        section();
         structureRows(body, results);
+        banner();
       }
-      if (!multi) checks();
-      section('板身规格', multi && results.length > 1 ? `差值相对 ${letters[baseline]} · ${results[baseline].best.s.size}` : '');
-      row('板长', (_, s) => s.len, { unit: 'cm', delta: ['长', '短', 'cm'] });
-      row('板腰', (_, s) => s.waist, { unit: 'cm', delta: ['宽', '窄', 'mm', 10], invalid: b => !b.widthIn });
-      row('硬度', (_, s) => s.flex, { flex: true });
-      row('有效边刃', (_, s) => s.effEdge, { unit: 'cm', delta: ['长', '短', 'cm'] });
+      section(multi && xray ? '板身规格' : '');
+      if (multi && !xray) body.classList.add('primary-specs');
+      if (!multi) row('板长', (_, s) => s.len, { unit: 'cm', delta: ['长', '短', 'cm'] });
+      row('板腰', (_, s) => s.waist, { unit: 'cm', delta: ['宽', '窄', 'mm', 10], waist: true, invalid: b => !b.widthIn });
+      row('有效刃', (_, s) => s.effEdge, { unit: 'cm', decimal: true, delta: ['长', '短', 'cm'] });
+      row('侧切', (_, s) => s.sidecut, { unit: 'm', delta: ['大', '小', 'm'] });
       if (multi) {
+        row('硬度', (_, s) => s.flex, { flex: true, unit: '/ 5' });
         const scores = new Set();
         for (const r of results) for (const score of r.model.scores || []) scores.add(score.l);
-        if (scores.size) section('地形评分', '同项高分加亮 · 满分 10');
-        for (const label of scores) row(label, r => scoreOf(r, label), { score: true });
-        checks();
+        for (const label of scores) row(label, r => scoreOf(r, label), { score: true, unit: '/ 10' });
+        if (!xray && !showSpecs) banner();
+      } else {
+        row('参考站距', (_, s) => s.stance, { unit: 'cm', delta: ['宽', '窄', 'cm'] });
+        row('雪鞋', (_, s) => app.euRange(s).replace('EU ', ''), { unit: 'EU', range: true, invalid: b => !b.euIn });
+        banner();
       }
-      section('设计与站姿');
+      section(showSpecs && multi ? '' : '规格对照');
+      body.classList.add('detail-specs');
+      row('体重', (_, s) => app.wRange(s).replace(' kg', ''), { unit: 'kg', range: true, invalid: b => !b.wIn });
       if (multi) {
+        row('雪鞋', (_, s) => app.euRange(s).replace('EU ', ''), { unit: 'EU', range: true, invalid: b => !b.euIn });
+        row('板头', (_, s) => s.nose, { unit: 'cm', delta: ['宽', '窄', 'cm'] });
+        row('板尾', (_, s) => s.tail, { unit: 'cm', delta: ['宽', '窄', 'cm'] });
+        row('参考站距', (_, s) => s.stance, { unit: 'cm', delta: ['宽', '窄', 'cm'] });
+        row('板型', r => r.model.shape === '指向' ? '指向型' : r.model.shape);
+        if (showSpecs) {
+          const hint = node(node(node(table, 'tbody'), 'tr'), 'td', 'compare-open');
+          hint.colSpan = colCount(results);
+          const limits = results.some(r => r.best.s.wOpen || r.best.s.euMax === null) ? '区间末尾的 + 表示上限开放。' : '';
+          hint.innerHTML = icon('info', 14);
+          node(hint, 'span', '', limits + '差值以当前基准列为准。');
+          section('其他参数');
+        }
+        row('板长', (_, s) => s.len, { unit: 'cm', delta: ['长', '短', 'cm'] });
         row('类型', r => r.model.isSplit ? '分离板' : '普通板');
         row('定位', r => r.model.category);
-        row('板型', r => r.model.shape === '指向' ? '指向型' : r.model.shape);
         row('轮廓', r => r.model.profile && r.model.profile.replace(/^指向型?\s*/, '指向 ').replace(/\s*\/\s*/, ' / '));
-      }
-      row('侧切', (_, s) => s.sidecut, { unit: 'm', delta: ['大', '小', 'm'] });
-      row('参考站距', (_, s) => s.stance, { unit: 'cm', delta: ['宽', '窄', 'cm'] });
+      } else row('硬度', (_, s) => s.flex, { flex: true, unit: '/ 5' });
       if (results[0].stanceInfo) {
         if (input.setup.span) row('填写站距', r => r.stanceInfo.span, { unit: 'cm' });
         row('单侧出界估算', r => r.assessment.uncertainSpan ? null : r.stanceInfo.max.toFixed(1), { unit: 'cm', delta: ['多', '少', 'cm'] });
@@ -457,10 +678,14 @@
       specSections(table, results);
       const foot = node(table, 'tfoot');
       const same = node(node(foot, 'tr'), 'td', 'same-specs', '当前可比参数均相同');
-      same.colSpan = results.length + 1;
+      same.colSpan = colCount(results);
       const actions = node(foot, 'tr', 'cg-actions-row');
       node(actions, 'th', '', '详情');
       results.forEach((r, i) => { detail(node(actions, 'td', slot(i)), r, `查看 ${letters[i]}`); });
+      if (dual(results)) node(actions, 'td');
+      if (!showSpecs && results.some(r => r.best.s.wOpen || r.best.s.euMax === null)) {
+        node(content, 'p', 'shop-muted compare-open', '区间末尾的 + 表示手册没有设定上限。');
+      }
       filterRows();
     }
 
@@ -496,27 +721,60 @@
     function reverse(r) {
       const card = node(content, 'div', 'reverse-info');
       const b = r.best, s = b.s;
-      modelStage(card, r.model, 0);
-      sizePicker(card, r, 0);
+      const hero = node(card, 'div', 'rev-header');
+      modelStage(hero, r.model, 0);
+      const field = sizePicker(hero, r, 0);
+      memoryBar(card);
+      const selectRow = node(card, 'div', 'rev-select-title');
+      node(selectRow, 'b', '', '选择尺码');
+      if (r.model.sizes.some(item => item.variant)) node(selectRow, 'small', '', 'W 为宽版');
+      const choices = node(card, 'div', 'rev-options');
+      for (const item of r.model.sizes) {
+        const control = button(choices, item.size, '', () => {
+          field.value = item.size;
+          field.dispatchEvent(new Event('change', { bubbles: true }));
+          const current = content.querySelector('.rev-options [aria-pressed=true]');
+          if (current) current.focus();
+        });
+        control.setAttribute('aria-pressed', String(item.size === s.size));
+      }
+      const heading = node(card, 'div', 'rev-heading');
+      node(heading, 'h3', '', '适用范围');
+      const stats = node(card, 'div', 'rev-stats');
+      for (const entry of [['体重 kg', app.wRange(s).replace(' kg', '')], ['雪鞋 EU', app.euRange(s).replace('EU ', '')], ['板腰 cm', s.waist]]) {
+        node(node(stats, 'div', '', entry[0]), 'b', '', entry[1]);
+      }
+      const us = s.usMin == null ? '—' : 'US ' + (s.usMin === 0 ? '≤' + s.usMax : s.usMin + (s.usMax == null ? '+' : '–' + s.usMax));
+      const grid = node(card, 'dl', 'rev-specs');
+      for (const part of [['雪鞋美码', us], ['有效刃长', s.effEdge + ' cm'], ['侧切半径', s.sidecut + ' m'], ['参考站距', s.stance + ' cm']]) {
+        const line = node(grid, 'div');
+        node(line, 'dt', '', part[0]);
+        node(line, 'dd', '', part[1]);
+      }
+      const limit = s.wOpen ? s.wMax + '+ 表示体重上限开放。' : '';
+      node(card, 'p', 'rev-guide', limit + '鞋码合适后，仍需结合实际鞋壳和站姿核对板宽。');
+      const action = button(card, '用我的数据核对', 'rev-check', () => {
+        $('shopBody').scrollTop += verdictBox.getBoundingClientRect().top - $('shopBody').getBoundingClientRect().top;
+        verdictBox.focus();
+      });
+      action.insertAdjacentHTML('beforeend', icon('arrow-right', 18));
+      const tools = content.querySelector('.rider-line');
+      card.appendChild(tools);
       const verdictBox = node(card, 'div', `rev-verdict mark-${b.fit}`);
+      verdictBox.tabIndex = -1;
       node(verdictBox, 'p', '', app.reason(r));
       if (r.manual && fit.eligible(r.auto)) {
         button(verdictBox, `改看同款 ${r.autoSize} · ${r.auto.fit === 'match' ? '推荐' : compact[r.auto.fit]} →`, 'rev-switch', () => {
           single.size = r.autoSize;
           setPair(single);
-          render(tab, content);
+          remember();
+          render(tab, content.parentNode);
         });
       }
       fitChecks(card, r);
       detail(card, r, '查看完整选码结果 →');
       const specs = node(card, 'section', 'library-card');
-      node(specs, 'h3', '', '板身参数');
-      const grid = node(specs, 'dl', 'rev-specs');
-      for (const [key, value] of [['板身硬度', flexScale[s.flex] || s.flex], ['有效边刃', `${s.effEdge} cm`], ['侧切半径', `${s.sidecut} m`], ['参考站距', `${s.stance} cm`]]) {
-        const part = node(grid, 'div');
-        node(part, 'dt', '', key);
-        node(part, 'dd', '', value);
-      }
+      node(specs, 'h3', '', '板身硬度 · ' + (flexScale[s.flex] || s.flex));
       for (const sc of r.model.scores || []) {
         const line = node(specs, 'div', 'rev-score-row');
         node(line, 'span', '', sc.l);
@@ -526,11 +784,16 @@
     }
 
     function render(next, box) {
+      if (next !== tab || picks.length < 2) showSpecs = false;
       if (next !== tab) { baseline = 0; differencesOnly = false; }
       tab = next;
-      content = box;
       box.textContent = '';
-      const tools = node(box, 'div', 'rider-line');
+      const scanning = tab === 'models' && xray;
+      $('shopView').classList.toggle('is-scanning', scanning);
+      $('shopTitle').textContent = scanning ? '结构透视' : '雪板对比';
+      content = node(box, 'div', 'compare-panel mode-' + tab);
+      content.classList.toggle('view-specs', showSpecs);
+      const tools = node(content, 'div', 'rider-line');
       node(tools, 'b', '', ui.bodyText(input));
       node(tools, 'small', '', `${app.levels[input.level]} · ${app.prefs[input.pref]}`);
       if (tab === 'reverse') return reverse(evaluate(single));
@@ -538,17 +801,28 @@
       if (min) node(tools, 'span', '', `建议板腰至少 ${min} cm`);
       const results = (tab === 'models' ? picks : pair).map(evaluate);
       if (!results.length) {
-        const empty = node(box, 'div', 'compare-empty');
-        const picture = node(empty, 'img');
+        tools.remove();
+        const empty = node(content, 'div', 'compare-empty');
+        const art = node(empty, 'div', 'compare-empty-photo');
+        const picture = node(art, 'img');
+        node(art, 'span').innerHTML = icon('search', 26);
         picture.alt = '';
-        picture.src = './assets/home/no-match.svg';
+        picture.src = './assets/photos/4.webp';
         node(empty, 'h3', '', '没有同时符合条件的板款');
-        node(empty, 'p', 'shop-tip', '请核对体重、鞋码和板种，也可以手动添加型号查看规格。');
-        modelPicker(node(empty, 'div', 'add-board', '＋ 手动添加型号'), 0, '');
+        node(empty, 'p', 'shop-tip', '请核对体重、鞋码和板种。\n也可以手动添加型号，先查看雪板规格。');
+        const add = node(empty, 'div', 'add-board');
+        add.innerHTML = icon('plus', 18) + '手动添加型号';
+        modelPicker(add, 0, '');
+        button(empty, '重新调整条件', 'rev-check', () => {
+          $('shopClose').click();
+          if (app.current()) $('backBtn').click();
+          app.goStep('bodyStep');
+        }).insertAdjacentHTML('beforeend', icon('arrow-right', 18));
         return;
       }
       tableFor(results);
-      const notes = node(box, 'section', 'library-card compare-notes');
+      content.appendChild(tools);
+      const notes = node(content, 'section', 'library-card compare-notes');
       node(notes, 'h3', '', '选码依据');
       const reasons = new Map();
       results.forEach((r, i) => {
@@ -561,11 +835,15 @@
         for (const i of indexes) node(p, 'b', `slot-tag ${slot(i)}`, letters[i]);
         node(p, 'span', '', reason);
       }
+      if (root.JonesSizeGuide) {
+        const guide = button(notes, '查看选码依据', 'compare-guide', () => root.JonesSizeGuide(guide));
+        guide.insertAdjacentHTML('beforeend', icon('chevron-right', 15));
+      }
       if (tab === 'models' && (xray || results.some(r => !r.model.scores || r.model.isSplit !== results[0].model.isSplit))) {
-        node(box, 'p', 'shop-muted', '— 表示手册未列出该项，未参与评分比较。');
+        node(content, 'p', 'shop-muted', '— 表示手册未列出该项，未参与评分比较。');
       }
     }
     function resume(rider) { if (rider) input = rider; }
-    return { reset, render, resume };
+    return { reset, render, resume, loaded, updateStatus };
   };
 })(window);

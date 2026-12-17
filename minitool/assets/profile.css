@@ -1,120 +1,221 @@
-/* 当前滑手、档案差异和问卷结果中的自愿保存入口。 */
-.rider-panel[hidden], .rider-panel [hidden], .guest-mode [data-tool=profile],
-.guest-mode [data-tool=favorites], .guest-mode #favoriteSize { display: none; }
-.guest-mode .shop-nav, .guest-mode .result-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.rider-panel {
-  color: #f8fcff; padding: 13px 15px; font-size: 14px; line-height: 1.5;
-  border-radius: 16px; border: 1px solid rgba(213,235,255,.36);
-  background: linear-gradient(105deg, rgba(11,30,50,.96), rgba(17,48,72,.92));
-  box-shadow: 0 8px 24px rgba(5,16,30,.28);
+/* UI-02 档案头图、数据和临时修改对照 */
+.rider-panel[hidden],.rider-panel [hidden],.guest-mode [data-tool=profile],.guest-mode [data-tool=favorites],.guest-mode #favoriteSize { display:none }
+.rider-panel { font-size:14px; color:var(--ink); padding:14px; margin:12px 0; background:var(--paper); border-radius:4px; line-height:1.5 }
+.rider-panel p,.rider-panel small { color:var(--muted); font-size:12.5px; line-height:1.65; margin:4px 0 0; white-space:pre-line }
+.rider-head,.rider-buttons,.rrow,.rrow b,.rstats,.rguest,.rroute,.rintro>div,.rinfo,.rkicker,.rdiff i { display:flex; align-items:center }
+.rider-head strong { margin-right:auto }
+.rider-buttons { margin-top:10px }
+.rider-panel button { min-height:34px; padding:5px 9px; color:var(--ink); border:1px solid var(--line); background:white; font-size:13px; font-weight:700; border-radius:4px }
+.rider-buttons button { flex:1 }
+.rider-buttons button+button { margin-left:10px }
+.rider-buttons .update-rider { background:var(--ink); color:white }
+#rememberChoice:not([hidden]) { display:flex; align-items:center }
+#rememberChoice input { width:20px; height:20px; margin:0 12px 0 0; accent-color:#171817 }
+#rememberChoice small { display:block }
+#riderHome { margin:0 20px 8px; padding:8px 0; border-bottom:1px solid var(--line); border-radius:0; background:#fff }
+#riderHome .rider-head strong:before { content:""; background:var(--hot); border-radius:50%; display:inline-block; width:6px; height:6px; margin:0 8px 2px 0 }
+#riderHome #editRider { color:var(--teal); border:none; padding:4px 0 4px 12px }
+#riderHome.has-profile #riderInfo { display:none }
+#riderHome.has-error #riderInfo { display:block; color:var(--teal) }
+#homeStep #riderHome:not(.has-profile):not(.has-error) { display:none }
+#guestResult { background:var(--ice); color:var(--teal) }
+.rrow { justify-content:space-between }
+.rstats em { font-style:normal }
+.rrow{height:49px;border-bottom:1px solid var(--line);font-size:14px}
+.rrow b{gap:9px;font-size:15px}
+.rrow span{color:#484a47}
+.rinfo{color:var(--muted);font-size:12px;line-height:1.6;margin-top:22px}
+.rphoto{position:relative;isolation:isolate;overflow:hidden;background:#222;color:#fff;display:flex;align-items:flex-end;padding:23px 20px}
+.rphoto img{position:absolute;top:0;left:0;right:0;bottom:0;height:100%;width:100%;object-fit:cover;z-index:-2}
+.rphoto:before{content:"";position:absolute;z-index:-1;top:0;left:0;right:0;bottom:0;background:linear-gradient(90deg,#11120ff0,#14161152 60%,transparent 92%)}
+.rphoto h3{margin-top:9px;font-size:27px}
+.rphoto b{margin-top:12px;display:block;font-size:13px}
+.rkicker{font-size:11px;font-weight:740;letter-spacing:1.75px}
+.rkicker:before{content:"";width:24px;height:3px;background:var(--hot)}
+.rphoto.p92 img{object-position:center 58%}
+.rphoto.p93 img{object-position:center 50%}
+.rphoto.p93:before,.rphoto.p8:before{background:linear-gradient(0deg,#121611df,#12161122 44%,transparent 74%)}
+.rphoto.p46 img{object-position:center 34%}
+.rstats{height:91px;border-bottom:1px solid var(--line);justify-content:space-between}
+.rstats>div{flex:1;line-height:1.35}
+.rstats>div+div{border-left:1px solid var(--line);padding-left:19px}
+.rstats span{display:block;color:var(--muted);font-size:13px}
+.rstats b{display:block;margin-top:4px;font-size:23px;letter-spacing:-.4px;line-height:1.22;font-weight:770}
+.rstats em{letter-spacing:0;font-size:14px;font-weight:620}
+.rstats svg{vertical-align:2px;margin-left:6px}
+
+
+
+.rphoto h3 { line-height:1.23; letter-spacing:-.7px }
+.rphoto { margin:0 calc(-1 * var(--gutter,20px)) }
+.rphoto.p92 { height:171px }
+.rphoto.p93 { height:286px }
+.rphoto.p46 { height:153px }
+.rphoto.p8 { height:251px; margin:0 }
+
+
+.rinfo svg,.rkicker:before,.rintro svg,.rnotice svg,.rroute svg { flex:none }
+.rnotice { display:flex; align-items:flex-start; padding:15px 14px; background:var(--paper); border-radius:4px }
+.rnotice svg { margin-top:2px }
+.rnotice p { margin-top:3px; font-size:13px; line-height:1.55; color:var(--muted) }
+.rintro{margin-top:11px}
+.rintro>div{min-height:94px;padding:15px 0;border-bottom:1px solid var(--line)}
+.rintro>div:last-child{border:none}
+.rintro h3{font-size:17px}
+.rintro p{margin-top:6px;font-size:14px}
+.rintro svg{color:var(--teal)}
+.rguest{background:var(--ice);color:#a4300d;height:48px;padding:0 20px}
+.rguest span{margin-left:auto;font-size:13px}
+.rroute{height:108px;border-bottom:1px solid var(--line)}
+.rroute small{margin-top:7px;font-size:14px}
+.rroute>svg:first-child{color:var(--teal)}
+.rroute>svg:last-child{margin-left:auto}
+.rroute+.rnotice{margin-top:29px}
+.rlead{font-size:14px;margin:22px 0 21px;color:#444541}
+.rdiff{margin-bottom:27px}
+.rdiff>div{display:grid;grid-template-columns:1fr 83px 38px 85px;align-items:center;border-bottom:1px solid var(--line);height:66px}
+.rdiff>div:first-child{height:38px}
+.rdiff>div:first-child>*{font-weight:520;font-size:13px;color:var(--muted)}
+.rdiff span{font-size:15px;font-weight:650}
+.rdiff b{text-align:center;font-size:19px}
+.rdiff i{justify-content:center;color:#767973}
+.rdiff>div:not(:first-child) b:last-child{color:var(--teal);font-size:21px}
+
+.rintro p,.rroute small { display:block; color:var(--muted); font-weight:500; line-height:1.7 }
+.rdiff>div { min-height:62px; height:auto; grid-template-columns:minmax(0,1fr) 26% 9% 26% }
+.rdiff>div:first-child { min-height:38px }
+.rdiff b { font-size:17px }
+.rdiff>div:not(:first-child) b:last-child { font-size:18px }
+.profile-reset { width:100%; background:none; color:inherit; min-height:49px; border:none; font-size:14px; font-weight:700; margin-top:6px }
+.profile-reset svg { margin-right:10px; vertical-align:middle }
+.rdiff~.rinfo { justify-content:center }
+.profile-delete { display:flex; justify-content:center; margin:4px 0 0 }
+.rinfo+.library-footer+.profile-delete { margin-top:0 }
+.rinfo+.library-footer+.profile-delete>.text-action { padding:5px 0 }
+#shopContent>.rrow+.rinfo { margin-top:12px }
+.guest-return { display:none }
+.guest-mode .guest-return { display:block }
+.guest-mode #switchRider svg { margin-right:10px }
+.profile-delete>.text-action { font-size:12px; color:#b33017 }
+.profile-error { font-size:13px; margin:8px 0; color:var(--teal) }
+.profile-error:empty,.profile-diagram:empty { display:none }
+.profile-fields h3 { display:flex; align-items:center; justify-content:space-between; font-size:20px; line-height:1.28; margin:20px 0 11px }
+.profile-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-gap:9px }
+.profile-field { display:block; color:var(--dim); min-width:0; font-size:13px }
+.field-control { display:block; position:relative; margin-top:6px }
+.field-control .down { position:absolute; right:12px; top:50%; color:var(--ink) }
+.field-control em { position:absolute; right:9px; top:50%; transform:translateY(-50%); font-style:normal; font-size:13px; pointer-events:none }
+.pick-field { color:var(--ink); background:white; font:inherit; width:100%; height:49px; padding:0 10px; font-size:19px; font-weight:730; border:1px solid #c8cac6; border-radius:4px; -webkit-user-select:text; user-select:text }
+.pick-field::-webkit-inner-spin-button { -webkit-appearance:none }
+.pick-field::placeholder { font-size:12px; font-weight:500; color:var(--muted) }
+input.pick-field { padding-right:31px }
+select.pick-field { padding-right:22px }
+.profile-fields:nth-of-type(2) .profile-grid { display:block; position:relative }
+.level-select { position:absolute; left:0; top:0; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none }
+.level-select .field-control,.level-select .pick-field { width:1px; height:1px; padding:0; border:0; display:block }
+#profile-EU { font-size:17px }
+.rstats+.library-heading { margin-bottom:13px }
+#shopView[data-page=replay] .rstats { height:84px; background:var(--paper); padding-left:14px; border:0; border-radius:4px; margin-top:13px }
+#shopView[data-page=replay] .rrow { height:55px }
+.rinfo+.profile-delete { margin-top:0 }
+.rinfo+.profile-delete>.text-action { padding:4px 0 }
+.rguest svg { margin-right:9px }
+.rroute>svg:first-child { margin-right:18px }
+.rintro svg { margin-right:19px }
+.rnotice svg { margin-right:11px }
+.rinfo svg,.rkicker:before { margin-right:8px }
+.rroute+.rnotice { margin-top:29px }
+.profile-levels { display:flex; margin-bottom:6px }
+.profile-levels button { flex:1; height:45px; display:flex; align-items:center; justify-content:center; border:1px solid #c8cac6; font-size:14px; font-weight:700; color:var(--ink); background:white; border-radius:4px }
+.profile-levels button+button { margin-left:8px }
+.profile-levels button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:white }
+.profile-levels svg { margin-right:6px }
+.profile-fields h3 small { font-size:12px; font-weight:500; color:var(--muted) }
+#profile-pref .pref.is-on { outline:2px solid var(--hot); outline-offset:2px }
+#profile-pref+h3 { margin-top:24px }
+#profile-style { margin-bottom:1px }
+.profile-fields h3 .field-control { margin:0 }
+.profile-fields h3 select { background:none; border:none; height:26px; font-size:13px; color:var(--teal); padding:0 25px 0 0; text-align:right; text-align-last:right }
+.profile-fields h3 .profile-field>span:first-child { display:none }
+.profile-fields h3 .field-control .down { right:5px }
+.profile-diagram { margin-bottom:11px }
+.profile-measure { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-gap:6px 10px; margin-top:9px }
+.profile-measure .profile-field { display:flex; align-items:center; justify-content:space-between }
+.profile-measure .field-control { margin:0; width:105px }
+.profile-measure .pick-field { font-size:15px; height:40px; padding-right:39px }
+.profile-measure p { grid-column:1/-1 }
+.profile-form.limited .rnotice { background:var(--ice); margin-top:18px }
+.profile-form.limited .rnotice svg,.profile-form.limited .rnotice b { color:var(--teal) }
+/* 一个预设对应一套身体数据、滑行习惯和站姿。 */
+.preset-tools,.preset-pick,.preset-name,.preset-guest,.preset-row,.preset-mark,.preset-flag,.preset-create { display:flex; align-items:center }
+.preset-tools { min-height:52px; justify-content:space-between }
+.preset-tools button,.preset-heading button { min-height:44px }
+.preset-pick { min-width:0; color:var(--ink); font-size:15px; margin-right:14px }
+.preset-pick b { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; margin:0 8px }
+.preset-pick svg:last-child { color:var(--dim) }
+.preset-tools+.rphoto.p92 { height:128px; padding-top:13px; padding-bottom:15px }
+.preset-tools+.rphoto.p92 b { margin-top:6px }
+.preset-tools~.rstats { height:79px }
+.preset-tools~.rrow { height:44px }
+.preset-tools~.library-heading { margin-top:16px }
+.preset-tools .text-action { flex:none }
+.preset-name { justify-content:space-between; border-bottom:1px solid var(--line); padding:8px 0; font-weight:660 }
+.preset-name input { min-width:0; text-align:right; width:68%; height:44px; font-size:16px; border-radius:4px; padding:0 9px; background:var(--paper) }
+.preset-heading { margin:18px 0 6px }
+.preset-create { justify-content:center; margin-top:18px }
+.preset-create svg { margin-right:9px }
+.preset-row,.preset-guest { width:100%; text-align:left; line-height:1.5 }
+.preset-row { min-height:102px; padding:13px 0; border-bottom:1px solid var(--line) }
+.preset-mark { justify-content:center; margin-right:13px; border-radius:50%; width:43px; height:43px; background:var(--paper); flex:none }
+.preset-flag { color:var(--muted); margin-left:10px; font-size:13px; font-weight:700; flex:none }
+.preset-flag svg { margin-right:3px }
+.preset-row[aria-pressed=true] .preset-flag { color:var(--teal) }
+.preset-row[aria-pressed=true] .preset-mark { color:#fff; background:var(--ink) }
+.preset-copy,.preset-guest>span { flex:1; min-width:0 }
+.preset-copy b,.preset-guest b { display:block; font-size:17px; font-weight:760; overflow-wrap:break-word }
+.preset-copy small,.preset-guest small { display:block; font-size:12.5px; color:var(--muted); margin-top:2px }
+.preset-guest { background:var(--paper); border-radius:5px; padding:16px; margin-top:23px }
+.preset-guest svg:first-child { color:var(--teal); margin-right:14px }
+.preset-guest svg:last-child { margin-left:7px }
+.preset-warning { color:var(--teal); font-size:13px; margin-top:15px }
+.preset-note { margin-top:17px }
+#riderTitle,.rider-panel strong,.rphoto h3,.confirmation h3 { overflow-wrap:break-word; word-break:break-word }
+#riderTitle { min-width:0; margin-right:6px; flex:1 }
+#editRider { flex:none }
+.rphoto>div { min-width:0; width:100% }
+.rphoto.p92 h3 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+#shopView[data-page=presets] .shop-notice[data-mode=unavailable] { display:none }
+#shopView[data-page=presets] .shop-body { padding-bottom:calc(24px + var(--safe-bottom)) }
+@media(max-width:360px) {
+  .preset-mark { width:36px; height:36px; margin-right:9px }
+  .preset-copy small { font-size:12px }
+  .preset-flag { margin-left:5px }
+  .preset-guest { padding:14px 10px }
+  .preset-guest svg:first-child { margin-right:9px }
+  .rphoto.p92 h3 { font-size:23px }
 }
-#riderHome {
-  margin: 0 14px; padding: 6px 0; border: 0; border-top: 1px solid rgba(184,218,240,.22);
-  border-radius: 0; background: none; box-shadow: none;
-}
-#riderHome .rider-head strong { font-size: 13px; }
-#riderHome .rider-head strong::before { box-shadow: none; width: 6px; height: 6px; }
-#riderHome .rider-head button { min-height: 32px; box-shadow: none; }
-body:not(.guest-mode) #switchRider { color: #f0f8ff; background: rgba(197,229,255,.08); border-color: rgba(207,235,255,.36); }
-.rider-head { display: flex; align-items: center; flex-wrap: wrap; }
-.rider-head strong {
-  margin-right: auto; font-size: 14px; font-weight: 700;
-  display: flex; align-items: center; padding: 2px 6px 2px 0;
-}
-.rider-head strong::before {
-  content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
-  margin-right: 7px; flex: none;
-  background: #8ee6bd; box-shadow: 0 0 8px rgba(142,230,189,.75);
-}
-.guest-mode .rider-head strong::before {
-  background: #ffda80; box-shadow: 0 0 8px rgba(255,218,128,.75);
-}
-.rider-panel strong { font-size: 14px; font-weight: 700; }
-.rider-panel button {
-  font: inherit; font-weight: 700; font-size: 12px; cursor: pointer;
-  border-radius: 999px; transition: background .15s, border-color .15s, opacity .15s;
-}
-.rider-panel button:active { opacity: .78; }
-.rider-panel button:disabled { opacity: .5; cursor: default; }
-.rider-head button {
-  padding: 5px 11px; min-height: 30px; line-height: 1.2; white-space: nowrap;
-  color: #ffe6a0;
-  background: linear-gradient(180deg, rgba(255,222,138,.22), rgba(255,202,94,.12));
-  border: 1px solid rgba(255,218,128,.60);
-  box-shadow: 0 2px 6px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.16);
-}
-#editRider {
-  color: #eef8ff; margin-right: 7px;
-  background: rgba(212,236,255,.14);
-  border: 1px solid rgba(212,236,255,.46);
-  box-shadow: 0 2px 6px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.14);
-}
-.guest-mode #switchRider, #leaveGuest {
-  color: #102b42; background: #ffda80; border-color: #ffe7a8;
-  box-shadow: 0 3px 10px rgba(0,0,0,.22);
-}
-.rider-panel p, .rider-panel small { color: #d3e7f6; font-size: 12.5px; line-height: 1.65; margin-top: 4px; }
-#riderInfo {
-  margin: 9px 0 2px; padding-top: 8px; white-space: pre-line;
-  border-top: 1px solid rgba(255,255,255,.14);
-}
-#riderHome .rider-diff { border-top: 1px solid rgba(255,255,255,.16); padding-top: 7px; margin-top: 7px; }
-.rider-panel .rider-diff, .guest-mode .rider-head strong { color: #ffe2a3; }
-.rider-buttons { display: flex; margin: 10px 0 2px; }
-.rider-buttons button {
-  flex: 1; min-height: 36px; padding: 7px 10px; border-radius: 10px; font-size: 13px;
-  color: #fff; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.30);
-}
-.rider-buttons button + button { margin-left: 10px; }
-.rider-buttons .update-rider {
-  color: #102b42; background: #ffda80; border-color: #ffe6a3;
-  box-shadow: 0 3px 10px rgba(0,0,0,.18);
-}
-#rememberChoice:not([hidden]) { display: flex; align-items: center; cursor: pointer; }
-#rememberChoice input { flex: none; width: 21px; height: 21px; margin-right: 12px; accent-color: #17634c; }
-#rememberChoice small { display: block; margin-top: 1px; }
-#guestResult { margin-bottom: 12px; padding: 10px 14px; }
-#resultProfile { margin-top: 14px; }
-.profile-intro { color: var(--dim); margin: 0 0 12px; font-size: 12.5px; line-height: 1.6; }
-.profile-fields h3 { display: flex; align-items: center; margin-bottom: 12px; }
-.profile-index { font-size: 12px; color: var(--ice); margin-right: 9px; font-weight: 700; }
-.profile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 12px 8px; }
-/* 水平通常只有两个字，给「全山自由式」和选择箭头留出空间。 */
-.profile-fields:nth-of-type(2) .profile-grid { grid-template-columns: minmax(0,.8fr) minmax(0,1fr) minmax(0,1.2fr); }
-.profile-field { min-width: 0; color: var(--dim); font-size: 12px; line-height: 1.45; }
-.field-control { display: block; position: relative; margin-top: 6px; }
-.field-control .down { position: absolute; right: 11px; top: 50%; }
-.profile-field .pick-field {
-  background: rgba(6,17,30,.62); color: var(--white); border: 1px solid rgba(190,222,250,.22);
-  width: 100%; min-width: 0; height: 44px; border-radius: 10px; text-align: left;
-  font: inherit; font-size: 16px; padding: 0 9px; font-weight: 600;
-  -webkit-user-select: text; user-select: text;
-}
-.profile-field select.pick-field { padding-right: 21px; font-size: 14px; }
-.profile-fields:first-of-type .pick-field { height: 50px; font-size: 20px; color: #d3ecff; }
-.profile-field input::-webkit-inner-spin-button { -webkit-appearance: none; }
-.profile-field input::placeholder { font-weight: 400; color: #95acc1; font-size: 12px; }
-.profile-fields .shop-muted { margin-top: 12px; }
-.profile-error { font-size: 13px; margin-bottom: 10px; color: #ffada7; }
-.profile-error:empty { margin: 0; }
-.profile-footer { display: flex; align-items: center; }
-.profile-footer .text-action { flex: none; padding: 12px 18px; }
-#cancelProfile { color: #d6e8f8; background: #1c3247; border-radius: 12px; margin-right: 10px; min-height: 46px; }
-.profile-delete { margin-top: 8px; justify-content: center; }
-@media (max-width: 390px) {
-  .profile-field select.pick-field { font-size: 13px; padding-right: 18px; padding-left: 7px; }
-  .profile-fields:first-of-type .pick-field { font-size: 18px; }
-  .field-control .down { right: 8px; }
-}
-@media (max-width: 360px) {
-  #riderHome { padding: 9px 10px; }
-  .rider-head strong { font-size: 12.5px; }
-  .rider-head button { font-size: 11px; padding: 4px 8px; min-height: 28px; }
-  #editRider { margin-right: 5px; }
-  .profile-fields { padding: 12px 10px; }
-  .profile-grid { grid-gap: 10px 6px; }
-  .profile-field .pick-field { padding-left: 6px; padding-right: 4px; }
-  .profile-field select.pick-field { padding-right: 15px; font-size: 12.5px; }
-  .field-control .down { width: 6px; height: 6px; }
-  .profile-footer .text-action { padding: 10px; }
+
+/* 帮别人选板只显示访客入口，原来的档案仍由状态层隔离。 */
+.guest-start { display:none }
+.guest-mode #homeStep .home-tools { display:block; margin:0; padding:0 }
+.guest-mode #homeStep .home-tools>*:not(.guest-start),.guest-mode #homeStep #modelStep,.guest-mode #homeStep #enterFit { display:none }
+.guest-mode #homeStep .guest-start { display:block }
+.guest-mode #homeStep .step-footer #switchRider { flex:1; background:#171817; color:white; margin:0 }
+.guest-routes { padding:0 20px }
+.rroute { width:100%; text-align:left; padding:0; border:0; border-bottom:1px solid var(--line); color:var(--ink); background:white }
+.rroute b { font-size:19px }
+.rroute small { margin-top:7px; font-size:14px }
+@media(max-width:360px){
+  .rider-panel { padding:10px }
+  .profile-grid { grid-gap:5px }
+  .pick-field { padding-left:6px; font-size:16px }
+  .field-control em { font-size:12px; right:6px }
+  .field-control .down { right:8px }
+  .profile-measure .field-control { width:88px }
+  .profile-measure .pick-field { padding-right:32px }
+  .rstats b { font-size:20px }
+  .rstats>div+div { padding-left:9px }
+  .rintro svg { margin-right:12px }
+  #profile-EU { font-size:15px }
+  .rintro p { font-size:13px }
 }

@@ -26,7 +26,9 @@ async function slide(page, selector, percent) {
 }
 
 async function single(page) {
+  await page.tap('#enterFit');
   await page.fill('#weightVal', '72.5');
+  await page.tap('#bodyStep .step-footer [data-step=homeStep]');
   await switchTo(page, 'Men’s Stratos');
   assert.equal(await page.textContent('.xr-badge'), '结构透视');
   assert.equal(await page.getAttribute('#xrayOpen', 'aria-label'), 'Men’s Stratos，查看结构透视');
@@ -35,7 +37,7 @@ async function single(page) {
   assert.equal(await page.getAttribute('#xrClose', 'aria-label'), '关闭结构透视');
   const scroll = await page.evaluate(() => window.scrollY);
   assert.equal(await page.textContent('#xrName'), 'Men’s Stratos');
-  assert.match(await page.textContent('#xrPage'), /P58/);
+  assert.doesNotMatch(await page.innerText('#xrayView'), /手册\s*P\.?\d+/);
   assert.equal(await page.locator('#xrStage .lit').count(), 4);
   assert.equal(await value(page, '#xrStage'), '59');
   await slide(page, '#xrStage', 94);
@@ -86,7 +88,8 @@ async function catalog(page) {
           spec.profile.length !== 49 || !spec.profile.every(Number.isFinite)) throw new Error(m.name);
       const child = { 'Kids Prodigy Package': 'Youth Prodigy', 'Kids Happy Mountain Package': 'Kids Happy Mountain' };
       if (select('xrName').textContent !== (child[m.name] || m.displayName)) throw new Error(m.name);
-      if (!!child[m.name] !== select('xrPage').textContent.includes('套装内单板')) throw new Error(m.name);
+      if (!!child[m.name] !== !select('xrPackage').hidden) throw new Error(m.name);
+      if (/手册\s*P\.?\d+/.test(select('xrayView').innerText)) throw new Error(m.name);
       if (document.querySelectorAll('.xr-label').length !== 6 || select('xrayView').innerText.includes('undefined')) throw new Error(m.name);
       images.add(sheet.src);
       select('xrClose').click();
@@ -116,6 +119,11 @@ async function compare(page) {
   assert.deepEqual(sources, ['mens-stratos.webp', 'mens-flagship.webp', 'hovercraft-2-0.webp']);
   await page.tap('.xr-toggle');
   assert.equal(await page.getAttribute('.xr-toggle', 'aria-checked'), 'true');
+  const shareColors = await page.locator('#shareLineup').evaluate(el => {
+    const style = getComputedStyle(el);
+    return [style.color, style.backgroundColor];
+  });
+  assert.deepEqual(shareColors, ['rgb(255, 255, 255)', 'rgb(35, 39, 39)']);
   assert.equal(await page.innerText('.xr-action'), '收起');
   const stage = '.xr-comparison .xr-stage';
   assert.equal(await page.locator('.xr-deck').count(), 3);
@@ -126,6 +134,14 @@ async function compare(page) {
   assert.notEqual(cuts[0], 'none');
   const before = await value(page, stage);
   assert.equal(await page.locator('.xr-sample').evaluate(el => Math.round(parseFloat(el.style.getPropertyValue('--cut')))), Number(before));
+  // 对比工具也支持半剖和全板模式，往返切换不能改变扫描位置。
+  await page.tap('.xr-tabs [data-mode=half]');
+  assert.equal(await page.isVisible(stage + ' .xr-slider'), false);
+  assert.equal(await page.locator(stage + ' .xr-blue:visible').count(), 3);
+  await page.tap('.xr-tabs [data-mode=full]');
+  assert.equal(await page.locator(stage + ' .xr-surface:visible').count(), 0);
+  await page.tap('.xr-tabs [data-mode=scan]');
+  assert.equal(await value(page, stage), before);
   await page.selectOption('#compareSize0', '159');
   await page.selectOption('#compareBase', '1');
   await page.click('.diff-toggle');
@@ -147,6 +163,24 @@ async function compare(page) {
   assert.equal(await page.inputValue('#compareSize0'), '159');
   assert.equal(await page.inputValue('#compareBase'), '1');
   assert.equal(await page.getAttribute('.diff-toggle', 'aria-pressed'), 'true');
+  await page.tap('#shopClose');
+}
+
+async function fromPair(page) {
+  await switchTo(page, 'Men’s Howler');
+  await page.tap('.shop-nav [data-tool=models]');
+  await page.tap('[data-tab=sizes]');
+  await page.tap('.xr-toggle');
+  assert.equal(await page.textContent('#xrName'), 'Men’s Howler');
+  assert.match(await page.innerText('#xrPart'), /动力板芯/);
+  await page.tap('.xr-nav:last-child');
+  assert.match(await page.innerText('#xrPart'), /弦梁/);
+  await page.tap('.xr-nav:first-child');
+  assert.match(await page.innerText('#xrPart'), /动力板芯/);
+  await page.tap('#xrBack');
+  assert.equal(await page.isVisible('#xrayView'), false);
+  assert.equal(await page.getAttribute('[data-tab=sizes]', 'aria-pressed'), 'true');
+  assert.ok(await page.evaluate(() => document.activeElement.classList.contains('xr-toggle')));
   await page.tap('#shopClose');
 }
 
@@ -261,7 +295,7 @@ async function motion(page) {
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', req => { if (/^https?:/.test(req.url())) errors.push(req.url()); });
     page.setDefaultTimeout(6000);
-    for (const run of [single, catalog, compare, layout, previewMotion, motion, comparePreview]) {
+    for (const run of [single, catalog, compare, fromPair, layout, previewMotion, motion, comparePreview]) {
       await page.goto(url);
       await run(page);
       assert.deepEqual(errors, []);

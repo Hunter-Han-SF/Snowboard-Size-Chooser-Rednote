@@ -55,6 +55,14 @@ async function compareDifferences(page) {
   assert.deepEqual(await deltas('板长'), ['短 4 cm', '短 2 cm', '基准']);
   assert.deepEqual(await deltas('板腰'), ['窄 3 mm', '窄 3 mm', '基准']);
   await page.click('.diff-toggle');
+  assert.deepEqual(await row('板腰').locator('.diff-value:visible').allTextContents().then(items => items.slice(0, 2)), ['−3', '−3']);
+  assert.equal(await row('板腰').locator('.diff-unit:visible').innerText(), 'mm');
+  await page.click('.compare-switch');
+  assert.ok(await page.isVisible('.compare-detail-title'));
+  assert.equal(await page.inputValue('#compareBase'), '2');
+  assert.equal(await page.getAttribute('.diff-toggle', 'aria-pressed'), 'true');
+  await validateWidths(page);
+  await page.click('.compare-switch');
   assert.ok(await row('板长').isVisible());
   assert.equal(await row('类型').isVisible(), false);
   await page.selectOption('#compareModel1', '');
@@ -88,13 +96,19 @@ async function compareDifferences(page) {
   assert.equal(tops.length, 2);
   assert.ok(Math.abs(tops[0] - tops[1]) <= 1, '超宽板和常规尺码应等高对齐');
   await validateWidths(page);
+  await page.click('#resetComparison');
+  await page.click('[data-tab=models]');
+  assert.equal(await page.inputValue('#compareModel0'), 'Men’s Aviator 2.0');
+  await page.click('#resetComparison');
   await page.click('#shopClose');
 }
 
 async function compare(page) {
   await page.selectOption('#modelSelect', 'Men’s Flagship');
+  await page.click('#enterFit');
   await page.fill('#weightVal', '70.5');
   await page.selectOption('#bootSelect', '45');
+  await page.click('#bodyStep .step-footer [data-step=homeStep]');
   await page.click('.shop-nav [data-tool=models]');
   const sizes = page.locator('.spec-grid .size-pick strong');
   assert.equal(await sizes.count(), 3);
@@ -144,7 +158,11 @@ async function compare(page) {
   await page.selectOption('#compareSize0', '169W');
   assert.match(await page.innerText('.reverse-info'), /77–100\+ kg/);
   await page.selectOption('#compareModel0', 'Men’s Flagship');
-  await page.selectOption('#compareSize0', '158');
+  await page.locator('.rev-options button').filter({ hasText: /^158$/ }).click();
+  assert.equal(await page.inputValue('#compareSize0'), '158');
+  assert.equal(await page.innerText('.rev-options [aria-pressed=true]'), '158');
+  await page.click('.rev-check');
+  assert.ok(await page.evaluate(() => document.activeElement.classList.contains('rev-verdict')));
   assert.match(await page.innerText('.reverse-info'), /建议窄 14 mm/);
   assert.deepEqual(await page.locator('.fit-check .fit-mark').allTextContents(), ['范围内', '差 3.5 码', '窄 14 mm']);
   await page.click('.rev-switch');
@@ -158,7 +176,9 @@ async function compare(page) {
   await page.click('.reverse-info .open-detail');
   assert.equal(await page.innerText('#rSizeNum'), '158');
   assert.doesNotMatch(await page.innerText('#rBadges'), /手动|不建议/);
-  assert.match(await page.innerText('#rEvidence'), /手动对照.*不建议.*高于上限 3.5 码.*建议窄 14 mm/s);
+  assert.equal(await page.innerText('#rLabel'), '手动对照');
+  assert.equal(await page.getAttribute('#resultView', 'data-status'), 'reject');
+  assert.match(await page.innerText('#rEvidence'), /板腰不足.*高于上限 3.5 码.*建议窄 14 mm/s);
   assert.equal(await page.locator('#rEvidence .fit-weight .fit-rail i').count(), 1);
   await page.click('#backBtn');
   await page.click('.shop-nav [data-tool=models]');
@@ -169,22 +189,29 @@ async function compare(page) {
   assert.equal(await page.getAttribute('[data-tab=models]', 'aria-pressed'), 'true');
   await page.click('#shopClose');
   assert.equal(await page.isVisible('#shopView'), false);
-  assert.equal(await page.isVisible('#matchBtn'), true);
+  assert.equal(await page.isVisible('#enterFit'), true);
   assert.equal(await page.evaluate(() => document.body.classList.contains('in-result')), false);
   await page.selectOption('#modelSelect', 'Men’s Flagship');
+  await page.click('#enterFit');
+  await page.click('#bodyStep [data-step=preferenceStep]');
   await page.click('#matchBtn');
   assert.equal(await page.innerText('#rSizeNum'), '159W');
   assert.equal(await page.isVisible('#resultReturn'), false);
+  await page.click('#moreChoices');
   await page.click('.result-tools [data-tool=models]');
   await page.locator('.spec-grid .open-detail').nth(1).click();
   assert.equal(await page.isVisible('#resultReturn'), true);
   assert.match(await page.innerText('#returnShopBtn'), /返回型号对比/);
-  await page.click('.result-tools [data-tool=sizes]');
+  await page.click('#moreChoices');
+  await page.click('#moreSizes');
+  assert.equal(await page.getAttribute('[data-tab=models]', 'aria-pressed'), 'true');
+  await page.click('[data-tab=sizes]');
   assert.equal(await page.getAttribute('[data-tab=sizes]', 'aria-pressed'), 'true');
   await page.click('#shopClose');
   assert.equal(await page.isVisible('#shopView'), false);
   assert.equal(await page.innerText('#rSizeNum'), '159W');
   assert.equal(await page.isVisible('#resultReturn'), false);
+  await page.click('#resultMore [aria-label=返回结果]');
   await page.click('#backBtn');
 }
 
@@ -216,25 +243,35 @@ async function emptyMaps(page) {
 }
 
 async function personal(page, device) {
+  await page.selectOption('#modelSelect', 'Men’s Flagship');
+  await page.click('#enterFit');
+  await page.fill('#weightVal', '70.5');
+  await page.selectOption('#bootSelect', '45');
   await page.click('[data-dir=goofy]');
   await page.selectOption('#frontAngle', '0');
   await page.selectOption('#backAngle', '-9');
-  await page.click('.setup-extra summary');
-  await page.fill('#soleLength', '315');
-  await page.fill('#stanceSpan', '51.5');
-  await page.fill('#bootOffset', '-5');
+  await page.click('#advancedSetup');
+  await page.fill('#st-length', '315');
+  await page.fill('#st-span', '51.5');
+  await page.fill('#st-offset', '-5');
+  await page.click('#stanceView [data-action=apply]');
+  await page.click('#bodyStep .step-footer [data-step=homeStep]');
   await page.click('.shop-nav [data-tool=profile]');
+  await page.click('#createProfile');
   await page.click('#saveProfile');
   await page.waitForSelector('#editRider');
   await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('保存到本机'));
   assert.equal(device().profile.setup.fa, 0);
   assert.equal(device().history.length, 0);
+  await page.click('#enterFit');
+  await page.click('[data-step=preferenceStep]');
   await page.click('#matchBtn');
   await page.click('[aria-label^="159W "]');
   await page.click('#favoriteSize');
   await page.click('[aria-label^="158 "]');
   await page.click('#favoriteSize');
-  await page.click('.result-tools [data-tool=profile]');
+  await page.click('#moreChoices');
+  await page.click('#resultMore [data-tool=profile]');
   await page.click('[data-tab=favorites]');
   assert.equal(await page.locator('.record-row').count(), 2);
   assert.equal(await page.locator('.record-map').count(), 0);
@@ -248,7 +285,7 @@ async function personal(page, device) {
   assert.deepEqual(await page.locator('.spec-grid .size-pick strong').allTextContents(), ['158', '159W']);
   assert.match(await page.innerText('.spec-grid'), /单侧出界估算/);
   await page.click('#shopClose');
-  await page.click('.result-tools [data-tool=profile]');
+  await page.click('#resultMore [data-tool=profile]');
   await page.click('[data-tab=history]');
   assert.equal(await page.isChecked('#rememberHistory'), false);
   await page.click('#rememberHistory');
@@ -270,18 +307,26 @@ async function personal(page, device) {
   await page.click('.quiz-number .btn-primary');
   assert.equal(await page.inputValue('#quizEU'), '45');
   await page.click('#quizClose');
+  await page.click('#enterFit');
   await page.selectOption('#bootSelect', '46');
+  await page.click('#bodyStep .step-footer [data-step=homeStep]');
   await page.click('.shop-nav [data-tool=favorites]');
   assert.equal(await page.locator('.record-row .mark-reject').count(), 2);
   await validateWidths(page);
   await page.click('[data-tab=history]');
   assert.equal(await page.isChecked('#rememberHistory'), true);
+  await page.locator('.record-replay').first().click();
+  assert.match(await page.innerText('.replay-item:first-of-type'), /Flagship[\s\S]*158/);
+  await page.click('#shopBack');
   await page.locator('.record-open').first().click();
   assert.equal(await page.isVisible('#resultReturn'), true);
   assert.match(await page.innerText('#returnShopBtn'), /返回历史/);
   assert.equal(await page.innerText('#rSizeNum'), '158');
   assert.equal(await page.inputValue('#bootSelect'), '45');
-  assert.match(await page.innerText('#stanceVerdict'), /右脚前.*51.5.*315/);
+  await page.click('#openSpecs');
+  assert.match(await page.getAttribute('.sboard svg', 'aria-label'), /右脚在前.*51.5/);
+  assert.match(await page.innerText('.slegend'), /315 mm/);
+  await page.click('.sheader [data-action=back]');
   await page.click('#returnShopBtn');
   assert.equal(await page.getAttribute('[data-tab=history]', 'aria-pressed'), 'true');
   await page.click('[data-tab=favorites]');

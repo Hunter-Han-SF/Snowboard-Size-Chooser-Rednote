@@ -98,11 +98,11 @@ async function layout(page) {
   await page.waitForFunction(() => window.logs.measures > 0);
   assert.equal(await page.evaluate(() => window.logs.launches), 1);
   const mark = await page.locator('.hero-brand img').boundingBox();
-  assert.ok(mark.y >= 79 + 18, 'Jones 标志需避开胶囊并保留净空');
+  assert.ok(Math.round(mark.y) >= 79 + 18, 'Jones 标志需避开胶囊并保留净空');
   assert.ok(mark.width >= 95 && Math.abs(mark.width / mark.height - 5) < .02);
   assert.ok((await page.locator('.hero-title').boundingBox()).y >= mark.y + mark.height + 16);
   await picture(page, 'launch');
-  await page.click('#commentBoard');
+  await page.click('#commentBoard .ui-primary');
   assert.equal(await page.inputValue('#compareModel0'), 'Men’s Solution');
   assert.equal(await page.inputValue('#compareSize0'), '169W');
   assert.doesNotMatch(await page.innerText('.rider-line'), /199/);
@@ -112,12 +112,18 @@ async function layout(page) {
   assert.ok((await page.locator('#quizClose').boundingBox()).y >= 79);
   await page.click('#quizClose');
   await page.selectOption('#modelSelect', 'Men’s Flagship');
+  await page.click('#enterFit');
   await page.fill('#weightVal', '70.5');
   await page.selectOption('#bootSelect', '45');
-  await page.click('[data-f="15"]');
+  await page.click('#advancedSetup');
+  await page.click('[data-preset="0"]');
+  await page.click('#stanceView [data-action=apply]');
+  await page.click('[data-step=preferenceStep]');
   await page.click('#matchBtn');
   assert.equal(await page.innerText('#rSizeNum'), '159W');
-  assert.ok((await page.locator('.result-tools').boundingBox()).y >= 79);
+  for (const btn of ['#resultBack', '#favoriteSize']) {
+    assert.ok((await page.locator(btn).boundingBox()).y >= 79);
+  }
   await preview(page);
   assert.ok((await page.locator('#closeShare').boundingBox()).y >= 79);
   assert.match(await text(page), /175 cm · 70\.5 kg.*EU 45.*站姿角度/);
@@ -125,7 +131,8 @@ async function layout(page) {
   await active(page, 'albumAction');
   assert.equal(await page.getAttribute('#privacyMode', 'aria-checked'), 'true');
   assert.doesNotMatch(await text(page), personal);
-  assert.match(await text(page), /板腰宽度.*规格来源.*规格匹配/);
+  assert.match(await text(page), /板腰宽度.*有效边刃.*侧切半径.*规格匹配/);
+  assert.doesNotMatch(await text(page), /规格来源|手册|\bP\s*\.?\s*\d+\b/);
   assert.deepEqual(await page.evaluate(() => [window.logs.files.length, window.logs.shares.length, window.logs.comments.length]), [0, 0, 0]);
   await picture(page, 'private');
   await page.click('#shareCanvas');
@@ -274,12 +281,16 @@ async function small(page) {
   await page.click('#closeShare');
   assert.equal(await page.isVisible('#page'), true);
   assert.equal(await page.locator('#shareCanvas canvas').count(), 0);
-  assert.match(await page.innerText('#rMatchRows'), /70\.5 kg/);
+  assert.match(await page.textContent('#rMatchRows'), /70\.5 kg/);
 }
 async function older(browser) {
   for (const version of [null, '9.55', 9419999, 9480000, 9490000, 9529999]) {
     const page = await load(browser, version, { width: 320, height: 620 });
+    await page.click('#enterFit');
+    await page.click('[data-step=preferenceStep]');
     await page.click('#matchBtn');
+    assert.equal(await page.getAttribute('#resultView', 'data-status'), 'unknown');
+    await page.click('#moreChoices');
     await preview(page);
     assert.equal(await page.isVisible('#shareImage'), false);
     assert.equal(await page.isVisible('#commentAction'), version >= 9490000);

@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><title>海报预览</title></head>
-<body style="margin:0;background:#e6f1f5">
+<head><meta charset="utf-8"><link rel="stylesheet" href="./assets/style.css"><title>海报预览</title></head>
+<body style="margin:0;background:#f3f3ef">
 <script src="assets/data.js"></script>
 <script src="assets/recommend.js"></script>
+<script src="assets/ui.js"></script>
+<script src="assets/social.js"></script>
 <script src="assets/poster.js"></script>
 <script>
 (async function () {
@@ -13,7 +15,7 @@
   const { first, shortlist } = JonesFit.recommendationList(JONES_DATA, input, '男款', false, 'freeride');
   const rows = [['身高 / 体重', '177 cm · 78 kg'], ['鞋码', 'EU 42.5'], ['滑行偏好', {none:'均衡',short:'灵活',long:'稳定'}[pref] + ' · 道外']];
   const scene = JonesPoster.scenes.find(([s]) => s === args.get('scene'));
-  const canvas = await JonesPoster.make(first, {rows, status:{match:'规格匹配'}}, {
+  const canvas = await JonesPoster.make(args.has("private") ? JonesSocial.privateResult(first) : first, {rows, status:{match:'规格匹配'}}, {
     scene: scene && scene[0], lineup: args.has('compare') ? shortlist : null
   });
   canvas.style.cssText = 'display:block;width:100%;max-width:62vh;margin:auto';

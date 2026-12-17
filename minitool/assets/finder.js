@@ -82,6 +82,22 @@
     const list = $('finderList'), index = $('finderIndex'), remove = $('finderRemove');
     const browse = view.querySelector('.finder-browse');
     const viewport = root.visualViewport;
+    const ui = root.JonesUI;
+    const header = view.querySelector('.shop-header');
+    const back = node(header, 'button', 'finder-back');
+    back.type = 'button';
+    back.setAttribute('aria-label','返回');
+    back.innerHTML = ui.icon('arrow-left',22);
+    header.insertBefore(back,header.firstChild);
+    back.onclick = close;
+    $('finderClose').innerHTML = ui.icon('x');
+    clear.innerHTML = ui.icon('x',18);
+    query.placeholder = '搜索型号、缩写或尺码';
+    view.querySelector('.finder-icon').innerHTML = ui.icon('search',18);
+    const filters = view.querySelector('.finder-filters');
+    const labels = [kind,category].map(select=>node(select.parentNode,'span','finder-filter-title'));
+    const count = $('finderCount');
+    let dismissed = [];
     let active, audience;
 
     function matches() {
@@ -104,7 +120,7 @@
       return hits.sort((a, b) => a.rank - b.rank || a.order - b.order);
     }
 
-    function result(hit) {
+    function result(hit, recent) {
       const m = hit.entry.model;
       const selected = m.name === active.field.value;
       const row = node(list, 'button', 'finder-row');
@@ -112,19 +128,76 @@
       row.dataset.model = m.name;
       row.disabled = active.blocked.has(m.name);
       row.setAttribute('aria-pressed', String(selected));
-      const img = node(node(row, 'span', 'finder-photo'), 'img', 'tool-board');
-      img.alt = '';
-      if ('loading' in img) img.loading = 'lazy';
-      img.src = m.img;
-      const text = node(row, 'span', 'finder-copy');
-      node(text, 'b', '', m.displayName);
-      const tags = [m.audience, m.category, m.isSplit ? '分离板' : '普通板'];
-      if (m.updateType && hit.matchedUpdate) tags.push(m.updateType);
-      node(text, 'small', '', tags.join(' · '));
-      if (row.disabled) node(row, 'span', 'finder-state', '已在对比');
-      else if (selected) node(row, 'span', 'finder-state', '✓ 已选');
-      else if (hit.size) node(row, 'span', 'finder-state', `含 ${hit.size}`);
-      else node(row, 'i', 'down').setAttribute('aria-hidden', 'true');
+      const art = node(row,'span','finder-photo');
+      art.setAttribute('aria-hidden','true');
+      const pair = ui.pair(m);
+      for (const img of pair.children) {
+        if ('loading' in img) img.loading = 'lazy';
+      }
+      art.appendChild(pair);
+      const text = node(row,'span','finder-copy');
+      const tag = m.audience + '　/　' + (m.isSplit ? '分离板' : m.category);
+      node(text,'small','',tag + (hit.size && m.updateType && hit.matchedUpdate ? ' · ' + m.updateType : ''));
+      node(text,'b','',ui.name(m));
+      const sizes = node(text,'span','finder-sizes');
+      if (recent || query.value.trim()) {
+        for (const s of m.sizes) node(sizes,'span',hit.size===s.size?'found':'',s.size);
+      } else sizes.textContent = '查看尺码与板型';
+      if (row.disabled) node(row,'span','finder-state','已在对比');
+      else node(row,'span','finder-indicator').innerHTML = ui.icon('chevron-right',17);
+    }
+
+    function recentHeading() {
+      const bar = node(list,'div','finder-section');
+      node(bar,'h3','finder-group','最近与收藏');
+      const hide = node(bar,'button','clear-quick','清空');
+      hide.type = 'button';
+      hide.setAttribute('aria-label','清空本次快捷列表，保留历史和收藏');
+      hide.onclick = () => {
+        dismissed = active.quick.slice();
+        active.quick = [];
+        draw();
+      };
+    }
+
+    function catalogHeading(browsing, n) {
+      const bar = node(list,'div','finder-section');
+      node(bar,'h3','',browsing ? '全部型号' : '匹配型号');
+      [kind,category].forEach((select,i) => {
+        labels[i].textContent = select.value ? select.options[select.selectedIndex].text : (i ? '玩法' : '板型');
+        labels[i].classList.toggle('is-filtered', !!select.value);
+      });
+      bar.appendChild(filters);
+      count.textContent = `${n} 款`;
+    }
+
+    // 型号存在但该尺码不存在时，仅移除尺码词，保留型号及人群筛选。
+    function noMatch() {
+      const empty = node(list,'div','finder-empty');
+      node(empty,'div','finder-lost').innerHTML = ui.icon('search',31);
+      const filtered = audience !== '全部' || kind.value || category.value;
+      const words = query.value.trim().normalize('NFKC');
+      const size = words.match(/(?:^|\s)(\d{2,3}\s*(?:uw|w|n)?)(?=\s|$)/i);
+      const model = size && words.replace(size[0], ' ').trim();
+      const canRetry = model && catalog.some(entry => search(entry, termsOf(model), sizeKeys));
+      const specific = !filtered && canRetry;
+      const title = specific ? `${model} 没有 ${size[1].trim().toUpperCase()} cm` : '没有符合条件的型号';
+      node(empty,'h3','',title);
+      node(empty,'p','',specific ? '清除尺码，看看这个系列还有哪些选择。' : '换个关键词，或清除筛选后再试。');
+      const reset = node(empty,'button','',specific ? `仅搜索 ${model}` : filtered ? '清除筛选' : '查看全部型号');
+      reset.insertAdjacentHTML('beforeend',ui.icon('arrow-right',18));
+      reset.type = 'button';
+      reset.onclick = () => {
+        resetFilters('全部', filtered ? query.value : specific ? model : '');
+        query.focus();
+      };
+      if (active.quick.length && !filtered) {
+        recentHeading();
+        for (const name of active.quick) {
+          const entry = catalog.find(item=>item.model.name===name);
+          if(entry)result({entry},true);
+        }
+      }
     }
 
     function positionResults() {
@@ -138,32 +211,38 @@
       const browsing = !query.value.trim();
       view.classList.toggle('has-query', !browsing);
       clear.hidden = !query.value;
-      $('finderCount').textContent = `${hits.length} 款`;
       for (const btn of audienceBar.children) btn.setAttribute('aria-pressed', String(btn.textContent === audience));
       list.textContent = '';
       index.textContent = '';
+      const recent = hits.filter(hit => hit.quick >= 0);
+      if (recent.length) {
+        recentHeading();
+        recent.forEach(hit => result(hit,true));
+      }
+      const filtered = audience !== '全部' || kind.value || category.value;
+      if (hits.length || filtered) catalogHeading(browsing,hits.length);
       let last;
       for (const hit of hits) {
-        const letter = hit.quick >= 0 ? '最近与收藏' : hit.entry.title[0].toUpperCase();
+        if (hit.quick >= 0) continue;
+        const letter = hit.entry.title[0].toUpperCase();
         if (browsing && last !== letter) {
-          const heading = node(list, 'h3', 'finder-group', letter);
-          const jump = node(index, 'button', '', hit.quick >= 0 ? '↑' : letter);
+          const heading = node(list,'h3','finder-group finder-letter',letter);
+          const jump = node(index,'button','',letter);
           jump.type = 'button';
           jump.setAttribute('aria-label', `跳到 ${letter}`);
-          jump.addEventListener('click', () => { list.scrollTop = heading.offsetTop; });
+          jump.onclick = () => { list.scrollTop = heading.offsetTop; };
           last = letter;
         }
-        result(hit);
+        result(hit,false);
       }
       index.hidden = index.children.length < 3 || hits.length < 8;
-      if (!hits.length) {
-        const empty = node(list, 'div', 'finder-empty');
-        node(empty, 'h3', '', '没有符合条件的型号');
-        node(empty, 'p', '', '换个关键词，或清除筛选后再试。');
-        const filtered = audience !== '全部' || kind.value || category.value;
-        const reset = node(empty, 'button', '', filtered ? '清除筛选' : '查看全部型号');
-        reset.type = 'button';
-        reset.addEventListener('click', () => { resetFilters('全部', filtered ? query.value : ''); query.focus(); });
+      list.classList.toggle('has-index', !index.hidden);
+      if (!hits.length) noMatch();
+      else if (!browsing && !hits.some(hit=>hit.size)) {
+        const sample = hits[0].entry.model;
+        const code = hits[0].entry.title.slice(0,3).toUpperCase();
+        const suggested = sample.sizes.find(s=>s.size==='158') || sample.sizes[0];
+        node(list,'p','finder-hint',`输入 ${code} ${suggested.size}，可同时筛选型号和尺码。`);
       }
       positionResults();
     }
@@ -189,8 +268,8 @@
 
     function open(field, trigger, home, typing) {
       const blocked = new Set(Array.from(field.options).filter(o => o.disabled).map(o => o.value));
-      const quick = Array.from(new Set(shortcuts())).filter(name => !blocked.has(name)).slice(0, 3);
-      const parent = home ? $('page') : $('shopView');
+      const quick = Array.from(new Set(shortcuts())).filter(name => !blocked.has(name) && !dismissed.includes(name)).slice(0, 3);
+      const parent = home ? $('page') : trigger.closest('#shareView') || $('shopView');
       active = { field, trigger, home, blocked, quick, parent };
       const label = field.getAttribute('aria-label');
       $('finderTitle').textContent = home ? '选择雪板型号' : `选择${label}`;
@@ -220,7 +299,7 @@
       const { field, home, blocked } = active;
       if (blocked.has(name)) return;
       close();
-      if (home && home.audience() !== audience) {
+      if (home && (home.audience() !== audience || document.body.classList.contains('guest-mode'))) {
         home.choose(name, audience);
       } else if (field.value !== name) {
         field.value = name;
@@ -263,9 +342,11 @@
       if (!['Enter', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
       if (e.target !== query && !e.target.matches('.finder-row')) return;
       const rows = Array.from(list.querySelectorAll('.finder-row:enabled'));
-      if (e.key === 'Enter' && e.target === query && query.value.trim() && rows.length) {
+      if (e.key === 'Enter' && e.target === query && query.value.trim()) {
         e.preventDefault();
-        rows[0].click();
+        // 无匹配时下方可能还有历史板款，回车应执行重试操作。
+        const target = list.querySelector('.finder-empty button') || rows[0];
+        if (target) target.click();
       }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
@@ -276,6 +357,7 @@
     });
 
     return function bind(field, trigger, home) {
+      if (home && trigger.querySelector('i')) trigger.querySelector('i').classList.add('model-search-label');
       field.classList.add('finder-source');
       field.tabIndex = -1;
       field.setAttribute('aria-hidden', 'true');

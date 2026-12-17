@@ -1,0 +1,122 @@
+/* 站姿测量与规格对照 */
+body.measuring { overflow:hidden }
+#stanceView {
+  --st-top:var(--host-top,var(--safe-top));
+  position:fixed; top:0; right:0; bottom:0; left:0; z-index:85; max-width:600px; margin:auto; color:var(--ink); background:white;
+  font-size:14px; line-height:1.45; overflow:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+  padding:0 var(--safe-right) calc(98px + var(--safe-bottom)) var(--safe-left); box-shadow:0 0 0 100vw rgba(0,0,0,.55)
+}
+#stanceView [hidden] { display:none }
+#stancePage { outline:none }
+#stanceView button:focus-visible,#stanceView input:focus-visible { outline:2px solid var(--teal) }
+.s7 input,.s7 button,.s7 select,.s21 button,.s21 select,.sheading button { -webkit-appearance:none; appearance:none; padding:0; border:0; color:inherit; font:inherit; background:none; cursor:pointer }
+#stanceView input { -webkit-user-select:text; user-select:text }
+#stanceView svg { flex:none }
+#stanceView em { font-style:normal }
+.sheader,.sfooter,.svalues>div { display:flex; align-items:center; justify-content:space-between }
+.sheader { height:calc(58px + var(--st-top)); border-bottom:1px solid #e8e8e4; padding:var(--st-top) 8px 0 }
+.sheader button { display:flex; justify-content:center; align-items:center; width:44px; height:44px }
+.sheader h2 { font-size:17px; font-weight:740 }
+.sfooter { position:fixed; z-index:1; left:var(--safe-left); right:var(--safe-right); bottom:0; margin:auto; max-width:600px; padding:12px 20px calc(18px + var(--safe-bottom)); background:white; border-top:1px solid #e5e6e1 }
+.sfooter button { flex:1; display:flex; align-items:center; justify-content:center; height:51px; border-radius:5px }
+#stanceView .sfooter button { border:1px solid #bec0bc; flex:0 0 34%; font-size:15px; font-weight:700 }
+#stanceView .sfooter button+button,#stanceHelp>div>button { flex:1; margin-left:10px; color:white; border-color:var(--ink); background:var(--ink) }
+.sfooter svg { margin-left:10px }
+.smain{padding:0 20px}
+.sheading,.stabs,.sangles,.sangles>label,.spresets,.srange>div,.sslider button,.smetrics,.sheading>button,.sdhead,.slegend{display:flex;align-items:center}
+.sheading,.srange>div,.sdhead{justify-content:space-between}
+.sheading{min-height:67px}
+.sheading h2{font-size:19px}
+.stabs{background:var(--paper);border-radius:5px;padding:3px;gap:4px}
+.stabs button{text-align:center;font-size:13px;line-height:32px;width:78px;color:#535851;font-weight:620}
+.stabs [aria-pressed=true]{color:var(--ink);background:white;box-shadow:0 1px 4px #0002;border-radius:3px;font-weight:740}
+.rstance,.sboard{position:relative;background:linear-gradient(170deg,#f7f7f3,#edeee8);border-radius:5px}
+.rstance{background:linear-gradient(160deg,#f9f9f6,#ecede8);border:1px solid #e8eae2;overflow:hidden}
+.rstance svg,.sboard svg,.sdetail>svg{display:block;width:100%;font-family:InterTight,"PingFang SC","Microsoft YaHei",sans-serif}
+.rstance svg{max-height:208px}
+.sphoto{filter:drop-shadow(0 3px 3px rgba(21,23,20,.20))}
+.sbindings{filter:drop-shadow(0 2px 2px rgba(0,0,0,.66))}
+.supper{filter:drop-shadow(1px 2px 2px #10263230)}
+.sboard[data-face=base] .sphoto{filter:drop-shadow(0 2px 1px rgba(21,23,20,.16))}
+.sangles>label+label{margin-left:10px}
+.sangles{margin:15px 0 11px}
+.sangles>label{padding:0 10px;height:48px;flex:1;border:1px solid #c8cac6;border-radius:4px;gap:7px}
+.spresets button+button{margin-left:8px}
+.spresets button{flex:1;height:56px;display:grid;place-content:center;text-align:center;border:1px solid var(--line);border-radius:4px;gap:2px}
+.spresets b{font-size:13px}
+.spresets span{font-size:13px;font-weight:550;color:#50524e}
+.spresets [aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.spresets [aria-pressed=true] span{color:#fff}
+.sranges{margin:12px 0 17px}
+.srange{border-bottom:1px solid var(--line);padding:6px 0 10px}
+.srange>div:first-child{font-size:15px;font-weight:650;line-height:28px}
+.srange em,.smetrics em{font-size:13px;font-weight:590}
+.sslider{margin-top:2px}
+.sslider button{background:var(--paper);height:32px;width:36px;justify-content:center;border-radius:4px}
+.shint{display:flex;align-items:flex-start;background:var(--ice);padding:13px;border-radius:4px}
+.shint svg,.shint strong{color:var(--teal)}
+.shint svg{margin:2px 9px 0 0}
+.shint b{font-size:15px}
+.shint strong{font-size:17px}
+.shint p{font-size:12px;line-height:1.6;margin-top:4px;color:#56534f}
+.sheading h1{font:400 32px/1 Anton;letter-spacing:0}
+.sheading h1 span{margin-left:5px;color:var(--teal)}
+.sheading h1 em{margin-left:5px;font:650 15px/1 InterTight}
+.sheading>button{gap:5px;font-size:13px;color:var(--teal)}
+.smetrics{height:68px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.smetrics>div{flex:1}
+.smetrics>div+div{padding-left:22px;border-left:1px solid var(--line)}
+.smetrics span{display:block;color:var(--muted);font-size:12px}
+.smetrics b{font-size:19px;line-height:1.3;display:block;margin-top:2px}
+.s21 .stabs button{width:54px}
+.sfeet{display:flex;margin-top:10px}
+.sdetail+.sdetail{margin-left:10px}
+.sdetail{flex:1;min-width:0;border:1px solid var(--line);overflow:hidden;border-radius:4px}
+.sdhead{padding:0 11px;height:39px;border-bottom:1px solid var(--line);background:var(--paper)}
+.sdhead small{margin-left:7px}
+.sdhead strong{font-size:18px}
+.slegend{height:43px;font-size:12px;color:#525650}
+.slegend i{height:1.5px;width:16px;background:var(--ink);margin-right:6px}
+.slegend b{height:8px;width:14px;background:var(--hot);margin:0 6px 0 22px}
+.slegend span{margin-left:auto}
+.s7 .srange{padding-top:7px;padding-bottom:12px}
+.s21 .sheading{min-height:60px}
+.s21 .smetrics{height:64px}
+.s21 .slegend{height:39px}
+
+.sangles>label { position:relative; white-space:nowrap; min-width:0 }
+.sangles svg { position:absolute; right:10px; pointer-events:none }
+#stanceView .sangles select { margin-left:auto; text-align:right; text-align-last:right; height:100%; width:83px; padding:0 21px 0 0; font-size:17px; font-weight:700 }
+#stanceView .srange input[type=number] { margin-left:auto; width:136px; height:28px; font-size:21px; font-weight:770; text-align:right; padding-right:6px }
+.srange input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none }
+.srange input[type=number]::placeholder { font-size:14px; font-weight:550; color:var(--muted) }
+#stanceView .srange input:invalid { color:#b33017 }
+.sslider input { flex:1; min-width:0; height:31px; margin:0 14px }
+.sslider input::-webkit-slider-runnable-track { height:4px; border-radius:4px; background:linear-gradient(90deg,var(--ink) var(--pct),#ddded9 var(--pct)) }
+.sslider input::-webkit-slider-thumb { -webkit-appearance:none; margin-top:-8px; width:19px; height:19px; border:2px solid var(--ink); border-radius:50%; background:white; box-shadow:0 2px 3px #0002 }
+.sslider input::-moz-range-thumb { width:17px; height:17px; background:white; border:2px solid #171817; border-radius:50% }
+.sslider input::-moz-range-track { height:4px; background:#ddded9 }
+.splaceholder { position:relative; display:flex; justify-content:center; align-items:center; flex-direction:column; height:133px; overflow:hidden }
+.splaceholder img { position:absolute; height:288px; width:auto; transform:rotate(-90deg) }
+.sboard[data-nose=right] .splaceholder img {transform:rotate(90deg)}
+.splaceholder span { margin-top:90px; font-weight:700; font-size:13px }
+.sheading h1 { padding:9px 0; overflow-wrap:break-word; min-width:0 }
+.sheading>button { font-weight:700; flex:none; min-height:40px }
+.sdhead small { color:var(--muted); font-size:12px; font-weight:550 }
+#stanceHelp { position:fixed; top:0; left:0; right:0; bottom:0; z-index:4; background:rgba(10,10,10,.55); display:flex; align-items:flex-end }
+#stanceHelp>div { max-width:600px; width:100%; margin:auto auto 0; border-radius:16px 16px 0 0; background:white; padding:12px calc(20px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(20px + var(--safe-left)); max-height:calc(96% - var(--st-top)); overflow:auto }
+#stanceHelp p { font-size:14px; color:var(--muted); line-height:1.65; margin:8px 0 15px }
+#stanceHelp>div>button { width:100%; margin:8px 0 0; min-height:48px; border-radius:5px; font-weight:700 }
+.svalues>div { border-bottom:1px solid var(--line); min-height:42px }
+.ssizes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-gap:8px; margin-bottom:10px }
+#stanceHelp .ssizes button { height:44px; border:1px solid var(--line); border-radius:4px; font-weight:600 }
+#stanceHelp .ssizes [aria-pressed=true] { background:var(--ink); color:white }
+@media(max-width:360px) {
+  .smain { padding:0 14px }
+  .sangles>label { padding:0 6px; font-size:12px; gap:0 }
+  .sangles svg { right:5px }
+  .smetrics>div+div { padding-left:12px }
+  .smetrics b { font-size:17px }
+  .sdhead { padding:0 6px }
+  .splaceholder img { height:260px }
+}

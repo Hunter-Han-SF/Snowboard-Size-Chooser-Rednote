@@ -9,7 +9,48 @@
   const heights = { 高: 7, 中: 4, 低: 2 };
   const view = $('xrayView');
   const modes = $('xrModes');
-  let releaseView;
+  let releaseView, returnTo;
+  const icon = (name, size) => root.JonesUI.icon(name, size);
+  const shortName = model => model.displayName.replace(/^(Men’s|Women’s) /, '');
+  const guide = ['NOSE', 'LAYER', 'INSERTS', 'EDGE', 'CORE', 'TAIL'];
+
+  // 标题和构造标注共用当前型号信息，套装透视注明实际使用的单板。
+  function prepareView() {
+    if ($('xrBack')) return;
+    const head = view.querySelector('.shop-header');
+    const body = view.querySelector('.xr-body');
+    const back = element(head, 'button', 'xr-back');
+    back.id = 'xrBack';
+    back.type = 'button';
+    back.setAttribute('aria-label', '返回上一页');
+    back.innerHTML = icon('arrow-left', 21);
+    back.addEventListener('click', close);
+    head.insertBefore(back, head.firstElementChild);
+    head.querySelector('small').textContent = '结构透视';
+    $('xrClose').innerHTML = icon('x', 21);
+    const meta = element(body, 'div', 'xr-meta');
+    body.insertBefore(meta, modes);
+    meta.appendChild($('xrName'));
+    meta.appendChild($('xrPackage'));
+    const detail = view.querySelector('.xr-detail');
+    const row = element(detail, 'div', 'xr-title');
+    detail.insertBefore(row, detail.firstElementChild);
+    row.appendChild($('xrPart'));
+    const pager = element(row, 'div', 'xr-pages');
+    for (const step of [-1, 1]) {
+      const nav = element(pager, 'button', 'xr-nav');
+      nav.type = 'button';
+      nav.setAttribute('aria-label', step === -1 ? '上一项构造' : '下一项构造');
+      nav.innerHTML = icon(step === -1 ? 'chevron-left' : 'chevron-right', 16);
+      nav.addEventListener('click', () => {
+        const labels = Array.from($('xrStage').querySelectorAll('.xr-label'));
+        const current = labels.findIndex(el => el.getAttribute('aria-pressed') === 'true');
+        if (labels.length) labels[(current < 0 ? (step < 0 ? labels.length - 1 : 0) : (current + step + labels.length) % labels.length)].click();
+      });
+      if (step === -1) element(pager, 'span', 'xr-index').id = 'xrIndex';
+    }
+    element(view.querySelector('.xr-notes'), 'small', 'xr-disclaimer', '结构位置仅作示意，以实板为准。');
+  }
   const coreNotes = {
     '动力板芯': '竹木、泡桐和白杨组成三密度木芯，中心竹条加强回弹和抗扭能力。',
     '控制型板芯': '泡桐与白杨芯条按 2∶1 排列，兼顾轻量和减震。',
@@ -144,7 +185,7 @@
     slider.setAttribute('aria-orientation', 'vertical');
     slider.setAttribute('aria-valuemin', '0');
     slider.setAttribute('aria-valuemax', '100');
-    element(slider, 'i', 'xr-grip');
+    element(slider, 'i', 'xr-grip').innerHTML = icon('move-vertical', 21);
     let value = start, frame = 0;
     function stop() { root.cancelAnimationFrame(frame); }
     function paint(next) {
@@ -185,16 +226,21 @@
   // 板图按高度等比缩放，标点随实际板宽移动。孔位在中心附近，边刃在侧切外侧。
   function align(stage, labels, spec) {
     const width = stage.clientHeight * (spec.width - 8) / 1200;
-    const ratio = [.28, .22, .08, .41, .16, .31];
-    const room = (stage.clientWidth / 2) - labels[0].offsetLeft - labels[0].offsetWidth;
+    const ratio = spec.koroyd && !spec.floatPack && !spec.bridge ? [.28, .22, .32, .31, .45, .31] : [.28, .22, .08, .41, .16, .31];
     labels.forEach((label, i) => {
-      label.lastChild.style.width = `${Math.max(5, room - width * ratio[i] + 3)}px`;
+      const end = i % 2 ? stage.clientWidth - label.offsetLeft : label.offsetLeft + label.offsetWidth;
+      const space = stage.clientWidth / 2 - end;
+      label.lastChild.style.width = Math.max(4, space - width * ratio[i]) + 'px';
     });
   }
 
   function showModel(model, m, s) {
-    $('xrName').textContent = m.displayName;
-    $('xrPage').textContent = `${model === m ? '' : '套装内单板 · '}手册 P${s.page}`;
+    const label = $('xrName');
+    label.textContent = '';
+    element(label, 'span', 'xr-audience', m.displayName.slice(0, -shortName(m).length));
+    element(label, 'span', '', shortName(m));
+    label.classList.toggle('long', shortName(m).length > 15);
+    $('xrPackage').hidden = model === m;
     $('xrProfile').textContent = m.profile.replace(/^指向型?\s*/, '指向 ').replace(/\s*\/\s*/, ' / ');
     $('xrCurve').setAttribute('d', s.profile.map((y, i) => `${i ? 'L' : 'M'}${360 * i / (s.profile.length - 1)} ${y}`).join(''));
   }
@@ -215,12 +261,25 @@
     };
   }
 
-  function open(model) {
+  function open(model, opener) {
+    returnTo = opener || (document.activeElement.closest('#boardSheet') && document.activeElement);
+    prepareView();
     const m = board(model), s = spec(m);
     const stage = $('xrStage');
-    const parts = [nose(s), reinforcement(s), inserts(s), edge(s), core(s), tail(s, m)];
-    const positions = [9, 23, 36, 51, 68, 88];
-    let mode = 'scan', progress = 59, selected = -1;
+    // 具有 Koroyd、三轴玻纤与弦梁的实体板，可逐层查看材料；其他板仍按自身特征标注。
+    const layers = !!(s.koroyd && s.stringer && s.fiber === '三轴玻璃纤维' && !m.isSplit && !s.floatPack && s.traction);
+    const parts = layers ? [
+      ['Koroyd', '轻量减震', reinforcement(s)[2]],
+      [s.fiber, '层压结构', '玻纤沿三个方向铺设，支撑板身并帮助传递压刃的力量。'],
+      core(s),
+      ['弦梁', '碳纤与亚麻', '碳纤帮助传递力量，亚麻纤维吸收细碎震动。板芯两侧的编织线示意弦梁走向。'],
+      ['齿状刃', edge(s)[1], edge(s)[2]],
+      ['烧结板底', s.base, '烧结底材能吸收滑雪蜡，定期维护有助于保持顺畅滑行。']
+    ] : [nose(s), reinforcement(s), inserts(s), edge(s), core(s), tail(s, m)];
+    const names = layers ? ['KOROYD', 'FIBER', 'CORE', 'STRINGER', 'EDGE', 'BASE'] : guide;
+    const positions = layers ? [10, 20, 36, 46, 73, 86] : [9, 23, 36, 51, 68, 88];
+    const start = 59;
+    let mode = 'scan', progress = start, selected = -2, initial = true;
     const labels = [];
     showModel(model, m, s);
     function select(index) {
@@ -228,8 +287,10 @@
       selected = index;
       labels.forEach((label, i) => { label.setAttribute('aria-pressed', String(index === i)); });
       const [title, value, note] = parts[index] || ['原始板面', m.audience, '从板头向下拖动，查看板面下方的手册构造图。也可以直接点按两侧的标注。'];
-      $('xrPart').textContent = `${title} · ${value}`;
-      $('xrExplain').textContent = note;
+      $('xrPart').textContent = title;
+      element($('xrPart'), 'span', 'xr-kind', names[index] || '');
+      $('xrIndex').textContent = index < 0 ? '板面' : '0' + (index + 1) + ' / 06';
+      $('xrExplain').textContent = (index < 0 || layers && index === 2 ? '' : value + ' · ') + note;
     }
     function update(value) {
       if (mode !== 'scan') return;
@@ -237,18 +298,22 @@
       $('xrState').textContent = `已透视 ${Math.round(value)}%`;
       profilePoint(s.profile, value);
       labels.forEach((label, i) => { label.classList.toggle('lit', value >= positions[i]); });
-      if (labels.length) select(positions.filter(p => p <= value).length - 1);
+      if (labels.length) select(initial && layers && value === start ? 2 : positions.filter(p => p <= value).length - 1);
     }
     const control = scanner(stage, [m], progress, update, false);
+    control.stage.addEventListener('pointerdown', () => { initial = false; }, true);
+    control.stage.addEventListener('keydown', () => { initial = false; }, true);
     parts.forEach(([title, value], i) => {
       const label = element(control.stage, 'button', `xr-label ${i % 2 ? 'right' : 'left'}`);
       label.type = 'button';
       label.style.top = `${positions[i]}%`;
+      label.setAttribute('aria-label', title + '，' + value);
+      element(label, 'small', '', '0' + (i + 1));
       element(label, 'b', '', title);
-      element(label, 'small', '', value);
       element(label, 'i', 'xr-leader');
       label.addEventListener('click', () => {
         // 让扫描线停在标注稍下方，保留对孔位和弦梁的视线。
+        initial = false;
         if (mode === 'scan') control.set(positions[i] + 6);
         else { select(i); profilePoint(s.profile, positions[i]); }
       });
@@ -263,7 +328,7 @@
       $('xrHint').textContent = next === 'scan' ? '上下拖动扫描线' : '点按标注查看构造';
       if (next === 'scan') update(progress);
       else {
-        $('xrState').textContent = next === 'half' ? '左板面 · 右构造' : '全板构造';
+        $('xrState').textContent = next === 'half' ? '左构造 · 右板面' : '全板构造';
         for (const label of labels) label.classList.add('lit');
         if (selected < 0) select(0);
         profilePoint(s.profile, positions[selected]);
@@ -272,6 +337,7 @@
     choose('scan');
     document.body.classList.add('shop-open');
     view.hidden = false;
+    if (returnTo) returnTo.closest('[role=dialog]').setAttribute('aria-hidden', 'true');
     view.querySelector('.xr-body').scrollTop = 0;
     $('xrClose').focus();
     $('page').setAttribute('aria-hidden', 'true');
@@ -284,16 +350,27 @@
     releaseView = null;
     view.hidden = true;
     $('xrStage').textContent = '';
-    document.body.classList.remove('shop-open');
-    $('page').removeAttribute('aria-hidden');
-    $('xrayOpen').focus();
+    if (!returnTo || !document.body.contains(returnTo)) {
+      document.body.classList.remove('shop-open');
+      $('page').removeAttribute('aria-hidden');
+      $('xrayOpen').focus();
+    } else {
+      const dialog = returnTo.closest('[role=dialog]');
+      dialog.removeAttribute('aria-hidden');
+      if (dialog.id !== 'shopView') {
+        document.body.classList.remove('shop-open');
+        $('page').removeAttribute('aria-hidden');
+      }
+      returnTo.focus();
+    }
+    returnTo = null;
   }
   $('xrClose').addEventListener('click', close);
   view.addEventListener('click', e => { if (e.target === view) close(); });
   view.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { close(); return; }
+    if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
     if (e.key !== 'Tab') return;
-    const first = $('xrClose'), last = $('xrStage').firstChild.lastChild;
+    const first = $('xrBack'), last = view.querySelector('.xr-nav:last-child');
     if ((e.shiftKey && e.target === first) || (!e.shiftKey && e.target === last)) {
       e.preventDefault();
       (e.shiftKey ? last : first).focus();

@@ -24,113 +24,94 @@
   <link rel="stylesheet" href="./assets/finder.css" />
   <link rel="stylesheet" href="./assets/profile.css" />
   <link rel="stylesheet" href="./assets/social.css" />
+  <link rel="stylesheet" href="./assets/quiz.css" />
+  <link rel="stylesheet" href="./assets/stance.css" />
+  <link rel="stylesheet" href="./assets/selection.css" />
+  <link rel="stylesheet" href="./assets/lineup.css" />
 </head>
-<body class="theme-bal">
-
-  <!-- 固定背景：雪山夜景 -->
-  <div class="bg-scene" aria-hidden="true">
-    <img class="scene-img scene-img-bal" src="./assets/hero-blue.webp" alt="" />
-    <img class="scene-img scene-img-flex" src="./assets/hero-green.webp" alt="" />
-    <img class="scene-img scene-img-stab" src="./assets/hero-red.webp" alt="" />
-    <div class="bg-dim"></div>
-  </div>
-
-  <!-- 大雪纷飞 -->
-  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+<body>
 
   <div class="page" id="page">
-
-    <header class="hero">
-      <div class="hero-brand">
-        <img src="./assets/home/jones.png" alt="Jones" width="580" height="116" />
-        <span>26–27 雪季</span>
-      </div>
-      <h1 class="hero-title">雪板尺码选择助手</h1>
-    </header>
-
     <main class="content">
-
-      <button type="button" class="profile-shortcut" id="commentBoard" hidden></button>
-      <div class="home-tools">
-        <button class="quiz-entry" id="quizEntry" type="button">
-          <span class="qe-main">
-            <b>30 秒速查选板</b>
-            <span>按体重、鞋码和玩法推荐最多 3 款</span>
-          </span>
-          <svg class="qe-arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
-        </button>
-
-        <nav class="shop-nav" aria-label="选板工具">
-          <button data-tool="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>滑手档案</button>
-          <button data-tool="models"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="5" height="19" rx="2.5"/><rect x="15" y="5" width="5" height="16" rx="2.5"/></svg>雪板对比</button>
-          <button data-tool="reverse"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10l2 2 4-4"/></svg>反查尺码</button>
-          <button data-tool="favorites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>收藏历史</button>
+      <section id="homeStep" class="flow-step is-active" aria-label="选板首页">
+        <header class="hero">
+          <div class="hero-brand">
+            <img src="./assets/home/jones.png" alt="Jones" width="580" height="116">
+            <span>26 / 27 <b>雪季</b></span>
+            <button data-tool="profile" aria-label="打开滑手档案"><i data-icon="user-round" data-px="21" aria-hidden="true"></i></button>
+          </div>
+        </header>
+        <section id="commentBoard" hidden></section>
+        <div class="home-tools">
+          <div class="home-shot">
+            <div class="ui-caption">SNOWBOARD FINDER</div>
+            <h1 class="hero-title">雪板尺码选择助手</h1>
+            <button class="quiz-entry" id="quizEntry">30 秒速查选板 <i data-icon="arrow-right" data-px="19" aria-hidden="true"></i></button>
+          </div>
+          <nav class="shop-nav" aria-label="选板工具">
+          <button data-tool="profile"><i data-icon="user-round" data-px="22" aria-hidden="true"></i>滑手档案</button>
+          <button data-tool="models"><i data-icon="columns-2" data-px="22" aria-hidden="true"></i>雪板对比</button>
+          <button data-tool="reverse"><i data-icon="ruler" data-px="22" aria-hidden="true"></i>反查尺码</button>
+          <button data-tool="favorites"><i data-icon="bookmark" data-px="22" aria-hidden="true"></i>收藏历史</button>
         </nav>
         <section id="riderHome" class="rider-panel" aria-label="当前滑手">
           <div class="rider-head">
             <strong id="riderTitle">本次选板</strong>
             <button id="editRider" data-tool="profile" hidden>编辑档案</button>
-            <button id="switchRider" type="button">帮别人选板</button>
+
           </div>
           <p id="riderInfo" hidden></p>
           <div id="riderChanges" hidden></div>
         </section>
       </div>
 
-      <!-- 第 1 步：选型号 -->
-      <section class="card">
-        <div class="step-head">
-          <span class="step-no">01</span>
-          <div class="step-title">选择雪板型号</div>
-          <span class="model-count" id="modelCount" role="status"></span>
-        </div>
-        <div class="chips" id="audienceChips">
+        <section id="modelStep" class="card">
+          <div class="step-head">
+            <h2>按型号选码</h2><span id="modelCount" role="status"></span>
+          </div>
+          <div class="chips" id="audienceChips">
           <button class="chip is-on" data-aud="全部">全部</button>
           <button class="chip" data-aud="男款">男款</button>
           <button class="chip" data-aud="女款">女款</button>
           <button class="chip" data-aud="通用">通用</button>
           <button class="chip" data-aud="儿童">儿童</button>
         </div>
-        <div class="model-field">
-          <select id="modelSelect" class="select" aria-label="雪板型号"></select>
-          <button type="button" id="modelTrigger" class="select model-trigger" hidden>
-            <span id="selectedModel"></span>
-            <span class="model-search-label"><i class="finder-icon" aria-hidden="true"></i>搜索</span>
-          </button>
-        </div>
-        <p class="model-meta" id="modelMeta"></p>
 
-        <div class="board-preview" id="boardPreview">
-          <div class="bp-summary">
-            <button type="button" class="bp-img" id="xrayOpen" aria-haspopup="dialog" aria-controls="xrayView">
-              <span class="bp-glow"></span>
-              <img id="bpImg" alt="雪板产品图" />
-              <span class="xr-glint" aria-hidden="true"></span>
-              <span class="xr-badge"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4M1 10h18"/></svg>结构透视</span>
+          <div class="model-field">
+            <select id="modelSelect" class="select" aria-label="雪板型号"></select>
+            <button type="button" id="modelTrigger" class="select model-trigger" hidden>
+              <i data-icon="search" data-px="18" aria-hidden="true"></i><span id="selectedModel">搜索型号、缩写或尺码</span><i data-icon="chevron-right" data-px="17" aria-hidden="true"></i>
             </button>
-            <div class="bp-info">
-              <div class="bp-name" id="bpName"></div>
-              <div class="bp-tagline" id="bpTagline"></div>
-              <p class="bp-pitch" id="bpPitch"></p>
-              <div class="bp-tags" id="bpTags"></div>
-              <div class="bp-specs" id="bpSpecs"></div>
-              <div class="bp-scores" id="bpScores"></div>
+          </div>
+          <div class="board-preview board-paper" id="boardPreview">
+            <div class="bp-summary">
+              <button type="button" class="bp-img" id="xrayOpen" aria-haspopup="dialog" aria-controls="xrayView">
+                <span id="bpFaces"></span><span class="xr-badge">结构透视</span>
+              </button>
+              <button class="bp-info" id="boardDetail" aria-haspopup="dialog" aria-controls="boardSheet">
+                <span id="bpCategory"></span>
+                <span id="bpName"></span>
+                <span id="bpShape"></span>
+                <span id="bpScores"></span>
+                <span class="bp-more">查看详情 <i data-icon="arrow-up-right" data-px="15" aria-hidden="true"></i></span>
+              </button>
             </div>
           </div>
-          <p class="bp-desc" id="bpDesc"></p>
-          <div class="bp-bullets" id="bpBullets"></div>
+        </section>
+        <div class="step-footer">
+          <button class="ui-secondary" id="switchRider">切换滑手</button>
+          <button class="ui-primary" id="enterFit" data-step="bodyStep">精确选码 <i data-icon="arrow-right" data-px="19" aria-hidden="true"></i></button>
         </div>
       </section>
 
-      <!-- 第 2 步：身体数据 -->
-      <section class="card">
-        <div class="step-head">
-          <span class="step-no">02</span>
-          <div class="step-title" id="bodyTitle">输入你的身体数据</div>
-          <button class="profile-link" data-tool="profile">滑手档案</button>
-        </div>
-
-        <div class="field">
+      <section id="bodyStep" class="flow-step card" aria-label="输入身体数据">
+        <header class="ui-nav"><button type="button" data-step="homeStep" aria-label="上一步"><i data-icon="arrow-left" data-px="22" aria-hidden="true"></i></button><h2>精确选码</h2><button type="button" data-step="homeStep" aria-label="关闭"><i data-icon="x" data-px="22" aria-hidden="true"></i></button></header>
+        <div class="form-main">
+          <div class="step-head"><span class="ui-caption">02 / 03　 个人数据</span>
+            <button class="profile-link" data-tool="profile"><i data-icon="user-round" data-px="15" aria-hidden="true"></i>从档案填入</button>
+          </div>
+          <h1 id="bodyTitle">输入身体数据</h1>
+          <div class="field">
           <div class="field-label"><label for="heightVal">身高</label><input type="number" inputmode="numeric" id="heightVal" class="number-field" min="75" max="205" step="1" value="175" /><i>cm</i></div>
           <input type="range" aria-label="身高 cm" id="heightInput" class="slider" min="75" max="205" step="1" value="175" />
         </div>
@@ -140,43 +121,40 @@
           <input type="range" aria-label="体重 kg" id="weightInput" class="slider" min="10" max="150" step="0.1" value="70" />
         </div>
 
-        <div class="field">
-          <div class="field-label"><span>鞋码（欧码，可选）</span></div>
-          <div class="select-wrap">
-            <select id="bootSelect" class="select">
-              <option value="">不确定 / 跳过</option>
-            </select>
+          <div class="boot-pick">
+            <label for="bootSelect">雪鞋欧码</label>
+            <div class="select-wrap"><select id="bootSelect" class="select"><option value="">不确定 / 跳过</option></select><i data-icon="chevron-down" data-px="17" aria-hidden="true"></i></div>
           </div>
-          <p class="field-hint">按雪鞋标签选择 EU 码。手册列出每个尺码的最佳鞋码，EU 44 起另参考 Jones 在线指南的建议板腰。</p>
-        </div>
-
-        <div class="field">
-          <div class="field-label">
-            <span>站姿角度（可选）</span>
-            <div class="dir-toggle" id="stanceDir">
-              <button type="button" class="dt-btn is-on" data-dir="regular">左脚前</button>
-              <button type="button" class="dt-btn" data-dir="goofy">右脚前</button>
+          <p class="field-hint">按雪鞋标签上的 EU 码填写，不确定可以跳过。</p>
+          <div class="step-head stance-heading"><h2>站姿角度</h2><small>可选</small></div>
+          <div class="dir-toggle" id="stanceDir">
+              <button type="button" class="dt-btn is-on" data-dir="regular">左脚在前</button>
+              <button type="button" class="dt-btn" data-dir="goofy">右脚在前</button>
             </div>
-          </div>
           <div class="stance-grid" id="stanceGrid">
             <div class="stance-col">
-              <label class="stance-cap">前脚角度</label>
+              <label class="stance-cap" for="frontAngle">前脚角度</label>
               <div class="select-wrap">
                 <select id="frontAngle" class="select is-placeholder">
                   <option value="">未填写</option>
-                </select>
+                </select><i data-icon="chevron-down" data-px="17" aria-hidden="true"></i>
               </div>
             </div>
             <div class="stance-col">
-              <label class="stance-cap">后脚角度</label>
+              <label class="stance-cap" for="backAngle">后脚角度</label>
               <div class="select-wrap">
                 <select id="backAngle" class="select is-placeholder">
                   <option value="">未填写</option>
-                </select>
+                </select><i data-icon="chevron-down" data-px="17" aria-hidden="true"></i>
               </div>
             </div>
           </div>
-          <div class="chips stance-presets" id="stancePresets">
+
+          <button id="advancedSetup" class="nav-row"><i data-icon="ruler" data-px="18" aria-hidden="true"></i>进阶测量 <i data-icon="chevron-right" data-px="18" aria-hidden="true"></i></button>
+          <p class="field-hint" id="setupInfo">填写外底长和站距，估算鞋尖与鞋跟出界。</p>
+          <details class="setup-extra">
+            <summary>角度预设与测量值</summary>
+            <div class="chips stance-presets" id="stancePresets">
             <button class="chip" data-f="15" data-b="-15">均衡之道 +15/-15</button>
             <button class="chip" data-f="9" data-b="-9">自由式 +9/-9</button>
             <button class="chip" data-f="21" data-b="-9">八字刻滑 +21/-9</button>
@@ -184,47 +162,43 @@
             <button class="chip" data-f="18" data-b="-6">全山 +18/-6</button>
           </div>
           <p class="field-hint">填写双脚角度和鞋码或实测外底长，可估算单侧出界，辅助比较合格尺码。正角朝板头，负角朝板尾。</p>
-          <details class="setup-extra">
-            <summary>进阶测量（可选）</summary>
+
             <label>雪鞋外底长（mm）<input class="number-field" type="number" id="soleLength" min="120" max="420" step="1" inputmode="numeric" placeholder="估算" /></label>
             <label>站距（cm）<input class="number-field" type="number" id="stanceSpan" min="20" max="80" step="0.1" inputmode="decimal" placeholder="参考值" /></label>
             <label>向脚尖偏移（mm）<input class="number-field" type="number" id="bootOffset" min="-30" max="30" step="1" placeholder="0" /></label>
             <p class="field-hint">外底量鞋头到鞋跟，站距量两固定器中心间距。鞋底中心向脚跟偏移填负数，两脚按同一偏移估算。</p>
+
           </details>
+        </div>
+        <div class="step-footer">
+          <button class="ui-secondary" data-step="homeStep">上一步</button>
+          <button class="ui-primary" data-step="preferenceStep">滑行偏好 <i data-icon="arrow-right" data-px="18" aria-hidden="true"></i></button>
         </div>
       </section>
 
-      <!-- 第 3 步：滑行偏好 -->
-      <section class="card">
-        <div class="step-head">
-          <span class="step-no">03</span>
-          <div class="step-title">滑行偏好<span class="step-optional">（可选）</span></div>
-        </div>
-        <div class="field-label"><span>滑行水平</span></div>
-        <div class="chips" id="levelChips">
+      <section id="preferenceStep" class="flow-step card" aria-label="滑行偏好">
+        <header class="ui-nav"><button type="button" data-step="bodyStep" aria-label="上一步"><i data-icon="arrow-left" data-px="22" aria-hidden="true"></i></button><h2>精确选码</h2><button type="button" data-step="homeStep" aria-label="关闭"><i data-icon="x" data-px="22" aria-hidden="true"></i></button></header>
+        <div class="form-main">
+          <div class="step-head"><span class="ui-caption">03 / 03　 滑行偏好</span><button id="skipPrefs">跳过这一步 <i data-icon="chevron-right" data-px="14" aria-hidden="true"></i></button></div>
+          <h1>你喜欢怎样滑？</h1>
+          <h2>滑行水平</h2>
+          <div class="chips" id="levelChips">
           <button class="chip" data-level="new">入门</button>
           <button class="chip is-on" data-level="mid">进阶</button>
           <button class="chip" data-level="pro">高阶</button>
         </div>
-        <p class="field-hint level-hint">先核对体重、鞋码和板腰，再按操控偏好微调。均衡模式会参考滑行水平。</p>
-        <div class="pref-grid" id="prefGrid">
-          <button class="pref is-on" data-pref="none">
-            <b>均衡</b><span>结合水平选码</span>
-          </button>
-          <button class="pref" data-pref="short">
-            <b>灵活优先</b><span>重视快速换刃</span>
-          </button>
-          <button class="pref" data-pref="long">
-            <b>稳定优先</b><span>重视高速支撑</span>
-          </button>
-        </div>
 
-        <div class="style-block">
-          <div class="style-label">滑行风格<span class="step-optional">（可选，自动匹配偏好）</span></div>
+          <h2>操控偏好</h2>
+          <div class="pref-grid" id="prefGrid">
+            <button class="pref is-on" data-pref="none"><b>均衡</b><span>兼顾两者</span></button>
+            <button class="pref" data-pref="short"><b>灵活</b><span>轻松转向</span></button>
+            <button class="pref" data-pref="long"><b>稳定</b><span>高速巡航</span></button>
+          </div>
+          <div class="step-head"><h2>常滑地形与玩法</h2><small>可选</small></div>
           <div class="style-chips" id="styleChips">
+            <button class="schip" data-style="freeride">道外</button>
             <button class="schip" data-style="carve">刻滑</button>
             <button class="schip" data-style="piste">道内</button>
-            <button class="schip" data-style="freeride">道外</button>
             <button class="schip" data-style="all">全山</button>
             <button class="schip" data-style="amfs">全山自由式</button>
             <button class="schip" data-style="steep">陡坡地形</button>
@@ -233,11 +207,9 @@
             <button class="schip" data-style="butter">平花</button>
             <button class="schip" data-style="surf">粉雪冲浪</button>
           </div>
-          <p class="field-hint" id="styleHint">风格可自动带入偏好。手动选择后优先保留你的偏好。</p>
-        </div>
-      </section>
 
-      <div id="riderChoice" class="rider-panel" hidden>
+          <p class="field-hint" id="styleHint">优先核对体重、雪鞋和板腰，再比较操控差异。</p>
+          <div id="riderChoice" class="rider-panel" hidden>
         <label id="rememberChoice" for="rememberRider" hidden>
           <input id="rememberRider" type="checkbox" autocomplete="off" />
           <span><strong>记住我的滑手信息</strong><small id="rememberHint">完成选码后保存在本机，下次打开自动填入。</small></span>
@@ -246,15 +218,20 @@
       </div>
       <div class="form-error" id="formError"></div>
 
-      <button class="cta" id="matchBtn">找到我的尺码</button>
-      <button class="compare-inline" data-tool="sizes">同一款板，两个尺码怎么选？　→</button>
-      <footer class="home-credit">Jones 26–27　·　雪板尺码选择助手</footer>
+        </div>
+        <div class="step-footer"><button class="ui-secondary" data-step="bodyStep">上一步</button>
+          <button class="cta ui-primary" id="matchBtn">找到我的尺码 <i data-icon="arrow-right" data-px="18" aria-hidden="true"></i></button>
+        </div>
+      </section>
     </main>
 
-    <!-- 结果页 -->
     <section class="result" id="resultView">
-      <div class="result-inner">
-
+      <div class="result-inner is-active">
+        <header class="ui-nav result-header">
+          <button id="resultBack" aria-label="返回"><i data-icon="arrow-left" data-px="22" aria-hidden="true"></i></button>
+          <h2 id="resultTitle">选码结果</h2>
+          <button id="favoriteSize" aria-pressed="false" aria-label="收藏尺码">收藏尺码</button>
+        </header>
         <div id="guestResult" class="rider-panel rider-head" hidden>
           <strong>正在帮别人选板</strong>
           <button type="button" id="leaveGuest">返回我的选板</button>
@@ -266,42 +243,63 @@
           </button>
           <span class="return-hint" id="returnShopHint"></span>
         </div>
-        <div class="result-tools">
-          <button id="favoriteSize" type="button" aria-pressed="false">收藏尺码</button>
-          <button data-tool="models">型号对比</button>
-          <button data-tool="sizes" id="compareSizes">双码对比</button>
-          <button data-tool="profile">滑手档案</button>
+
+        <div class="result-hero board-paper">
+          <div class="result-lead"><span class="ui-caption" id="rLabel"></span>
+            <h1 id="rModelName"></h1>
+            <div class="rc-size"><b id="rSizeNum"></b><i>cm</i></div>
+            <p id="rGroup"></p>
+          </div>
+          <div id="resultBoards"></div>
         </div>
         <div class="result-card" id="resultCard">
-          <div class="rc-top">
-            <p class="rc-kicker" id="rModelName"></p>
-            <div class="rc-size-row">
-              <div class="rc-size"><b id="rSizeNum">158</b><i>cm</i></div>
-              <div class="rc-badges" id="rBadges"></div>
-            </div>
-            <p class="rc-horn-info" id="rHornInfo" hidden></p>
-            <div class="fit-evidence" id="rEvidence" role="status" aria-atomic="true"></div>
-            <p class="rc-why" id="rWhy" aria-live="polite"></p>
+          <div class="result-tools">
+            <button data-tool="sizes" id="compareSizes">双码对比　<i data-icon="arrow-right" data-px="16" aria-hidden="true"></i></button>
+            <button id="fitLink" hidden></button><div id="rBadges"></div>
           </div>
-
+          <div class="fit-evidence" id="rEvidence" role="status" aria-atomic="true"></div>
+          <p class="rc-horn-info" id="rHornInfo" hidden></p>
           <div class="rc-size-pick" id="rSizePick"></div>
-
-          <div class="rc-match" id="rMatchRows"></div>
-
-          <table class="rc-spec" id="rSpecTable"></table>
-
-          <div class="rc-stance" id="rStance">
-            <div class="rc-stance-head">
-              <div class="rc-stance-title">站姿出界检测</div>
-              <span class="rc-stance-badge" id="stanceBadge"></span>
-            </div>
-            <div class="rc-stance-stage">
-              <canvas id="stanceCanvas"></canvas>
-            </div>
-            <div class="rc-stance-feet" id="stanceFeet"></div>
-            <div class="rc-stance-verdict" id="stanceVerdict"></div>
+          <div id="widthTable" hidden></div>
+          <p class="rc-why" id="rWhy"></p>
+          <button class="nav-row" id="openSpecs">完整规格与站姿 <i data-icon="chevron-right" data-px="18" aria-hidden="true"></i></button>
+          <button class="nav-row" id="moreChoices">其他尺码与板款 <i data-icon="chevron-right" data-px="18" aria-hidden="true"></i></button>
+        </div>
+        <div class="quiz-result" id="quizResult">
+          <div class="qr-intro"><b id="qrStatus"></b><span id="qrRider"></span></div>
+          <p id="qrDescription"></p>
+          <button class="nav-row" id="qrDetail">查看首选的适配详情 <i data-icon="chevron-right" data-px="18" aria-hidden="true"></i></button>
+          <div class="r-quiz-alts" id="rQuizAlts">
+            <div class="rank-head"><h2 class="rqa-title" id="rankTitle">推荐型号</h2><button data-tool="models" id="rankCompare">并排对比 →</button></div>
+            <div class="rqa-list" id="rqaList"></div>
+            <p class="rqa-hint">按适配度和玩法排序，点击可查看对应卡片</p>
           </div>
 
+          <details id="qrAdditional"><summary>查看完整推荐依据</summary>
+            <div class="fit-evidence" id="qrEvidence"></div>
+            <p class="rqw-text" id="rqwText"></p>
+            <div id="qrMatchRows"></div>
+          </details>
+        </div>
+        <div id="resultProfile" class="rider-panel" hidden></div>
+        <button type="button" class="return-foot-btn" id="returnShopFoot" hidden></button>
+        <div class="step-footer result-actions">
+          <button class="ui-secondary" id="manualCompare" hidden>双码对比</button><button class="ui-secondary" id="backBtn">重新调整</button>
+          <button class="ui-primary" id="saveBtn" aria-haspopup="dialog" aria-controls="shareView"><i data-icon="share" data-px="18" aria-hidden="true"></i>保存与分享</button>
+          <button class="ui-primary" id="fitAction" hidden></button>
+        </div>
+        <div class="step-footer quiz-actions" id="quizActions">
+          <button class="ui-secondary" id="quizRetest">重新测试</button>
+          <button class="ui-primary" id="quizToHome">去精确调参 <i data-icon="arrow-right" data-px="18" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div id="resultMore" class="flow-step">
+        <header class="ui-nav">
+          <button data-step="resultView" aria-label="返回结果"><i data-icon="arrow-left" data-px="22" aria-hidden="true"></i></button>
+          <h2>更多选择</h2>
+          <button data-step="resultView" aria-label="关闭"><i data-icon="x" data-px="20" aria-hidden="true"></i></button>
+        </header>
+        <div class="more-body">
           <div class="rc-alt" id="rAlt"></div>
 
           <div class="rc-note" id="rHeightNote"></div>
@@ -309,46 +307,79 @@
             <div class="rc-alt-head rc-alt-title">其他符合条件的型号</div>
             <div class="rc-alt-list" id="crossList"></div>
           </div>
-          <p class="rc-foot" id="rSource"></p>
+
+          <button class="nav-row" data-tool="models" id="moreSizes">雪板对比 <i data-icon="columns-2" aria-hidden="true"></i></button>
+          <button class="nav-row" id="sizeGuide">手册与选码说明 <i data-icon="chevron-right" data-px="18" aria-hidden="true"></i></button>
+          <button class="nav-row" id="openFitDetails" aria-controls="fitDetails">完整匹配依据与参数 <i data-icon="chevron-right" data-px="18" aria-hidden="true"></i></button>
+          <button class="nav-row" data-tool="profile">滑手档案 <i data-icon="chevron-right" data-px="18" aria-hidden="true"></i></button>
+          <button class="nav-row" id="additionalShare">保存与分享 <i data-icon="share" data-px="17" aria-hidden="true"></i></button>
         </div>
-
-        <!-- 问卷模式结果：分享卡为主体 -->
-        <div class="quiz-result" id="quizResult">
-          <p class="qr-kicker" id="qrStatus"></p>
-          <div class="r-quiz-alts" id="rQuizAlts">
-            <div class="rank-head"><h2 class="rqa-title" id="rankTitle">推荐型号</h2><button data-tool="models" id="rankCompare">并排对比 →</button></div>
-            <div class="rqa-list" id="rqaList"></div>
-            <p class="rqa-hint">按适配度和玩法排序，点击可查看对应卡片</p>
-          </div>
-          <div class="qr-card-wrap" id="qrCardWrap"></div>
-
-          <div class="r-quiz-why" id="rQuizWhy">
-            <div class="rqw-title">选板依据</div>
-            <div class="fit-evidence" id="qrEvidence" role="status" aria-atomic="true"></div>
-            <p class="rqw-text" id="rqwText"></p>
-          </div>
-
-          <div class="qr-match" id="qrMatchRows"></div>
-
-          <p class="rc-foot" id="qrSource"></p>
-        </div>
-
-        <div id="resultProfile" class="rider-panel" hidden></div>
-        <button type="button" class="return-foot-btn" id="returnShopFoot" hidden></button>
-        <div class="result-actions">
-          <button class="btn-ghost" id="backBtn">重新调整</button>
-          <button class="btn-primary" id="saveBtn" aria-haspopup="dialog" aria-controls="shareView">保存与分享</button>
-        </div>
-
-        <div class="quiz-actions" id="quizActions">
-          <button class="btn-ghost" id="quizRetest" type="button">↻ 重新测试</button>
-          <button class="btn-ghost" id="quizToHome" type="button">去精确调参</button>
+        <div class="step-footer result-tools">
+          <button class="ui-secondary" id="returnPrimary">返回首选</button>
+          <button class="ui-primary" data-tool="models">并排对比 <i data-icon="columns-2" data-px="18" aria-hidden="true"></i></button>
         </div>
       </div>
-    </section>
 
+      <section id="fitDetails" class="flow-step" aria-labelledby="fitTitle">
+        <header class="ui-nav">
+          <button id="fitBack" aria-label="返回更多选择"><i data-icon="arrow-left" data-px="22" aria-hidden="true"></i></button>
+          <h2 id="fitTitle">匹配依据与参数</h2>
+          <button data-step="resultView" aria-label="返回选码结果"><i data-icon="x" data-px="21" aria-hidden="true"></i></button>
+        </header>
+        <div class="fit-body">
+          <div class="fit-decision">
+            <div class="fit-deck"><h1 id="fitModel"></h1><b id="fitSize"></b><span>cm</span></div>
+            <strong id="fitStatus"></strong>
+          </div>
+          <p id="fullReason"></p>
+          <div class="fit-heading"><h2>适配核对</h2><span id="fitPreferences"></span></div>
+          <div id="rMatchRows"></div>
+          <div class="fit-heading"><h2>雪板规格</h2><span id="fitGroup"></span></div>
+          <div id="rSpecTable">
+            <div class="fit-geometry">
+              <div id="fitBoard"></div>
+              <div class="fit-stats" id="fitWidths"></div>
+            </div>
+            <div class="fit-stats" id="fitMetrics"></div>
+            <dl id="fitProperties"></dl>
+          </div>
+          <button class="nav-row" id="fitStance">完整规格与站姿 <i data-icon="chevron-right" data-px="18" aria-hidden="true"></i></button>
+        </div>
+      </section>
+    </section>
   </div>
 
+  <section id="boardSheet" class="ui-sheet" hidden role="dialog" aria-modal="true" aria-label="雪板详情">
+    <div class="flow-step">
+      <header class="ui-nav"><button id="detailBack" aria-label="返回首页"><i data-icon="arrow-left" data-px="22" aria-hidden="true"></i></button><h2>雪板详情</h2><button id="detailFavorite" aria-label="收藏所选尺码"><i data-icon="bookmark" data-px="21" aria-hidden="true"></i></button></header>
+      <div class="board-paper" id="boardIntro"></div>
+      <div class="detail-body">
+        <div class="step-head"><h2>本季尺码</h2><small>单位 cm</small></div>
+        <div id="detailSizes"></div>
+        <div id="detailSpecs"></div>
+        <section id="detailTerrain" aria-labelledby="terrainLabel">
+          <div class="step-head"><h2 id="terrainLabel">地形表现</h2><small id="detailFlex"></small></div>
+          <div id="detailScores"></div>
+        </section>
+        <details id="boardMore">
+          <summary>更多雪板信息<i data-icon="chevron-down" data-px="26" aria-hidden="true"></i></summary>
+          <div id="bpTags"></div>
+          <h2 id="bpTagline"></h2>
+          <p id="bpPitch"></p>
+          <dl id="bpSpecs"></dl>
+          <section id="bpHighlights" aria-labelledby="bpFeaturesLabel">
+            <h3 id="bpFeaturesLabel">滑行特点</h3>
+            <ol id="bpBullets"></ol>
+          </section>
+          <details id="designStory">
+            <summary>设计故事<i data-icon="plus" data-px="23" aria-hidden="true"></i><i data-icon="minus" data-px="23" aria-hidden="true"></i></summary>
+            <p id="bpDesc"></p>
+          </details>
+        </details>
+      </div>
+      <div class="step-footer"><button class="ui-secondary" id="changeBoard">更换型号</button><button class="ui-primary" id="sizeBoard">用这款选码 <i data-icon="arrow-right" data-px="18" aria-hidden="true"></i></button></div>
+    </div>
+  </section>
   <!-- 问卷模式：全屏覆盖层 -->
   <section class="quiz" id="quizView">
     <div class="quiz-sheet">
@@ -399,7 +430,7 @@
             <h3 id="xrPart"></h3><p id="xrExplain"></p>
           </section>
           <section class="xr-profile">
-            <h3><span id="xrProfile"></span><small id="xrPage"></small></h3>
+            <h3><span id="xrProfile"></span><small id="xrPackage" hidden>套装内单板</small></h3>
             <svg viewBox="0 0 360 24" preserveAspectRatio="none" aria-hidden="true">
               <path d="M0 20H360" class="xr-ground"/><path id="xrCurve"/><circle id="xrSpot" r="3.3"/>
             </svg>
@@ -439,42 +470,74 @@
   </section>
   <section id="shareView" role="dialog" aria-modal="true" aria-labelledby="shareTitle" hidden>
     <div class="share-sheet">
-      <header class="share-head">
+      <header class="share-head ui-nav">
+        <button id="shareBack" aria-label="返回结果"><i data-icon="arrow-left" data-px="22" aria-hidden="true"></i></button>
         <h2 id="shareTitle">分享选板卡</h2>
-        <span id="zoomHint">点按卡片放大</span>
-        <button type="button" id="closeShare" aria-label="关闭分享预览"><svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+        <button id="closeShare" aria-label="关闭分享预览"><i data-icon="x" data-px="22" aria-hidden="true"></i></button>
       </header>
-      <button type="button" id="shareCanvas" aria-expanded="false" aria-describedby="zoomHint"></button>
+      <section id="lineupEditor" aria-label="编辑型号与排名" hidden>
+        <div class="lineup-body">
+          <div class="lineup-heading">
+            <h3>MY LINEUP</h3>
+            <button id="lineupReset"><i data-icon="rotate-ccw" data-px="15" aria-hidden="true"></i><span>恢复推荐</span></button>
+          </div>
+          <p>点板图换型号，点尺码改板长，用箭头调排名。</p>
+          <ol id="lineupSlots"></ol>
+          <p id="lineupNotice" role="status"></p>
+        </div>
+        <div class="lineup-footer">
+          <button id="cancelLineup" class="ui-secondary">取消</button>
+          <button id="applyLineup" class="ui-primary">应用到海报<i data-icon="arrow-right" data-px="18" aria-hidden="true"></i></button>
+        </div>
+      </section>
+      <div class="share-stage">
+        <button id="shareCanvas" aria-expanded="false" aria-label="点按卡片放大"></button>
+        <span id="sceneCount" role="status" aria-atomic="true"></span>
+        <button id="prevScene" aria-label="上一款背景"><i data-icon="chevron-left" data-px="18" aria-hidden="true"></i></button>
+        <button id="nextScene" aria-label="下一款背景"><i data-icon="chevron-right" data-px="18" aria-hidden="true"></i></button>
+        <button id="zoomHint" aria-label="放大预览"><i data-icon="maximize-2" data-px="17" aria-hidden="true"></i></button>
+      </div>
       <div class="share-options">
         <div id="shareDesign">
           <div class="share-formats" id="cardFormats" role="group" aria-label="海报内容">
-            <button type="button" id="singlePoster" aria-pressed="true">单板选码</button>
-            <button type="button" id="multiPoster" aria-pressed="false">型号对比</button>
+            <button id="singlePoster" aria-pressed="true">单板选码</button>
+            <button id="multiPoster" aria-pressed="false"><i data-icon="lock-keyhole" data-px="13" aria-hidden="true"></i>型号对比</button>
+            <button id="editLineup" aria-label="编辑阵容，修改型号、尺码与排名" aria-controls="lineupEditor" hidden><i data-icon="pencil" data-px="14" aria-hidden="true"></i>编辑阵容</button>
           </div>
-          <div id="shareScenes" role="group" aria-label="海报背景"></div>
+          <div class="scene-picker">
+            <div id="shareScenes" role="group" aria-label="海报背景"></div>
+            <button type="button" id="allScenes" aria-expanded="false" aria-controls="shareScenes">
+              <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1"/><rect x="12" y="2" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="12" y="12" width="6" height="6" rx="1"/></svg>
+              全部
+            </button>
+          </div>
         </div>
-        <button type="button" id="privacyMode" role="switch" aria-checked="false" aria-label="隐私模式">
+        <button id="privacyMode" role="switch" aria-checked="false">
           <span><b>隐私模式</b><small id="privacyHint"></small></span><i aria-hidden="true"></i>
         </button>
         <div id="shareActions">
           <div class="share-native" id="nativeActions">
-            <button type="button" id="shareImage">分享选板卡</button>
-            <button type="button" id="shareTool">分享小工具</button>
+            <button id="shareImage">分享选板卡 <i data-icon="share" data-px="17" aria-hidden="true"></i></button>
+            <button id="shareTool">分享小工具</button>
           </div>
           <div class="share-more" id="moreActions">
-            <button type="button" id="albumAction">存相册</button>
-            <button type="button" id="noteAction">写笔记</button>
-            <button type="button" id="commentAction">去评论区</button>
+            <button id="albumAction"><i data-icon="download" data-px="17" aria-hidden="true"></i>存相册</button>
+            <button id="noteAction"><i data-icon="square-pen" data-px="16" aria-hidden="true"></i>写笔记</button>
+            <button id="commentAction"><i data-icon="message-circle" data-px="16" aria-hidden="true"></i>去评论区</button>
           </div>
           <p class="share-note" id="shareHint"></p>
         </div>
-        <div id="commentStep" hidden>
-          <p id="commentDraft"></p>
-          <p class="share-note">继续将关闭小工具，打开评论草稿。未保存的记录可能丢失，图片不会存入相册。</p>
-          <div class="share-more">
-            <button type="button" id="cancelComment">返回</button>
-            <button type="button" id="textComment">仅带文字</button>
-            <button type="button" id="imageComment">带图继续</button>
+        <div id="commentStep" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+          <div class="comment-sheet">
+            <div class="step-head"><h2 id="confirmTitle">确认评论内容</h2><button id="cancelComment" aria-label="返回"><i data-icon="x" data-px="20" aria-hidden="true"></i></button></div>
+            <div class="comment-preview"><canvas id="draftPhoto" width="156" height="208" aria-hidden="true"></canvas>
+              <div><b id="draftTitle"></b><p id="commentDraft"></p></div></div>
+            <div id="commentWarning"><i data-icon="eye" data-px="16" aria-hidden="true"></i><b></b></div>
+            <p class="share-note">继续后会关闭小工具并打开评论草稿。未保存的记录可能丢失，图片不会存入相册。</p>
+            <div class="step-footer">
+              <button class="ui-secondary" id="textComment">仅带文字</button>
+              <button class="ui-primary" id="imageComment">带图继续 <i data-icon="arrow-right" data-px="18" aria-hidden="true"></i></button>
+            </div>
           </div>
         </div>
         <p id="shareStatus" role="status"></p>
@@ -492,6 +555,9 @@
 
   <script src="./assets/data.js"></script>
   <script src="./assets/recommend.js"></script>
+  <script src="./assets/board-copy.js"></script>
+  <script src="./assets/ui.js"></script>
+  <script src="./assets/stance.js"></script>
   <script src="./assets/quiz.js"></script>
   <script src="./assets/platform.js"></script>
   <script src="./assets/library.js"></script>
@@ -502,6 +568,7 @@
   <script src="./assets/profile.js"></script>
   <script src="./assets/shop.js"></script>
   <script src="./assets/poster.js"></script>
+  <script src="./assets/lineup.js"></script>
   <script src="./assets/social.js"></script>
   <script src="./assets/main.js"></script>
 </body>

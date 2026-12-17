@@ -7,10 +7,12 @@ const { chromium } = require('playwright-core');
 const url = pathToFileURL(path.resolve(process.argv[2] || 'minitool/index.html')).href;
 const names = page => page.locator('.finder-row').evaluateAll(rows => rows.map(row => row.dataset.model));
 const search = (page, value) => page.fill('#finderQuery', value);
-const pick = (page, name) => page.tap(`[data-model="${name}"]`);
+const pick = (page, name) => page.tap(`.finder-row[data-model="${name}"]`);
 
 async function home(page) {
+  await page.tap('#enterFit');
   await page.fill('#weightVal', '70.5');
+  await page.tap('#bodyStep .step-footer [data-step=homeStep]');
   await page.tap('#selectedModel');
   const all = await names(page);
   assert.equal(new Set(all).size, 48);
@@ -65,6 +67,11 @@ async function home(page) {
   await search(page, '159 w');
   const available = await page.evaluate(() => window.JONES_DATA.filter(m => m.sizes.some(s => s.size === '159W')).map(m => m.name));
   assert.deepEqual((await names(page)).sort(), available.sort());
+  await search(page, 'Howler 170');
+  assert.equal(await page.innerText('.finder-empty h3'), 'Howler 没有 170 cm');
+  await page.tap('.finder-empty button');
+  assert.equal(await page.inputValue('#finderQuery'), 'Howler');
+  assert.equal((await names(page)).length, 4);
   await search(page, 'unknown model');
   assert.equal(await page.locator('.finder-row').count(), 0);
   await page.tap('.finder-empty button');
@@ -87,7 +94,8 @@ async function home(page) {
   await search(page, 'dream weaver 2.0 split');
   await page.keyboard.press('Enter');
   assert.equal(await page.inputValue('#modelSelect'), 'Women’s Dream Weaver 2.0 Split');
-  assert.equal(await page.innerText('#selectedModel'), await page.innerText('#bpName'));
+  assert.equal(await page.textContent('#bpName'), 'Dream Weaver 2.0 Split');
+  assert.match(await page.getAttribute('#modelTrigger', 'aria-label'), /Dream Weaver 2.0 Split/);
   assert.equal(await page.locator('#audienceChips .is-on').innerText(), '女款');
   assert.equal(await page.inputValue('#weightVal'), '70.5');
 }
@@ -99,7 +107,7 @@ async function compare(page) {
   const a = await page.inputValue('#compareModel0');
   await model(1).tap();
   assert.equal(await page.locator('.finder-row:disabled').count(), 2);
-  assert.ok(await page.isDisabled(`[data-model="${a}"]`));
+  assert.ok(await page.isDisabled(`.finder-row[data-model="${a}"]`));
   await page.keyboard.press('Escape');
   assert.ok(await page.isVisible('#shopView'));
   assert.equal(await page.getAttribute('#shopView', 'aria-hidden'), null);
@@ -134,16 +142,28 @@ async function compare(page) {
 }
 
 async function personal(page) {
+  await page.tap('#enterFit');
+  await page.tap('#bodyStep [data-step=preferenceStep]');
   await page.tap('#matchBtn');
   await page.tap('#favoriteSize');
-  await page.tap('#backBtn');
+  await page.tap('#resultBack');
   await page.tap('#modelTrigger');
   assert.equal(await page.locator('.finder-group').first().innerText(), '最近与收藏');
   assert.equal((await names(page))[0], 'Men’s Howler');
   assert.equal(new Set(await names(page)).size, 48);
+  await search(page, 'Howler 170');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.inputValue('#finderQuery'), 'Howler');
+  assert.equal((await names(page)).length, 4);
   await page.tap('#finderClose');
   await page.tap('#switchRider');
-  await page.tap('#modelTrigger');
+  await page.tap('#guestRoute');
+  const guest = page.getByRole('button', {name: /按指定型号选码/});
+  await guest.tap();
+  await pick(page, 'Men’s Howler');
+  assert.ok(await page.isVisible('#bodyStep'), '访客再次选择当前型号时进入身体数据页');
+  await page.tap('#bodyStep .step-footer [data-step=homeStep]');
+  await guest.tap();
   assert.equal(await page.locator('.finder-group').first().innerText(), 'A');
   await page.evaluate(() => {
     document.documentElement.style.setProperty('--host-top', '92px');
@@ -161,9 +181,9 @@ async function personal(page) {
 }
 
 async function run() {
-  const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });
+  const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge', args: ['--allow-file-access-from-files'] });
   try {
-    const page = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    const page = await browser.newPage({ viewport: { width: 320, height: 640 }, offline: true, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     page.setDefaultTimeout(4500);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));

@@ -1,137 +1,114 @@
-/* 原选择器继续维护表单值，型号入口打开可搜索的列表。 */
 .model-field { position: relative; }
-select.finder-source {
-  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-  pointer-events: none; opacity: 0;
-}
-.model-trigger:not([hidden]) {
-  display: flex; align-items: center; justify-content: space-between; text-align: left;
-  min-height: 50px; padding: 10px 14px; white-space: normal; line-height: 1.4;
-}
-#selectedModel { min-width: 0; overflow-wrap: break-word; }
-.model-search-label {
-  flex: none; display: flex; align-items: center; align-self: stretch;
-  border-left: 1px solid rgba(19,54,86,.16); padding-left: 13px; margin-left: 10px;
-  color: var(--navy); font-weight: 700; font-size: 13px;
-}
-.finder-icon {
-  display: block; position: relative; flex: none; width: 14px; height: 14px;
-  border: 1.8px solid currentColor; border-radius: 50%; margin: 0 10px 3px 0;
-}
-.finder-icon::after {
-  content: ''; position: absolute; width: 7px; height: 2px; border-radius: 2px;
-  background: currentColor; bottom: -3px; right: -5px; transform: rotate(45deg);
-}
-.model-target {
-  position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2;
-  border: none; background: transparent; border-radius: 10px;
-}
+select.finder-source { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+.model-target { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; border: none; background: transparent; }
 .shop .model-target:active:not(:disabled) { background: rgba(194,232,255,.12); }
-
 .finding-model { overflow: hidden; }
-.model-finder { z-index: 70; bottom: auto; height: 100%; }
-.model-finder .shop-sheet { padding-bottom: var(--safe-bottom); }
-.finder-controls { padding: 0 var(--gutter); flex: none; }
-.finder-search {
-  display: flex; align-items: center; min-height: 48px; border-radius: 14px;
-  background: #f0f7ff; color: #234867; padding: 0 4px 0 16px;
+#modelFinder {
+  --gutter:20px; --sheet:#fff; --line:#deded9; --white:var(--ink); --dim:var(--muted); --ice:var(--hot);
+  z-index: 70; bottom: auto; height: 100%; background: var(--paper);
 }
-.finder-search .finder-icon { margin-right: 13px; }
-.finder-search:focus-within { box-shadow: 0 0 0 3px rgba(127,203,255,.45); }
-#finderQuery {
-  flex: 1; min-width: 0; padding: 11px 0; border: none; outline: none;
-  background: transparent; font: inherit; font-size: 16px; color: #0c2943;
-  -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text;
+#modelFinder .shop-sheet { max-width: 500px; padding-bottom: var(--safe-bottom); }
+#modelFinder .shop-header {
+  height: calc(58px + var(--host-top,var(--safe-top))); padding: var(--host-top,var(--safe-top)) 8px 0;
+  background: white; border-bottom: 1px solid #e8e8e4;
+}
+#modelFinder .shop-header small { display: none; }
+#modelFinder .shop-header h2 { font-size: 17px; font-weight: 740; margin: 0; text-shadow: none; letter-spacing: 0; }
+#modelFinder .shop-header button, #finderClear {
+  background: transparent; color: inherit; border: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+}
+.finder-controls { padding: 20px var(--gutter) 0; flex: none; }
+.finder-search { display: flex; align-items: center; min-height: 48px; border-radius: 4px; background: #f3f3f0; color: var(--muted); padding: 0 0 0 14px; }
+.finder-search .finder-icon { display: flex; margin-right: 10px; }
+#modelFinder #finderQuery {
+  flex: 1; min-width: 0; padding: 11px 0; border: none; outline: none; background: transparent; font: inherit;
+  color: inherit; -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text;
 }
 #finderQuery::-webkit-search-cancel-button { -webkit-appearance: none; }
-#finderQuery::placeholder { color: #546d84; font-size: 14px; }
-#finderClear { background: none; color: #3e607c; font-size: 24px; width: 40px; height: 40px; border: none; }
+#finderQuery::placeholder { color: var(--muted); font-size: 14px; }
 .finder-browse { display: flex; flex-direction: column; min-height: 0; flex: 1; position: relative; }
-#finderAudience { margin: 12px var(--gutter) 0; }
-#finderAudience button { min-height: 34px; font-size: 13px; }
-.finder-filters { display: flex; flex: none; align-items: center; padding: 7px var(--gutter); font-size: 12px; color: var(--dim); }
-.finder-filters label { position: relative; min-width: 0; margin-right: 10px; }
-.finder-filters select {
-  display: block; width: 100%; background: transparent; border: none; padding: 0 21px 0 4px;
-  color: #d9ebfb; font-size: 13px; font-weight: 600; height: 36px;
+#finderAudience {
+  border: none; border-bottom: 1px solid var(--line); border-radius: 0; margin: 9px var(--gutter) 0;
+  background: transparent; padding: 0; height: 46px; justify-content: space-between;
 }
-.finder-filters .down { position: absolute; top: 50%; right: 6px; }
-#finderCount { margin-left: auto; flex: none; padding-right: 4px; }
-.finder-results { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line); }
+#finderAudience button {
+  flex: none; width: auto; min-width: 41px; padding: 0 3px; background: transparent; font-weight: 550;
+  color: var(--muted); border-radius: 0; font-size: 14px; box-shadow: none; position: relative;
+}
+#finderAudience button[aria-pressed=true] { color: var(--ink); font-weight: 700; }
+#finderAudience button[aria-pressed=true]::after { content:''; position:absolute; bottom:0; left:0; right:0; background:var(--hot); height:3px; }
+.finder-section, .finder-filters { display:flex; align-items:center; }
+.finder-section { padding-top:14px; margin-bottom:0; justify-content:space-between; }
+.finder-section h3 { color:var(--ink); font-size:19px; line-height:1.3; letter-spacing:-.4px; }
+.finder-filters { font-size:12px; flex:none; }
+.finder-filters label { position: relative; display: flex; padding: 10px 16px 10px 7px; font-weight: 550; color:var(--muted); }
+.finder-filters select { position:absolute; width:100%; height:100%; top:0; left:0; opacity:0; z-index:1; }
+.finder-filters select:focus + .down { color:var(--teal); }
+#modelFinder option { background:white; color:var(--ink); }
+.finder-filters .down { position: absolute; top: 50%; right: 4px; }
+.finder-filter-title.is-filtered { color:var(--teal); }
+#finderCount, .clear-quick { color:var(--teal); font-size:13px; font-weight:680; }
+#finderCount { margin-left:12px; }
+.clear-quick { background:none; border:0; padding:10px 0 10px 10px; }
+.finder-results { flex: 1; min-height: 0; display: flex; align-items:stretch; }
 #finderList {
-  flex: 1; min-width: 0; position: relative; overflow-y: auto; padding: 0 6px 14px var(--gutter);
+  flex: 1; min-width: 0; position: relative; overflow-y: auto; padding: 0 var(--gutter) 14px;
   overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
 }
-.finder-group { padding: 11px 3px 3px; color: var(--ice); font-size: 13px; letter-spacing: 1px; }
+#finderList.has-index { padding-right: 7px; }
+.finder-letter { padding-top:9px; color:var(--ink); font:400 15px/18px Anton,sans-serif; }
 .finder-row {
-  width: 100%; display: flex; align-items: center; text-align: left; border: none;
-  padding: 8px 10px; min-height: 70px; border-radius: 12px; background: transparent;
-  color: var(--white); position: relative;
+  width: 100%; display: flex; align-items: center; text-align: left; border: none; border-bottom: 1px solid var(--line);
+  padding: 12px 0; min-height: 111px; border-radius:0; background: transparent; color: var(--ink); position: relative;
 }
-.finder-row + .finder-row::before {
-  content: ''; position: absolute; left: 62px; top: 0; right: 12px; height: 1px; background: var(--line);
-}
-.finder-row[aria-pressed=true] { background: #193852; box-shadow: inset 0 0 0 1px #5991b9; }
-.finder-row[aria-pressed=true]::before, .finder-row[aria-pressed=true] + .finder-row::before { display: none; }
-.finder-row .down { transform: rotate(-45deg); margin: 0 4px 0 10px; color: #97b1c7; }
-.finder-photo {
-  flex: none; display: flex; align-items: center; justify-content: center; margin-right: 13px;
-  width: 40px; height: 55px; border-radius: 9px;
-  background: radial-gradient(ellipse at 50% 42%, #415c76, #152b41 86%);
-}
-.finder-photo .tool-board { width: 26px; height: 50px; transform: rotate(9deg); }
-.finder-copy { min-width: 0; flex: 1; overflow-wrap: break-word; }
-.finder-copy b { display: block; font-size: 15px; line-height: 1.35; }
-.finder-copy small { display: block; font-size: 11.5px; color: var(--dim); margin-top: 4px; line-height: 1.5; }
-.finder-state { flex: none; font-size: 12px; font-weight: 600; color: var(--ice); margin-left: 5px; }
-.finder-row[aria-pressed=true] .finder-state { color: #97ebc6; }
-@media (hover: hover) {
-  .finder-row:hover:not(:disabled) { background: #182e44; }
-}
-#finderIndex {
-  flex: none; display: flex; flex-direction: column; justify-content: center;
-  padding: 6px 3px 6px 0;
-}
-#finderIndex[hidden] { display: none; }
-#finderIndex button {
-  flex: 1; min-height: 0; max-height: 34px; width: 30px; font-weight: 700;
-  border: none; color: var(--ice); background: transparent; font-size: 12px; border-radius: 7px;
-}
-#finderIndex button:active { background: #21425e; }
-.finder-empty { text-align: center; padding: 34px 8px; }
-.finder-empty h3 { font-size: 17px; }
-.finder-empty p { margin: 8px 0 16px; color: var(--dim); font-size: 13px; }
+.finder-photo { flex: none; display:flex; align-items:center; justify-content:center; margin-right:14px; width:65px; height:85px; border-radius:4px; background: var(--paper); }
+.finder-photo .duo { height:74px; width:55px; }
+.finder-copy { min-width:0; flex:1; overflow-wrap:break-word; }
+.finder-copy b { display:block; font-size:20px; font-weight:770; line-height:1.2; margin:3px 0; }
+.finder-copy small { display:block; font-size:11px; font-weight:500; color:var(--muted); line-height:1.5; }
+.finder-sizes { display:block; color:var(--muted); font-size:12px; line-height:1.55; }
+.finder-sizes span { display:inline-block; margin-right:13px; }
+.finder-sizes .found { color:var(--teal); font-weight:700; }
+.finder-state { flex:none; font-size:12px; font-weight:600; margin-left:5px; }
+.finder-indicator { display:flex; align-items:center; justify-content:flex-end; flex:none; margin-left:7px; }
+#finderIndex { flex:none; display:flex; flex-direction:column; justify-content:center; align-self:center; width:19px; border-radius:13px; max-height:100%; margin:0 8px 0 3px; background:var(--paper); overflow:hidden; }
+#finderIndex button { flex:auto; min-height:0; height:32px; width:100%; font-weight:700; border:none; color:#484846; background:transparent; font-size:12px; }
+#finderIndex button:active { color:var(--teal); }
+.finder-hint { color:#525450; margin:16px 0 18px; font-size:13px; background:var(--paper); padding:13px; }
+.finder-empty { text-align: center; padding: 42px 4px 26px; margin-bottom:6px; overflow-wrap: break-word; }
+.finder-lost { display:flex; align-items:center; justify-content:center; background:var(--paper); border-radius:50%; width:69px; height:69px; margin:0 auto 14px; color:var(--teal); }
+.finder-empty h3 { font-size:19px; }
+.finder-empty p { margin: 8px 0 24px; color: var(--muted); font-size: 13px; }
 .finder-empty button, #finderRemove {
-  min-height: 42px; font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 11px;
-  color: var(--ice); background: #1c354c; border: 1px solid var(--line);
+  min-height: 44px; font-size: 15px; font-weight: 700; padding: 10px 14px; border-radius: 5px;
+  color: white; background: var(--ink); border:none;
 }
-#finderRemove { flex: none; color: #ffc1bb; margin: 8px var(--gutter) 12px; background: #2c2432; }
-@media (max-width: 360px) {
-  .model-trigger:not([hidden]) { font-size: 14.5px; padding: 9px 11px; }
-  .model-search-label { padding-left: 10px; margin-left: 7px; }
-  #finderQuery::placeholder { font-size: 12.5px; }
-  .finder-photo { width: 34px; margin-right: 9px; }
-  .finder-row { padding: 7px; }
-  .finder-copy b { font-size: 14px; }
-  .finder-copy small, .finder-state { font-size: 11px; }
+.finder-empty button { display:flex; justify-content:center; align-items:center; margin:auto; min-width:210px; max-width:100%; overflow-wrap:anywhere; }
+.finder-empty button svg { margin-left:12px; flex:none; }
+#finderRemove { flex:none; color:#973821; margin:8px var(--gutter) 12px; background:#ffede5; }
+@media (max-width:360px) {
+  #modelFinder { --gutter:14px; }
+  .finder-section h3 { font-size:16px; }
+  .finder-copy b { font-size:17px; }
+  .finder-photo { width:52px; margin-right:9px; }
+  .finder-row { padding:8px 0; min-height:95px; }
+  .finder-sizes span { margin-right:8px; }
+  .finder-filter-title { max-width:38px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #finderCount { margin-left:6px; }
 }
-/* 软键盘缩小可见高度时，只固定搜索和关闭，筛选项随结果一起滚动。 */
-.finder-compact .shop-header {
-  height: 0; padding: 0; position: relative; background: none; z-index: 1;
-}
-.finder-compact .shop-header > div { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
-.finder-compact #finderClose { position: absolute; top: calc(6px + var(--host-top, var(--safe-top))); right: var(--gutter); }
-.finder-compact .finder-controls { padding-top: calc(5px + var(--host-top, var(--safe-top))); padding-bottom: 6px; }
-.finder-compact .finder-search { min-height: 40px; margin-right: 47px; }
-.finder-compact #finderQuery { padding: 7px 0; }
-.finder-compact #finderQuery::placeholder { font-size: 12px; }
-.finder-compact .finder-browse { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-.finder-compact #finderAudience { margin-top: 2px; padding: 2px; }
-.finder-compact #finderAudience button { min-height: 30px; }
-.finder-compact .finder-filters { padding: 0 var(--gutter); }
-.finder-compact #finderIndex, .finder-compact.has-query #finderRemove { display: none; }
-.finder-compact #finderList { overflow: visible; }
-.finder-compact .finder-row { min-height: 54px; padding: 5px 8px; }
-.finder-compact .finder-photo { height: 44px; }
-.finder-compact .tool-board { height: 42px; }
-.finder-compact #finderRemove { margin: 4px var(--gutter); min-height: 34px; padding: 5px; }
+/* 键盘挤压可用高度时，搜索常驻，筛选和结果一起滚动。 */
+#modelFinder.finder-compact .shop-header { height:0; padding:0; border:0; position:relative; z-index:1; }
+.finder-compact .shop-header > div, .finder-compact .finder-back { position:absolute; width:1px!important; height:1px!important; overflow:hidden; clip:rect(0,0,0,0); }
+.finder-compact #finderClose { position:absolute; top:calc(3px + var(--host-top,var(--safe-top))); right:var(--gutter); }
+.finder-compact .finder-controls { padding-top:calc(5px + var(--host-top,var(--safe-top))); padding-bottom:6px; }
+.finder-compact .finder-search { min-height:40px; margin-right:47px; }
+.finder-compact .finder-browse { display:block; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.finder-compact #finderAudience { margin-top:2px; height:36px; }
+.finder-compact #finderIndex, .finder-compact.has-query #finderRemove, .finder-compact.has-query .finder-section { display:none; }
+.finder-compact #finderList { overflow:visible; }
+.finder-compact .finder-row { min-height:54px; padding:5px 0; }
+.finder-compact .finder-photo { height:48px; }
+.finder-compact .finder-photo .duo { height:44px; }
+.finder-compact .finder-copy b { font-size:15px; }
+.finder-compact .finder-sizes { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.finder-compact #finderRemove { margin:4px var(--gutter); min-height:34px; padding:5px; }

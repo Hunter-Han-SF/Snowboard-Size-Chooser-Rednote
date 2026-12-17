@@ -37,7 +37,11 @@ function runGroup(group) {
   };
   const readRanking = (id, prefix) => [...$(id).children].map(card => {
     const name = card.querySelector(`.${prefix}-name`).textContent;
-    const model = window.JONES_DATA.find(m => m.displayName === name);
+    // 新版使用短名称。同时用人群文字和板图核对同名的男款、女款。
+    const images = [...card.querySelectorAll('.duo img')].map(img => img.getAttribute('src'));
+    const model = window.JONES_DATA.find(m => window.JonesUI.name(m) === name &&
+      card.textContent.includes(m.audience) && images.includes(m.img));
+    if (!model) throw new Error(id + ' 卡片内容与板款不一致 ' + card.textContent);
     return [model.name, card.querySelector(`.${prefix}-size`).textContent];
   });
   const selectSource = c => {
@@ -91,6 +95,9 @@ function runGroup(group) {
     const inQuiz = read($('rankCompare').hidden ? result : '#rankCompare');
     $('quizToHome').click();
     const selectedName = $('modelSelect').value;
+    // 儿童问卷的末页先进入完整规格，需退出结果再测试首页，避免沿用上一次结果。
+    if (c.audience === '儿童') $('backBtn').click();
+    else tap('#bodyStep .step-footer [data-step=homeStep]');
     const fromQuiz = read(home);
     output.push({ direct, precise, refs, inQuiz, fromQuiz, selected, selectedName, source, alternatives, hidden });
   }
@@ -130,13 +137,16 @@ async function checkTransitions(page) {
   assert.deepEqual(await cards(), [['Men’s Howler', '155'], ['Men’s Aviator 2.0', '154'], ['Men’s Stratos', '156']]);
   await page.tap('#shopClose');
   await page.selectOption('#modelSelect', 'Men’s Mountain Twin');
+  await page.tap('#enterFit');
   await page.fill('#heightVal', '177');
   await page.fill('#weightVal', '78');
   await page.selectOption('#bootSelect', '42.5');
+  await page.tap('#bodyStep [data-step=preferenceStep]');
   await page.tap('[data-style=freeride]');
   await page.tap('[data-pref=none]');
   await page.tap('#matchBtn');
   await page.tap('#rSizePick [aria-label^="157 "]');
+  await page.tap('#moreChoices');
   await page.tap(result);
   assert.deepEqual(await cards(), [['Men’s Howler', '158'], ['Men’s Stratos', '159'], ['Men’s Flagship', '164']]);
   await page.tap('[data-tab=sizes]');
@@ -145,14 +155,19 @@ async function checkTransitions(page) {
   await page.tap('[data-tab=reverse]');
   assert.equal(await page.inputValue('#compareSize0'), '157');
   await page.tap('#shopClose');
-  await page.tap('#backBtn');
+  await page.tap('#resultMore [aria-label=返回结果]');
+  await page.tap('#resultBack');
+  await page.tap('#enterFit');
   await page.fill('#weightVal', '60');
   await page.selectOption('#bootSelect', '41');
+  await page.tap('#bodyStep .step-footer [data-step=homeStep]');
   await page.tap(home);
   assert.deepEqual(await cards(), [['Men’s Stratos', '153'], ['Men’s Flagship', '154'], ['Hovercraft 2.0', '152']]);
   await page.tap('#shopClose');
+  await page.tap('#enterFit');
   await page.fill('#weightVal', '20');
   await page.selectOption('#bootSelect', '29');
+  await page.tap('#bodyStep .step-footer [data-step=homeStep]');
   await page.tap(home);
   assert.deepEqual(await cards(), []);
   assert.match(await page.innerText('#shopContent'), /没有同时符合条件的板款/);
@@ -188,14 +203,23 @@ async function checkUnisex(page) {
   await page.tap('#rqaList button:nth-child(3)');
   await page.tap('#quizToHome');
   assert.equal(await page.inputValue('#modelSelect'), 'Freecarver 6000s');
+  await page.tap('#bodyStep .step-footer [data-step=homeStep]');
   const expected = priorities['女款/solid/carve/mid/none'];
   assert.deepEqual(await compare(), expected);
   await page.tap('#switchRider');
-  await page.tap('[data-aud=男款]');
+  await page.tap('#guestRoute');
+  await page.tap('.guest-routes .rroute:last-of-type');
+  await page.locator('#finderAudience button').filter({ hasText: '男款' }).tap();
+  await page.locator('.finder-row:enabled').first().tap();
+  await page.tap('#bodyStep .step-footer [data-step=homeStep]');
   await page.tap('#switchRider');
   assert.deepEqual(await compare(), expected);
+  await page.tap('#enterFit');
+  await page.tap('#bodyStep [data-step=preferenceStep]');
   await page.tap('[data-pref=long]');
   await page.tap('[data-level=pro]');
+  await page.tap('#preferenceStep .step-footer [data-step=bodyStep]');
+  await page.tap('#bodyStep .step-footer [data-step=homeStep]');
   assert.deepEqual(await compare(), priorities['女款/solid/carve/pro/long']);
   console.log('PASS 通用板保留问卷人群、访客返回、调参后按新组合重算');
 }

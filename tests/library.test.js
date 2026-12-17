@@ -158,6 +158,112 @@ test('历史去重、限制 20 条与关闭后清除设备副本，保留档案�
   assert.deepEqual(d.value().favorites, [board]);
 });
 
+test('旧档案按需迁移，多滑手可切换、改名和删除，姓名不进入历史', async () => {
+  const d = mock(JSON.stringify({ version: 1, remember: true, profile: rider, history: [], favorites: [board] }));
+  const first = await open(d.xhs);
+  assert.equal(d.calls.length, 1);
+  assert.equal(first.state.profileName, '我');
+  assert.deepEqual(first.state.otherProfiles, []);
+  const alt = { ...rider, H: 158, W: 62, setup: null };
+  assert.equal(first.change('createProfile', { name:'我', input:alt }), false);
+  assert.equal(first.change('createProfile', { name:'', input:alt }), false);
+  assert.equal(first.change('createProfile', { name:'Snow', input:alt }), true);
+  first.record(fit.sizeFor(model, alt));
+  await tick();
+  assert.deepEqual(d.value().profile, alt);
+  assert.equal(d.value().version, 2);
+  assert.deepEqual(d.value().otherProfiles, [{ name:'我', input:rider }]);
+  assert.doesNotMatch(JSON.stringify(d.value().history), /Snow|profileName|otherProfiles/);
+  assert.ok(d.calls.every(c => c[1].encrypt && c[1].key === 'jones.2627.library.v1'));
+  const next = await open(d.xhs);
+  assert.equal(next.state.profileName, 'Snow');
+  assert.equal(next.change('createProfile', {name:'snow',input:rider}), false);
+  assert.equal(next.change('saveProfile', {name:'我',input:rider}), false);
+  assert.equal(next.change('activateProfile','未知'), false);
+  assert.equal(next.change('activateProfile','我'), true);
+  assert.deepEqual(next.state.profile,rider);
+  assert.equal(next.change('saveProfile',{name:'自己',input:rider}),true);
+  assert.equal(next.change('profile',null),true);
+  await tick();
+  assert.equal(d.value().profileName,'Snow');
+  assert.deepEqual(d.value().profile,alt);
+  assert.deepEqual(d.value().otherProfiles,[]);
+  assert.equal(d.value().history.length,1);
+  assert.deepEqual(d.value().favorites,[board]);
+  next.change('profile',null);
+  await tick();
+  assert.equal((await open(d.xhs)).state.profile, null);
+});
+
+test('存档损坏或昵称重复时不覆盖设备数据', async () => {
+  const raw = { version:2, remember:false, profile:rider, profileName:'M', history:[], favorites:[] };
+  for (const otherProfiles of [null,[{name:'m',input:rider}],[{name:'N',input:{}}]]) {
+    const d = mock(JSON.stringify({ ...raw, otherProfiles }));
+    const s = await open(d.xhs);
+    assert.equal(s.mode(),'readError');
+    assert.equal(s.change('createProfile', { name:'K',input:rider }),false);
+    assert.equal(d.calls.length,1);
+  }
+});
+
+test('对比仅保存有效型号和尺码，按滑手切换、改名与删除', async () => {
+  const d = mock();
+  const s = await open(d.xhs);
+  const second = { name: 'Men’s Howler', size: '160W' };
+  const sizes = [board, { name: board.name, size: '158' }];
+  s.saveComparison('models', [{ ...board, input: rider }, second]);
+  s.saveComparison('sizes', sizes);
+  s.change('createProfile', { name: '甲', input: rider });
+  await tick();
+  assert.deepEqual(d.value().comparison, { models: [board, second], sizes });
+  assert.deepEqual(d.value().history, []);
+  s.change('createProfile', { name: '乙', input: rider });
+  assert.equal(s.state.comparison, undefined);
+  s.saveComparison('models', [second]);
+  s.change('saveProfile', { name: '乙改', input: rider });
+  await tick();
+  const fresh = await open(d.xhs);
+  assert.deepEqual(fresh.state.comparison, { models: [second] });
+  fresh.change('activateProfile', '甲');
+  assert.deepEqual(fresh.state.comparison, { models: [board, second], sizes });
+  fresh.saveComparison('models', null);
+  assert.deepEqual(fresh.state.comparison, { sizes });
+  fresh.change('profile', null);
+  await tick();
+  assert.deepEqual(d.value().comparison, { models: [second] });
+  assert.deepEqual(d.value().otherProfiles, []);
+  fresh.change('profile', null);
+  await tick();
+  assert.equal(d.value().comparison, undefined);
+});
+
+test('过期板款、重复型号或尺码不会阻断档案读取', async () => {
+  const sizes = [board, { name: board.name, size: '158' }];
+  for (const invalid of [sizes, [{ ...board, size:'404' }], [], [null], 'x']) {
+    const d = mock(JSON.stringify({ version:2, profile:rider, profileName:'甲', otherProfiles:[],
+      remember:false, favorites:[], history:[], comparison:{ models:invalid, sizes } }));
+    const s = await open(d.xhs);
+    assert.equal(s.mode(), 'ready');
+    assert.deepEqual(s.state.profile, rider);
+    assert.deepEqual(s.state.comparison, { sizes });
+    assert.throws(() => s.saveComparison('sizes', [board, board]));
+  }
+});
+
+test('迟到的缓存仅补齐未修改的对比组，不覆盖刚选的尺码', async () => {
+  const sizes = [board, { name: board.name, size: '158' }];
+  const d = mock(JSON.stringify({ version:2, profile:rider, profileName:'甲', otherProfiles:[],
+    remember:false, favorites:[board], history:[], comparison:{ models:[board], sizes } }));
+  const s = JonesLibrary.create(JonesPlatform.create(d.xhs), () => {});
+  s.saveComparison('models', [sizes[1]]);
+  await s.ready;
+  await tick();
+  assert.deepEqual(d.value().comparison, { models:[sizes[1]], sizes });
+  assert.deepEqual(d.value().favorites, [board]);
+  assert.deepEqual(d.value().profile, rider);
+  assert.equal(d.calls[1][1].encrypt, true);
+});
+
 test('读取未完成时的试算不会被异步返回的旧值覆盖', async () => {
   const d = mock();
   const s = await open(d.xhs);
