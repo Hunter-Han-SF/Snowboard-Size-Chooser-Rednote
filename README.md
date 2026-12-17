@@ -1,10 +1,10 @@
 # Jones Next Astra · 雪板尺码选择助手
 
-**独立产品分支 `jones-next-astra`**　此产品的开发、升级和发版均在本分支进行，不合并到 `main`。两个产品各自维护。GitHub Release 使用专属标签 `jones-next-astra-…`，发布目标为本分支对应的提交。
+**独立产品线 `jones-next-astra` · R 系列　当前版本 R8**　本分支的版本号一律以 **R** 开头。此产品的开发、升级和发版均在本分支进行，不合并到 `main`。`main` 上的 V 系列（当前 v2.5.1）是另一条独立产品线，两线自分叉点 `96aafcf`（v2.5.1）起并行开发，互不合并、互不影响：V 系列的功能与修复不会进入本分支，本分支的改动也不回流 `main`。GitHub Release 使用专属标签 `jones-next-astra-ui-02-rN`，发布目标为本分支对应的提交。详见[版本线与版本历史](#版本线与版本历史)。
 
-[UI-02 R8 Release](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/jones-next-astra-ui-02-r8) · [小红书上传 ZIP](dist/jones-26-27-size-helper.zip) · [63 页品牌说明](docs/jones-next-astra/Jones-Next-Astra-UI-02-R8-Design-Guide-Lite.pdf) · [设计资料与交付归档](docs/jones-next-astra/)
+[R8 Release](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/jones-next-astra-ui-02-r8) · [小红书上传 ZIP](dist/jones-26-27-size-helper.zip) · [63 页品牌说明](docs/jones-next-astra/Jones-Next-Astra-UI-02-R8-Design-Guide-Lite.pdf) · [设计资料与交付归档](docs/jones-next-astra/) · [main 分支（V 系列）](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/blob/main/README.md)
 
-**26–27 Jones 雪板尺码选择助手** 是在小红书内运行的离线 H5 小工具。可以直接选码、从问卷找候选型号，或输入商店里的型号和尺码反查适配度。各入口使用同一套手册规格和推荐逻辑。
+**Jones Next Astra · 26–27 雪板尺码选择助手 R8** 是在小红书内运行的离线 H5 小工具。可以直接选码、从问卷找候选型号，或输入商店里的型号和尺码反查适配度。各入口使用同一套手册规格和推荐逻辑。
 
 ### UI-02 R8
 
@@ -22,7 +22,34 @@
 
 ### 小工具
 
-[小红书上传包](dist/jones-26-27-size-helper.zip) · [V2.4 选码与验证](#v24-如何给候选尺码排序) · [V2.3 验收表](docs/Jones-V2.3-QA.xlsx) · [48 款雪板尺码总览](data/jones-specs.md) · [逐尺码规格](data/jones-specs.json)
+[小红书上传包](dist/jones-26-27-size-helper.zip) · [选码与验证](#如何给候选尺码排序) · [48 款雪板尺码总览](data/jones-specs.md) · [逐尺码规格](data/jones-specs.json)
+
+## 版本线与版本历史
+
+仓库同时维护两条互不相关的产品线，在 `96aafcf`（`v2.5.1`）分叉后各自演进。功能、修复和发版都不跨线同步：本分支不合并 `main` 的改动，`main` 也不合并本分支的改动。
+
+| 产品线 | 分支 | 版本前缀 | 当前版本 | Release 标签 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| Jones 26–27 雪板尺码选择助手 | `main` | V | V2.5.1 | `v2.x.y` | [分支 README](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/blob/main/README.md) |
+| **Jones Next Astra** | `jones-next-astra` | **R** | **R8** | `jones-next-astra-ui-02-rN` | 本文档 · [R8 Release](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/jones-next-astra-ui-02-r8) |
+
+本分支的版本号一律以 R 开头，不使用 V 编号；`main` 上的 V2.x 与本分支无关。选码算法（`recommend.js`、`data.js`）与分叉时的主线保持一致，R 系列的改动集中在首页与雪板详情、多滑手档案、型号对比与自选 LINEUP、站姿视图和分享海报。
+
+### R 系列版本
+
+| 版本 | 归档内容 | 交付物 |
+| --- | --- | --- |
+| 评审 01 | 冰川白设计评审：60 张界面图、18 张海报样张、37 页 PDF 与离线批注页 | [Jones-Next-Astra/](Jones-Next-Astra/) |
+| UI-02 首轮 | UI-02 设计包与首个测试上传包 | [Jones-Next-Astra-UI-02.zip](docs/jones-next-astra/archive/Jones-Next-Astra-UI-02.zip) · `Jones-UI-02-Minitool.zip` |
+| R2 | 早期测试上传包 | `Jones-UI-02-R2-Minitool.zip` |
+| R3 | 候选插画（赤峰、镜中焰、月下狼影）与上传包 | `Jones-UI-02-R3-*` |
+| R4 | 海报选稿与单板 / 对比总览 | [Jones-R4-Selection.pdf](docs/jones-next-astra/archive/Jones-R4-Selection.pdf) · `Jones-R4-Poster-Art.zip` |
+| R5 | 品牌说明、长型号与宽板、儿童套装排版 | `Jones-Next-Astra-UI-02-R5-Brand-Review*.pdf` · `Jones-R5-Art/` |
+| R6 | 自选 LINEUP 海报 | `Jones-UI-02-R6-Lineup.jpg` · `Jones-R6-Lineup-Poster.jpg` |
+| R7 | 设计指南与上传包 | `Jones-Next-Astra-UI-02-R7-Design-Guide*.pdf` |
+| **R8** | **当前版本**：雪板详情、多滑手档案与访客、站姿俯视与鞋底视图、对比记忆、自选 LINEUP、14 款分享海报 | [Release](https://github.com/Hunter-Han-SF/Snowboard-Size-Chooser-Rednote/releases/tag/jones-next-astra-ui-02-r8) · [设计指南](docs/jones-next-astra/) · [上传包](dist/jones-26-27-size-helper.zip) |
+
+R2–R4 的早期上传包、候选插画、海报选稿和对比图部分未进入产品；R5–R7 保留长型号排版、自选 LINEUP、对比记忆和旧版说明资料。全部历史交付按原始文件名保存在 [archive/](docs/jones-next-astra/archive/)，路径与 SHA-256 见[交付清单](docs/jones-next-astra/archive/manifest.json)。早期上传包可能超过平台限制，测试请使用 R8 成品。
 
 ## 使用方法
 
@@ -38,7 +65,7 @@
 - **自选 LINEUP**　分享预览的「型号对比」优先读取已保存的对比表，未自选时使用本次推荐。点「编辑阵容」可再修改，也可在「雪板对比 → 型号对比」点「分享型号对比卡」，直接带入当前的型号和尺码。点板图搜索或移除型号，点尺码选择这款板实际提供的规格，用上下箭头调整排名。可选两款或三款不同型号。若自选列表或推荐不足两款，分享预览会直接进入补选。点「应用到海报」更新预览和导出，可取消未应用的修改或恢复初始选择。
 - **排名与隐私**　自选卡标明「按自选顺序排列」，笔记和评论沿用自选排名与尺码。评论回流到第一款。海报里调整排名不会改动推荐或已保存的对比表。同一条结果重新打开分享时可继续编辑。重新选码、关闭工具或修改型号对比表后，分享预览会重新读取对比表。
 
-## V2.2 分享和隐私
+## 分享和隐私
 
 **分享预览默认关闭隐私模式。** 单板版包含身高、体重、鞋码和偏好，算出站姿数据后还会显示站姿角度。对比版展示推荐或自选的板款、排名和规格，不含滑手数据。开启隐私模式后只展示当前单板的型号、尺码、板腰、有效边刃、侧切半径和适配结论，隐藏其他推荐及滑手数据。手动选择的背景会保留，隐私模式未手选时使用「追雪」。隐私开关只作用于本工具「保存与分享」中的预览和导出，原结果页仍显示本人数据。自行截屏或使用其他入口分享前请留意当前画面。
 
@@ -52,7 +79,7 @@
 
 评论快照只保存格式版本、型号和尺码。如果宿主从评论返回时在 `launchOptions.miniToolSnapshotInfo` 提供有效字符串，首页会显示反查入口。校验型号和尺码后，用户点击可按自己当前的表单重新核对。快照不会覆盖档案或表单。返回字段位置与实际截图时机需在小红书真机上核对。
 
-1080 × 1440 的 Canvas 导出为 JPEG。V2.2.1 仅在「存相册」按钮的可信 `click` 事件内直接调用 `saveImageToPhotosAlbum`，同步传入小于 1 MiB 的当前预览图片数据 URI。程序生成的点击、打开预览、切换隐私模式及其他分享操作均不会写入相册。拒绝或取消授权后不会自动重试。
+1080 × 1440 的 Canvas 导出为 JPEG。「存相册」仅在按钮的可信 `click` 事件内直接调用 `saveImageToPhotosAlbum`，同步传入小于 1 MiB 的当前预览图片数据 URI。程序生成的点击、打开预览、切换隐私模式及其他分享操作均不会写入相册。拒绝或取消授权后不会自动重试。
 
 笔记、站内图片分享和带图评论使用 [writeTempFile](https://miniapp-sandbox.xiaohongshu.com/minitool/guide/docs/platform-api-write-temp-file) 生成临时文件，不保存句柄。笔记和站内图片分享可回退到本地数据 URI，带图评论必须取得有效句柄。用户取消后立即结束本次操作。未确认版本或方法缺失时隐藏依赖该能力的操作。
 
@@ -89,7 +116,9 @@
 
 结果框里的两条刻度分别表示体重与雪鞋欧码在当前尺码手册区间的位置。切换到手动对照时两项独立更新。超出范围的圆点放到对应端点外侧，文字给出实际差距。鞋码未填时只显示手册范围。箭头表示该端开放，`77–100+ kg` 的 100 kg 仍有参考刻度，超过该数字也可能满足体重要求。板腰不足时另列差值。尺码旁只保留板宽版本、Big Horn 和新品标记。
 
-## V2.4 如何给候选尺码排序
+## 如何给候选尺码排序
+
+本章沿用分叉时主线的选码算法：`recommend.js` 与 `data.js` 和 `main` 保持一致，R 系列未改动排序规则。
 
 同款先筛体重，再核对通用板腰下限和手册最佳 EU 区间。跳过鞋码时优先无后缀尺码，结果保留待确认。EU 44 以下优先常规宽度。所有手动尺码也要单独核对，临界、超范围和宽度不足都不能靠排序加分变为匹配。
 
